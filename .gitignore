@@ -1,0 +1,8 @@
+node_modules/
+.expo/
+dist/
+web-build/
+npm-debug.log*
+backend/.gradle/
+backend/build/
+backend/data/

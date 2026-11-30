@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "정총무",
+    "slug": "jeong-chongmu",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": { "supportsTablet": true },
+    "android": { "package": "com.jeongchongmu.app" },
+    "web": { "bundler": "metro" }
+  }
+}
