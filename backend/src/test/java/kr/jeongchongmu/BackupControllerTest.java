@@ -6,15 +6,21 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT, properties={
- "server.address=127.0.0.1", "spring.datasource.url=jdbc:h2:mem:backup-test;DB_CLOSE_DELAY=-1",
+ "server.address=127.0.0.1",
+ "app.legacy-backup-enabled=true",
+ "spring.datasource.url=${JEONGCHONGMU_TEST_DB_URL}",
+ "spring.datasource.username=${JEONGCHONGMU_TEST_DB_USERNAME}",
+ "spring.datasource.password=${JEONGCHONGMU_TEST_DB_PASSWORD}",
  "app.dev-token=testing-local-secret-1234567890"
 })
+@EnabledIfEnvironmentVariable(named="JEONGCHONGMU_TEST_DB_URL", matches="jdbc:mysql:.*")
 class BackupControllerTest {
  @LocalServerPort int port;
  @Autowired JdbcTemplate jdbc;
