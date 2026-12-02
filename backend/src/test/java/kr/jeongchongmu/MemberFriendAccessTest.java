@@ -120,7 +120,8 @@ class MemberFriendAccessTest {
     private Map<String, Object> event(String id, String linked, String pending) {
         return Map.of("id", id, "name", id, "people", List.of(
             Map.of("id", "self:" + A, "name", "총무"), Map.of("id", "member:" + linked, "name", "친구"),
-            Map.of("id", "member:" + pending, "name", "요청 대기"), Map.of("id", "guest", "name", "이름 친구")));
+            Map.of("id", "member:" + pending, "name", "요청 대기"), Map.of("id", "guest", "name", "이름 친구")),
+            "expenses", List.of(), "payments", List.of());
     }
 
     private ResultActions save(int revision, List<?> events) throws Exception {

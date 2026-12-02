@@ -71,7 +71,7 @@ class SharedGroupAccessTest {
     }
     JsonNode document(String friend,String id,int amount) {
         return mapper.valueToTree(Map.of("friends",List.of(Map.of("name",friend)),"groups",List.of(),"events",List.of(
-            Map.of("id",id,"name",id,"people",List.of(Map.of("id","a","name","총무"),Map.of("id","b","name","비회원 이름"),Map.of("id","c","name","다른 게스트")),"expenses",List.of(Map.of("id","expense","name","저녁","amount",amount)),"payments",List.of()),
+            Map.of("id",id,"name",id,"people",List.of(Map.of("id","a","name","총무"),Map.of("id","b","name","비회원 이름"),Map.of("id","c","name","다른 게스트")),"expenses",List.of(Map.of("id","expense","name","저녁","date","2026-12-01","payer","a","amount",amount,"items",List.of(Map.of("mode","equal","amount",amount,"people",List.of("a","b"))))),"payments",List.of()),
             Map.of("id","secret","name","unrelated-secret","people",List.of(),"expenses",List.of(),"payments",List.of()))));
     }
     void saveRaw(String user,long revision,JsonNode data) {
@@ -90,7 +90,7 @@ class SharedGroupAccessTest {
 
     private tools.jackson.databind.node.ObjectNode expenseEvent(JsonNode data, int amount) {
         var event = (tools.jackson.databind.node.ObjectNode) data.path("events").get(0);
-        event.set("expenses", mapper.valueToTree(List.of(Map.of("id", "meal", "amount", amount, "payer", "a",
+        event.set("expenses", mapper.valueToTree(List.of(Map.of("id", "meal", "name", "식사", "date", "2026-12-01", "amount", amount, "payer", "a",
             "items", List.of(Map.of("amount", amount, "mode", "equal", "people", List.of("a", "b")))))));
         return event;
     }

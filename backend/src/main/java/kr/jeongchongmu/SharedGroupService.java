@@ -423,12 +423,15 @@ public class SharedGroupService {
         var previous = revision > 0 ? eventIndex(document(owner, true)) : Map.<String, JsonNode>of();
         var next = eventIndex(data);
         for (var entry : previous.entrySet()) {
+            if (entry.getValue().path("closed").asBoolean()) require(next.containsKey(entry.getKey()), HttpStatus.CONFLICT,
+                "종료한 모임은 삭제할 수 없어요.");
             if (finalized(entry.getValue())) require(entry.getValue().equals(next.get(entry.getKey())), HttpStatus.CONFLICT,
                 "정산이 확정된 모임은 수정하거나 삭제할 수 없어요.");
         }
         for (var entry : next.entrySet()) {
             var event = entry.getValue();
             var before = previous.get(entry.getKey());
+            AccountEventValidation.validate(before, event);
             validateTravelCurrency(before, event);
             require(!event.has("settlementFinalized") || event.path("settlementFinalized").isBoolean(), HttpStatus.BAD_REQUEST,
                 "정산 확정 상태를 확인해 주세요.");

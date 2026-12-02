@@ -33,7 +33,7 @@ class SharedGroupMySqlIntegrationTest {
         assertEquals(200,response.statusCode());return mapper.readTree(response.body());
     }
     Map<String,Object> data(int amount) {
-        return Map.of("friends",List.of(Map.of("name","owner-private-friend")),"groups",List.of(),"events",List.of(Map.of("id","group","name","저녁 모임","people",List.of(Map.of("id","a","name","총무"),Map.of("id","b","name","게스트")),"expenses",List.of(Map.of("name","저녁","amount",amount)),"payments",List.of()),Map.of("id","private","name","owner-private-group")));
+        return Map.of("friends",List.of(Map.of("name","owner-private-friend")),"groups",List.of(),"events",List.of(Map.of("id","group","name","저녁 모임","people",List.of(Map.of("id","a","name","총무"),Map.of("id","b","name","게스트")),"expenses",List.of(Map.of("id","meal","name","저녁","date","2026-12-01","payer","a","amount",amount,"items",List.of(Map.of("mode","equal","amount",amount,"people",List.of("a","b"))))),"payments",List.of()),Map.of("id","private","name","owner-private-group","people",List.of(),"expenses",List.of(),"payments",List.of())));
     }
     @Test void sharedGroupLifecycleWithRealSessionsAndMySqlMigration()throws Exception {
         var a=signup();var b=signup();var c=signup();
