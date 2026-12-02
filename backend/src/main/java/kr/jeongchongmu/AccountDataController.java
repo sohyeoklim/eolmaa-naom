@@ -33,7 +33,10 @@ public class AccountDataController {
         String userId=(String)auth.me(authorization).get("id");
         var rows=jdbc.query("SELECT revision,payload FROM account_data WHERE user_id=? ORDER BY revision DESC LIMIT 1",
             (rs,n)->Map.of("revision",rs.getLong(1),"data",mapper.readTree(rs.getString(2))),userId);
-        return rows.isEmpty()?Map.of("revision",0,"data",Map.of("friends",List.of(),"groups",List.of(),"events",List.of())):rows.get(0);
+        if (rows.isEmpty()) return Map.of("revision",0,"data",Map.of("friends",List.of(),"groups",List.of(),"events",List.of()));
+        var record = rows.getFirst();
+        sharing.prepareOwnerReminders(userId, (JsonNode) record.get("data"));
+        return record;
     }
 
     @PostMapping
@@ -53,6 +56,8 @@ public class AccountDataController {
         if(!request.expectedRevision().equals(current))
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Account data changed");
         sharing.validateOwnedData(userId,data);
+        sharing.processAccountChanges(userId, data, current);
+        sharing.inviteNewEventFriends(userId, data, current);
         long revision=Math.addExact(current,1);
         jdbc.update("INSERT INTO account_data(user_id,revision,payload,created_at) VALUES (?,?,?,?)",userId,revision,payload,LocalDateTime.now(ZoneOffset.UTC));
         jdbc.update("UPDATE account_data_head SET revision=? WHERE user_id=?",revision,userId);

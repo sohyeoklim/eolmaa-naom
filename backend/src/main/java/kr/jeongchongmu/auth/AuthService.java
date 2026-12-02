@@ -164,6 +164,8 @@ public class AuthService {
         jdbc.update("DELETE FROM `auth_session` WHERE token_hash=?", digest(bearer(authorization)));
     }
 
+    public String sessionHash(String authorization) { return digest(bearer(authorization)); }
+
     private String bearer(String value) {
         if (value == null || !value.startsWith("Bearer ") || value.length() != 50)
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");

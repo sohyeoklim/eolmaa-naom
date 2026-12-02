@@ -26,20 +26,26 @@ import tools.jackson.databind.ObjectMapper;
 class SharedGroupAccessTest {
     JdbcTemplate jdbc;
     SharedGroupService service;
+    GroupNotifications notifications;
+    DataSourceTransactionManager transactions;
     MockMvc mvc;
     ObjectMapper mapper=new ObjectMapper();
     final String owner="owner",member="member",outsider="outsider";
     @BeforeEach void setup() throws Exception {
         var ds=new DriverManagerDataSource("jdbc:h2:mem:"+UUID.randomUUID()+";MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1","sa","");
         jdbc=new JdbcTemplate(ds);
+        transactions = new DataSourceTransactionManager(ds);
         jdbc.execute("CREATE TABLE `user`(id CHAR(36) PRIMARY KEY,nickname VARCHAR(50))");
         String identityMigration=Files.readString(Path.of("src/main/resources/db/migration/mysql/V10__user_full_name.sql")).replaceAll("(?m)--.*$", "");
         jdbc.execute(identityMigration);
         jdbc.execute("CREATE TABLE local_account(user_id CHAR(36) PRIMARY KEY,email VARCHAR(254) UNIQUE)");
+        jdbc.execute("CREATE TABLE auth_session(token_hash CHAR(64) PRIMARY KEY,user_id CHAR(36),expires_at DATETIME(6))");
         jdbc.execute("CREATE TABLE account_data_head(user_id CHAR(36) PRIMARY KEY,revision BIGINT)");
         jdbc.execute("CREATE TABLE account_data(user_id CHAR(36),revision BIGINT,payload LONGTEXT,created_at DATETIME(6),PRIMARY KEY(user_id,revision))");
-        String migration=Files.readString(Path.of("src/main/resources/db/migration/mysql/V9__shared_group.sql")).replaceAll("(?m)--.*$", "");
-        for(String statement:migration.split(";"))if(!statement.isBlank())jdbc.execute(statement);
+        for (String file : List.of("V9__shared_group.sql", "V12__closed_group_join_links.sql", "V13__group_notifications.sql")) {
+            String migration = Files.readString(Path.of("src/main/resources/db/migration/mysql", file)).replaceAll("(?m)--.*$", "").replace(" CHARACTER SET ascii COLLATE ascii_bin", "");
+            for (String statement : migration.split(";")) if (!statement.isBlank()) jdbc.execute(statement);
+        }
         for(String id:List.of(owner,member,outsider)) {
             jdbc.update("INSERT INTO `user`(id,nickname) VALUES (?,?)",id,id);
             jdbc.update("INSERT INTO local_account VALUES (?,?)",id,id+"@example.test");
@@ -49,12 +55,19 @@ class SharedGroupAccessTest {
         jdbc.update("UPDATE `user` SET full_name=? WHERE id=?","총무의 비공개 성명",owner);
         saveRaw(owner,0,document("private-friend","dinner",90000));
         saveRaw(member,0,document("member-private","own-dinner",100));
-        var proxy=new ProxyFactory(new SharedGroupService(jdbc,mapper));proxy.setProxyTargetClass(true);
-        proxy.addAdvice(new TransactionInterceptor(new DataSourceTransactionManager(ds),new AnnotationTransactionAttributeSource()));
-        service=(SharedGroupService)proxy.getProxy();
+        var push = new NotificationPush(jdbc, mapper, false, "");
+        notifications = transactional(new GroupNotifications(jdbc, mapper, push));
+        service = transactional(new SharedGroupService(jdbc, mapper, notifications));
         var auth=mock(AuthService.class);
         when(auth.me(any())).thenAnswer(invocation->{String header=invocation.getArgument(0);for(String id:List.of(owner,member,outsider))if(("Bearer "+id).equals(header))return Map.of("id",id);throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);});
-        mvc=MockMvcBuilders.standaloneSetup(new SharedGroupController(auth,service),new AccountDataController(jdbc,mapper,auth,service)).build();
+        mvc=MockMvcBuilders.standaloneSetup(new SharedGroupController(auth,service), transactional(new AccountDataController(jdbc,mapper,auth,service)),
+            new GroupNotificationsController(auth, notifications, push)).build();
+    }
+
+    @SuppressWarnings("unchecked") private <T> T transactional(T target) {
+        var proxy=new ProxyFactory(target);proxy.setProxyTargetClass(true);
+        proxy.addAdvice(new TransactionInterceptor(transactions,new AnnotationTransactionAttributeSource()));
+        return (T) proxy.getProxy();
     }
     JsonNode document(String friend,String id,int amount) {
         return mapper.valueToTree(Map.of("friends",List.of(Map.of("name",friend)),"groups",List.of(),"events",List.of(
@@ -69,6 +82,235 @@ class SharedGroupAccessTest {
     String gid(Map<String,Object> invitation) { return (String)invitation.get("groupId"); }
     String iid(Map<String,Object> invitation) { return (String)invitation.get("id"); }
 
+    void closeFixture() {
+        var data = document("private-friend", "dinner", 90000);
+        ((tools.jackson.databind.node.ObjectNode) data.path("events").get(0)).put("closed", true);
+        saveRaw(owner, 1, data);
+    }
+
+    private tools.jackson.databind.node.ObjectNode expenseEvent(JsonNode data, int amount) {
+        var event = (tools.jackson.databind.node.ObjectNode) data.path("events").get(0);
+        event.set("expenses", mapper.valueToTree(List.of(Map.of("id", "meal", "amount", amount, "payer", "a",
+            "items", List.of(Map.of("amount", amount, "mode", "equal", "people", List.of("a", "b")))))));
+        return event;
+    }
+
+    private org.springframework.test.web.servlet.ResultActions saveDocument(long revision, JsonNode data) throws Exception {
+        return mvc.perform(post("/api/account-data").header("Authorization", "Bearer owner").contentType("application/json")
+            .content(mapper.writeValueAsString(Map.of("expectedRevision", revision, "data", data))));
+    }
+
+    private List<String> notificationKinds(String user) {
+        return jdbc.queryForList("SELECT kind FROM account_notification WHERE user_id=? ORDER BY created_at,sequence_id", String.class, user);
+    }
+
+    @Test void travelCurrencyIsLockedAndHistoricalMixedExpensesKeepTheirCurrency() throws Exception {
+        var data = document("friend", "dinner", 10000);
+        var event = expenseEvent(data, 10000).put("type", "여행").put("travelCurrency", "JPY");
+        saveRaw(owner, 1, data);
+        event.put("travelCurrency", "USD");
+        saveDocument(1, data).andExpect(status().isConflict());
+        event.put("travelCurrency", "JPY");
+
+        var expenses = (tools.jackson.databind.node.ArrayNode) event.path("expenses");
+        var original = (tools.jackson.databind.node.ObjectNode) expenses.get(0);
+        original.putObject("foreignPayment").put("currency", "JPY");
+        saveDocument(1, data).andExpect(status().isConflict());
+        original.remove("foreignPayment");
+        original.put("name", "기존 원화 지출");
+        var added = original.deepCopy().put("id", "second");
+        expenses.add(added);
+        saveDocument(1, data).andExpect(status().isConflict());
+        added.putObject("foreignPayment").put("currency", "USD");
+        saveDocument(1, data).andExpect(status().isConflict());
+        added.putObject("foreignPayment").put("currency", "JPY");
+        saveDocument(1, data).andExpect(status().isOk());
+    }
+
+    @Test void notificationsFollowRequestsAndPaymentsAndFinalizationStillAllowsJoining() throws Exception {
+        var data = document("friend", "dinner", 10000);
+        var event = expenseEvent(data, 10000);
+        saveRaw(owner, 1, data);
+        var invite = invite();
+        assertEquals(List.of("invitation"), notificationKinds(member));
+        assertTrue(notificationKinds(outsider).isEmpty());
+        service.respond(member, iid(invite), true);
+        assertEquals(List.of("member_joined"), notificationKinds(owner));
+
+        event.put("interimSettlementRequested", true);
+        saveDocument(1, data).andExpect(status().isOk());
+        expenseEvent(data, 12000);
+        saveDocument(2, data).andExpect(status().isOk());
+        event.put("closed", true);
+        saveDocument(3, data).andExpect(status().isOk());
+        assertEquals(List.of("invitation", "interim_requested", "interim_changed", "final_requested"), notificationKinds(member));
+
+        event.put("settlementFinalized", true);
+        saveDocument(4, data).andExpect(status().isConflict());
+        event.remove("settlementFinalized");
+        var payment = mapper.createObjectNode().put("id", "payment-one").put("from", "b").put("to", "a").put("amount", 6000).put("voided", false);
+        var payments = event.putArray("payments");
+        payments.add(payment);
+        event.put("settlementFinalized", true);
+        saveDocument(4, data).andExpect(status().isConflict());
+        event.remove("settlementFinalized");
+        saveDocument(4, data).andExpect(status().isOk());
+        payment.put("voided", true);
+        saveDocument(5, data).andExpect(status().isOk());
+        payments.add(payment.deepCopy().put("id", "payment-two").put("voided", false));
+        saveDocument(6, data).andExpect(status().isOk());
+        String token = (String) service.issueJoinLink(owner, "dinner", "a", List.of("c")).get("token");
+        event.put("settlementFinalized", true);
+        saveDocument(7, data).andExpect(status().isOk());
+        assertEquals(List.of("invitation", "interim_requested", "interim_changed", "final_requested", "payment_confirmed", "payment_voided", "payment_confirmed", "settlement_finalized"), notificationKinds(member));
+        assertEquals(List.of("member_joined", "ready_to_finalize", "ready_to_finalize", "settlement_finalized"), notificationKinds(owner));
+
+        ((tools.jackson.databind.node.ObjectNode) payments.get(1)).put("voided", true);
+        saveDocument(8, data).andExpect(status().isConflict());
+        ((tools.jackson.databind.node.ObjectNode) payments.get(1)).put("voided", false);
+        event.remove("settlementFinalized");
+        saveDocument(8, data).andExpect(status().isConflict());
+        ((tools.jackson.databind.node.ArrayNode) data.path("events")).remove(0);
+        saveDocument(8, data).andExpect(status().isConflict());
+        assertEquals("shared:" + gid(invite), service.claimJoinLink(outsider, token, "c").get("eventId"));
+        assertTrue(service.detail(outsider, gid(invite)).path("settlementFinalized").asBoolean());
+        assertFalse(service.detail(outsider, gid(invite)).path("payments").get(1).path("voided").asBoolean());
+        assertTrue(SettlementCalculation.transfers(service.detail(outsider, gid(invite))).isEmpty());
+    }
+
+    @Test void overdueRemindersAreConsolidatedAndReadActionsAreAccountScoped() throws Exception {
+        var data = document("friend", "dinner", 10000);
+        var event = expenseEvent(data, 10000);
+        event.put("closed", true);
+        event.putArray("revisions").addObject().put("at", java.time.Instant.now().minus(4, java.time.temporal.ChronoUnit.DAYS).toString());
+        ((tools.jackson.databind.node.ArrayNode) data.path("events")).add(event.deepCopy().put("id", "second"));
+        saveRaw(owner, 1, data);
+        var first = invite();
+        var second = service.invite(owner, "second", "a", "b", member);
+        for (var invite : List.of(first, second)) service.respond(member, iid(invite), true);
+        jdbc.update("UPDATE shared_group_member SET joined_at='2000-01-01'");
+        jdbc.update("UPDATE settlement_reminder SET next_at='2000-01-01'");
+        notifications.sendDueReminders();
+        notifications.sendDueReminders();
+        assertEquals(1, Collections.frequency(notificationKinds(member), "settlement_reminder"));
+        assertTrue(notificationKinds(outsider).isEmpty());
+        String id = jdbc.queryForObject("SELECT id FROM account_notification WHERE kind='settlement_reminder'", String.class);
+        mvc.perform(get("/api/notifications").header("Authorization", "Bearer member"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].body").value("아직 보낼 돈이 있는 모임 2건을 확인해 주세요."));
+        String read = mapper.writeValueAsString(Map.of("id", id));
+        mvc.perform(post("/api/notifications/read").header("Authorization", "Bearer outsider").contentType("application/json").content(read)).andExpect(status().isOk());
+        assertNull(jdbc.queryForObject("SELECT read_at FROM account_notification WHERE id=?", java.sql.Timestamp.class, id));
+        mvc.perform(post("/api/notifications/read").header("Authorization", "Bearer member").contentType("application/json").content(read)).andExpect(status().isOk());
+        assertNotNull(jdbc.queryForObject("SELECT read_at FROM account_notification WHERE id=?", java.sql.Timestamp.class, id));
+        mvc.perform(get("/api/notifications")).andExpect(status().isUnauthorized());
+    }
+
+    @Test void pushQueueUsesOnlyRegisteredSessionsAndIsClearedAtLogout() {
+        var push = transactional(new NotificationPush(jdbc, mapper, true, ""));
+        var session = "f".repeat(64);
+        jdbc.update("INSERT INTO auth_session VALUES (?,?,'2099-01-01')", session, member);
+        push.configure(session, true, "ExpoPushToken[test-token]");
+        assertTrue(push.registered(session));
+        invite();
+        String id = jdbc.queryForObject("SELECT id FROM account_notification WHERE user_id=?", String.class, member);
+        push.enqueue(id, owner, SharedGroupService.now());
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM notification_push", Integer.class));
+        push.enqueue(id, member, SharedGroupService.now());
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM notification_push", Integer.class));
+        jdbc.update("DELETE FROM auth_session WHERE token_hash=?", session);
+        assertFalse(push.registered(session));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM notification_push", Integer.class));
+    }
+
+    @Test void ownerCanReceiveAnOverdueReminderForAnExistingPrivateGroup() throws Exception {
+        var data = document("friend", "dinner", 10000);
+        var event = expenseEvent(data, 10000);
+        ((tools.jackson.databind.node.ObjectNode) event.path("expenses").get(0)).put("payer", "b");
+        event.putObject("spendingMember").put("userId", owner).put("memberId", "a");
+        event.put("closed", true);
+        event.putArray("revisions").addObject().put("at", java.time.Instant.now().minus(8, java.time.temporal.ChronoUnit.DAYS).toString());
+        saveRaw(owner, 1, data);
+        mvc.perform(get("/api/account-data").header("Authorization", "Bearer owner")).andExpect(status().isOk());
+        notifications.sendDueReminders();
+        notifications.sendDueReminders();
+        assertEquals(List.of("settlement_reminder"), notificationKinds(owner));
+        assertTrue(notificationKinds(member).isEmpty());
+        assertEquals("dinner", jdbc.queryForObject("SELECT event_id FROM account_notification WHERE user_id=?", String.class, owner));
+    }
+
+    @Test void closedGroupLinkShowsOnlySelectedGuestNamesUntilSignedInAccountClaimsSeat() throws Exception {
+        closeFixture();
+        var response = mvc.perform(post("/api/shared-groups/join-links").header("Authorization", "Bearer owner")
+            .contentType("application/json").content(mapper.writeValueAsString(Map.of("eventId", "dinner", "ownerMemberId", "a", "memberIds", List.of("b")))))
+            .andExpect(status().isOk()).andReturn().getResponse();
+        String token = mapper.readTree(response.getContentAsByteArray()).path("token").asText();
+        String groupId = jdbc.queryForObject("SELECT group_id FROM group_join_link", String.class);
+        assertNotEquals(token, jdbc.queryForObject("SELECT token_hash FROM group_join_link", String.class));
+        String preview = mapper.writeValueAsString(Map.of("token", token));
+        mvc.perform(post("/api/shared-groups/join-links/preview").contentType("application/json").content(preview))
+            .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/shared-groups/join-links/preview").header("Authorization", "Bearer member")
+            .contentType("application/json").content(preview))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("dinner"))
+            .andExpect(jsonPath("$.members.length()").value(1)).andExpect(jsonPath("$.members[0].id").value("b"))
+            .andExpect(jsonPath("$.expenses").doesNotExist()).andExpect(jsonPath("$.payments").doesNotExist());
+        mvc.perform(get("/api/shared-groups/" + groupId).header("Authorization", "Bearer member")).andExpect(status().isNotFound());
+        for (String seat : List.of("a", "c"))
+            assertThrows(ResponseStatusException.class, () -> service.claimJoinLink(member, token, seat));
+        String claim = mapper.writeValueAsString(Map.of("token", token, "memberId", "b"));
+        mvc.perform(post("/api/shared-groups/join-links/claim").header("Authorization", "Bearer member")
+            .contentType("application/json").content(claim)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.eventId").value("shared:" + groupId));
+        assertEquals(90000, service.detail(member, groupId).path("expenses").get(0).path("amount").asInt());
+        assertEquals("b", service.detail(member, groupId).path("sharing").path("memberId").asText());
+        assertTrue(service.detail(member, groupId).path("readOnly").asBoolean());
+        assertEquals("shared:" + groupId, service.claimJoinLink(member, token, "b").get("eventId"));
+        assertThrows(ResponseStatusException.class, () -> service.claimJoinLink(outsider, token, "b"));
+        service.removeMember(owner, groupId, member);
+        assertThrows(ResponseStatusException.class, () -> service.claimJoinLink(member, token, "b"));
+        assertThrows(ResponseStatusException.class, () -> service.detail(member, groupId));
+    }
+
+    @Test void onlyOwnerCanIssueOrRevokeClosedGroupLinkAndNewLinksReplaceOldOnes() {
+        assertThrows(ResponseStatusException.class, () -> service.issueJoinLink(owner, "dinner", "a", List.of("b")));
+        closeFixture();
+        assertThrows(ResponseStatusException.class, () -> service.issueJoinLink(outsider, "dinner", "a", List.of("b")));
+        assertThrows(ResponseStatusException.class, () -> service.issueJoinLink(owner, "dinner", "a", List.of("a")));
+        var invitation = invite();
+        assertThrows(ResponseStatusException.class, () -> service.issueJoinLink(owner, "dinner", "a", List.of("b")));
+        String first = (String) service.issueJoinLink(owner, "dinner", "a", List.of("c")).get("token");
+        assertEquals(true, service.previewJoinLink(member, first).get("pendingInvite"));
+        assertThrows(ResponseStatusException.class, () -> service.claimJoinLink(member, first, "c"));
+        service.revokeJoinLink(outsider, "dinner");
+        assertEquals("dinner", service.previewJoinLink(outsider, first).get("name"));
+        String second = (String) service.issueJoinLink(owner, "dinner", "a", List.of("c")).get("token");
+        assertNotEquals(first, second);
+        assertThrows(ResponseStatusException.class, () -> service.claimJoinLink(outsider, first, "c"));
+        jdbc.update("UPDATE group_join_link SET expires_at='2000-01-01' WHERE group_id=?", gid(invitation));
+        assertThrows(ResponseStatusException.class, () -> service.previewJoinLink(outsider, second));
+        String last = (String) service.issueJoinLink(owner, "dinner", "a", List.of("c")).get("token");
+        service.revokeJoinLink(owner, "dinner");
+        assertThrows(ResponseStatusException.class, () -> service.claimJoinLink(outsider, last, "c"));
+    }
+
+    @Test void concurrentClaimsCanLinkOnlyOneAccountToTheSameGuestSeat() throws Exception {
+        closeFixture();
+        String token = (String) service.issueJoinLink(owner, "dinner", "a", List.of("b")).get("token");
+        var start = new java.util.concurrent.CountDownLatch(1);
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var results = new ArrayList<java.util.concurrent.Future<Boolean>>();
+            for (String user : List.of(member, outsider)) results.add(pool.submit(() -> {
+                start.await();
+                try { service.claimJoinLink(user, token, "b"); return true; }
+                catch (ResponseStatusException error) { assertEquals(HttpStatus.CONFLICT, error.getStatusCode()); return false; }
+            }));
+            start.countDown();
+            assertNotEquals(results.get(0).get(10, java.util.concurrent.TimeUnit.SECONDS),
+                results.get(1).get(10, java.util.concurrent.TimeUnit.SECONDS));
+        }
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM shared_group_member WHERE member_id='b'", Integer.class));
+    }
+
     @Test void invitationAcceptanceLinksExistingGuestAndShowsOnlyThatGroup() throws Exception {
         var invitation=invite();String id=gid(invitation);
         var inbox=mapper.valueToTree(service.list(member));
@@ -79,6 +321,8 @@ class SharedGroupAccessTest {
         var joined=mapper.valueToTree(service.list(member)).path("joined").get(0);
         assertEquals("shared:"+id,joined.path("id").asText());assertTrue(joined.path("readOnly").asBoolean());
         assertEquals("member",joined.path("sharing").path("role").asText());assertEquals("b",joined.path("sharing").path("memberId").asText());
+        assertEquals("a", joined.path("sharing").path("ownerMemberId").asText());
+        assertEquals(mapper.valueToTree(List.of("b")), joined.path("sharing").path("connectedMemberIds"));
         assertEquals(3,joined.path("people").size());assertEquals(90000,joined.path("expenses").get(0).path("amount").asInt());
         assertFalse(joined.toString().contains("private-friend"));assertFalse(joined.toString().contains("unrelated-secret"));
         assertFalse(joined.toString().contains("@example.test"));
@@ -149,6 +393,12 @@ class SharedGroupAccessTest {
         var later=service.invite(owner,"dinner","a","c","later");
         service.respond("later",iid(later),true);
         assertEquals("c",service.detail("later",gid(later)).path("sharing").path("memberId").asText());
+        var sharing = service.detail(member, gid(later)).path("sharing");
+        assertEquals(mapper.valueToTree(List.of("b", "c")), sharing.path("connectedMemberIds"));
+        assertFalse(sharing.has("members"));
+        assertFalse(sharing.has("invitations"));
+        service.removeMember(owner, gid(later), "later");
+        assertEquals(mapper.valueToTree(List.of("b")), service.detail(member, gid(later)).path("sharing").path("connectedMemberIds"));
     }
     @Test void missingIdsSelfInviteAndOwnerSeatAreRejected() {
         for(String[] ids:new String[][]{{null,"a","b"},{"dinner",null,"b"},{"dinner","a",null}})assertThrows(ResponseStatusException.class,()->service.invite(owner,ids[0],ids[1],ids[2],member));

@@ -23,6 +23,9 @@ class RemovedBackupApiTest {
         @Bean AuthService auth() { return mock(AuthService.class); }
         @Bean JdbcTemplate jdbc() { return mock(JdbcTemplate.class); }
         @Bean SharedGroupService sharing() { return mock(SharedGroupService.class); }
+        @Bean MemberFriendService friends() { return mock(MemberFriendService.class); }
+        @Bean GroupNotifications notifications() { return mock(GroupNotifications.class); }
+        @Bean NotificationPush push() { return mock(NotificationPush.class); }
         @Bean ObjectMapper mapper() { return new ObjectMapper(); }
     }
     @Test void removedBackupRoutesAreNotRegisteredEvenForSignedInClients() throws Exception {
