@@ -1,0 +1,23 @@
+import React, { useState } from 'react';
+import { FlatList, SectionList, StyleSheet, Text, View } from 'react-native';
+import { Link, useRouter } from 'expo-router';
+import { Avatar, BalanceSummaryCard, EmptyState, ExpenseRow } from './ui';
+import { colors, layout, radius, spacing, textStyles } from '../theme/tokens';
+const {settle,transferAmounts}=require('../settlement');
+
+export default function FriendDetail({friend,events}:any) {
+  const [choosing,setChoosing]=useState(false);
+  const router=useRouter();
+  const transfers=events.flatMap((event:any)=>settle(event.people,event.expenses,event.payments).transfers);
+  const {receivable,payable}=transferAmounts(transfers,friend.id);
+  const byMonth=events.reduce((months:any,event:any)=>{event.expenses.forEach((expense:any)=>{(months[expense.date.slice(0,7)]||=[]).push({id:`${event.id}:${expense.id}`,event,expense});});return months;},{});
+  const sections=choosing?[{title:'중간정산 내역을 볼 모임을 선택하세요',data:events,kind:'group'}]:Object.keys(byMonth).sort().reverse().map(month=>({title:`${month.slice(0,4)}년 ${Number(month.slice(5))}월`,kind:'expense',data:byMonth[month].sort((a:any,b:any)=>b.expense.date.localeCompare(a.expense.date))}));
+  return <SectionList sections={sections} keyExtractor={(item:any)=>item.id} stickySectionHeadersEnabled={false} contentContainerStyle={s.content}
+    ListHeaderComponent={<View style={s.header}><View style={s.person}><Avatar name={friend.name} size={layout.avatarLarge}/><Text style={s.title}>{friend.name}</Text></View><BalanceSummaryCard balance={receivable-payable} receivable={receivable} payable={payable} caption={`${friend.name}님 기준 · 전체 모임`} onSettle={()=>setChoosing(!choosing)}/>{!choosing&&<><Text style={s.label}>함께한 모임</Text><FlatList horizontal data={events} keyExtractor={item=>item.id} showsHorizontalScrollIndicator={false} contentContainerStyle={s.groups} renderItem={({item})=><Link href={{pathname:'/group/[id]',params:{id:item.id}}} style={s.groupLink}>{item.name} ›</Link>}/><Text style={s.label}>함께 쓴 지출</Text></>}</View>}
+    renderSectionHeader={({section})=><Text style={s.month}>{section.title}</Text>}
+    renderItem={({item,section}:any)=>section.kind==='group'?<View style={s.card}><Link href={{pathname:'/settle/[id]',params:{id:item.id}}} style={s.name}>{item.name} ›</Link><Text style={s.caption}>{item.start} · {item.closed?'종료된 모임':'진행 중'}</Text></View>:<ExpenseRow expense={item.expense} event={item.event} personId={friend.id} onPress={()=>router.push({pathname:'/group/[id]',params:{id:item.event.id}})}/>}
+    ListEmptyComponent={<EmptyState title="아직 지출 기록이 없어요" message="함께한 모임의 지출이 기록되면 여기에 표시돼요."/>}
+    ListFooterComponent={<Link href="/friends" style={s.link}>친구 목록으로</Link>}
+  />;
+}
+const s=StyleSheet.create({content:{padding:spacing.xl,paddingBottom:spacing.xxl,maxWidth:layout.content,width:'100%',alignSelf:'center'},header:{gap:spacing.xl,marginBottom:spacing.lg},person:{flexDirection:'row',alignItems:'center',gap:spacing.lg},title:{...textStyles.title},label:{...textStyles.label},card:{padding:spacing.lg,gap:spacing.sm,borderWidth:layout.border,borderColor:colors.border,borderRadius:radius.card,marginBottom:spacing.md},name:{...textStyles.label},caption:{...textStyles.secondary},link:{...textStyles.label,color:colors.positive,paddingVertical:spacing.lg},groups:{gap:spacing.sm},groupLink:{...textStyles.label,color:colors.positive,backgroundColor:colors.primarySoft,padding:spacing.md,borderRadius:radius.button,overflow:'hidden'},month:{...textStyles.secondary,paddingVertical:spacing.md}});

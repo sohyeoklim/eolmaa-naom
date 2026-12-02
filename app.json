@@ -2,11 +2,30 @@
   "expo": {
     "name": "정총무",
     "slug": "jeong-chongmu",
+    "scheme": "jeongchongmu",
+    "icon": "./assets/jeongchongmu-logo.png",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "ios": { "supportsTablet": true },
-    "android": { "package": "com.jeongchongmu.app" },
-    "web": { "bundler": "metro" }
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.jeongchongmu.app"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/jeongchongmu-logo.png"
+    },
+    "experiments": { "typedRoutes": true },
+    "plugins": [
+      "expo-secure-store",
+      "expo-router",
+      "expo-status-bar",
+      "expo-font",
+      "expo-notifications",
+      "expo-splash-screen"
+    ]
   }
 }

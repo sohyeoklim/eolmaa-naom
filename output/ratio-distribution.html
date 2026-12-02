@@ -1,0 +1,170 @@
+<div id="ratio-ui" class="viz-dotted-background">
+  <section class="ratio-dialog" aria-label="비율 분배 설정">
+    <header><h2>비율로 분배</h2><p>대상별 비율의 합계를 100%로 설정하세요.</p></header>
+    <div class="ratio-budget">
+      <label for="ratio-budget-input">분배할 총액</label>
+      <div class="ratio-budget-field"><input id="ratio-budget-input" type="text" inputmode="numeric" value="100,000" maxlength="22" aria-describedby="ratio-money-error"><span>원</span></div>
+      <p id="ratio-money-error" role="alert" hidden></p>
+    </div>
+    <div class="ratio-presets" aria-label="추천 비율">
+      <button type="button" data-preset="60,40">60 : 40</button>
+      <button type="button" data-preset="50,30,20">50 : 30 : 20</button>
+      <button type="button" data-equal>균등 분배</button>
+    </div>
+    <div class="ratio-head"><span>분배 대상</span><span>비율</span><span class="ratio-money-heading">예상 배분 금액</span><span></span></div>
+    <div class="ratio-rows"></div>
+    <button class="ratio-add" type="button">+ 대상 추가</button>
+    <div class="ratio-summary" aria-live="polite"><strong class="ratio-total"></strong><span class="ratio-state"></span></div>
+    <div class="ratio-bar" role="img" aria-label="분배 비율 미리보기"></div>
+    <div class="ratio-money-summary" aria-live="polite"><span class="ratio-money-total"></span><span class="ratio-money-balance"></span></div>
+    <p class="ratio-rounding" hidden>원 미만의 잔여가 큰 대상부터 1원씩 배분합니다. 같으면 위쪽 대상부터 배분합니다.</p>
+    <footer><span class="ratio-result" role="status"></span><button type="button" class="ratio-apply">적용</button></footer>
+  </section>
+</div>
+<style>
+#ratio-ui {--ru-bg:light-dark(#fff,#202225);--ru-text:light-dark(#20242c,#eef1f5);--ru-sub:light-dark(#626976,#afb6c3);--ru-line:light-dark(#dde1e8,#454a55);--ru-soft:light-dark(#f3f5f8,#2c3038);--ru-primary:light-dark(#3658cb,#a7baff);--ru-onprimary:light-dark(#fff,#18254f);--ru-error:light-dark(#bd253a,#ff9ca8);padding:24px 12px; font-family:system-ui,sans-serif;color:var(--ru-text);color-scheme:light dark;}
+#ratio-ui * {box-sizing:border-box;}
+#ratio-ui .ratio-dialog {max-width:640px;margin:auto;padding:24px;background:var(--ru-bg);border:1px solid var(--ru-line);border-radius:18px;box-shadow:0 8px 32px light-dark(#18223812,#0003);}
+#ratio-ui h2 {font-size:20px;line-height:1.4;font-weight:500;margin:0;}
+#ratio-ui p {font-size:14px;margin:8px 0 0;color:var(--ru-sub);line-height:1.5;}
+#ratio-ui button,#ratio-ui input {font:inherit;color:inherit;}
+#ratio-ui button {cursor:pointer;min-height:40px;border:1px solid var(--ru-line);border-radius:8px;padding:8px 12px;background:var(--ru-bg);font-size:14px;}
+#ratio-ui button:disabled {opacity:.45;cursor:default;}
+#ratio-ui .ratio-presets {display:flex;flex-wrap:wrap;gap:8px;margin:24px 0;}
+#ratio-ui .ratio-presets button[aria-pressed="true"] {background:var(--ru-primary);color:var(--ru-onprimary);border-color:transparent;}
+#ratio-ui .ratio-head,#ratio-ui .ratio-row {display:grid;grid-template-columns:minmax(0,1fr) 86px minmax(110px,auto) 40px;gap:10px;align-items:center;}
+#ratio-ui .ratio-head {color:var(--ru-sub);font-size:12px;margin-bottom:8px;}
+#ratio-ui .ratio-rows {display:grid;gap:10px;}
+#ratio-ui input {min-width:0;width:100%;padding:10px;border:1px solid var(--ru-line);border-radius:8px;background:var(--ru-bg);font-size:16px;}
+#ratio-ui .ratio-number {position:relative;}
+#ratio-ui .ratio-number input {padding-right:29px;appearance:textfield;}
+#ratio-ui .ratio-number input::-webkit-inner-spin-button {appearance:none;}
+#ratio-ui .ratio-number span {position:absolute;right:10px;top:11px;color:var(--ru-sub);pointer-events:none;font-size:14px;}
+#ratio-ui .ratio-budget {margin-top:24px;display:grid;gap:8px;}
+#ratio-ui .ratio-budget label {font-size:14px;font-weight:500;}
+#ratio-ui .ratio-budget-field {position:relative;}
+#ratio-ui .ratio-budget-field input {padding-right:36px;font-variant-numeric:tabular-nums;}
+#ratio-ui .ratio-budget-field > span {position:absolute;right:12px;top:11px;color:var(--ru-sub);}
+#ratio-ui #ratio-money-error {margin:0;color:var(--ru-error);font-size:12px;}
+#ratio-ui .ratio-expected {text-align:right;overflow-wrap:anywhere;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;}
+#ratio-ui .ratio-expected-label {display:none;}
+#ratio-ui .ratio-money-summary {display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:12px;font-size:14px;font-variant-numeric:tabular-nums;}
+#ratio-ui .ratio-money-balance {color:var(--ru-sub);}
+#ratio-ui .ratio-rounding {font-size:12px;}
+#ratio-ui .ratio-delete {padding:8px;font-size:19px;}
+#ratio-ui .ratio-add {margin-top:12px;border:0;padding-left:0;color:var(--ru-primary);}
+#ratio-ui .ratio-summary {display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:24px 0 10px;font-size:14px;}
+#ratio-ui .ratio-total {font-weight:500;font-variant-numeric:tabular-nums;}
+#ratio-ui .ratio-state {color:var(--ru-sub);}
+#ratio-ui .ratio-state[data-error="true"] {color:var(--ru-error);}
+#ratio-ui .ratio-bar {height:14px;border-radius:5px;overflow:hidden;display:flex;gap:2px;background:var(--ru-soft);}
+#ratio-ui .ratio-segment {background:var(--ru-primary);min-width:0;transition:width .18s;}
+#ratio-ui footer {display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:24px;}
+#ratio-ui .ratio-result {font-size:13px;color:var(--ru-sub);}
+#ratio-ui .ratio-apply {background:var(--ru-primary);color:var(--ru-onprimary);border:0;min-width:88px;}
+@media (max-width:560px) {#ratio-ui .ratio-head,#ratio-ui .ratio-row {grid-template-columns:minmax(0,1fr) 82px 40px;gap:8px;}#ratio-ui .ratio-money-heading {display:none;}#ratio-ui .ratio-expected {grid-row:2;grid-column:1 / 3;text-align:left;}#ratio-ui .ratio-expected-label {display:inline;color:var(--ru-sub);font-weight:400;}#ratio-ui .ratio-delete {grid-column:3;grid-row:1;}#ratio-ui .ratio-rows {gap:18px;}}
+@media (max-width:400px) {#ratio-ui {padding:16px 4px;}#ratio-ui .ratio-dialog {padding:18px 14px;} }
+@media (pointer:coarse) {#ratio-ui button {min-height:44px;}}
+@media (prefers-reduced-motion:reduce) {#ratio-ui .ratio-segment {transition:none;}}
+</style>
+<script>
+(() => {
+  const root = document.getElementById('ratio-ui');
+  const rowsEl = root.querySelector('.ratio-rows');
+  const apply = root.querySelector('.ratio-apply');
+  const budgetInput = root.querySelector('#ratio-budget-input');
+  const won = value => `${value.toLocaleString('ko-KR')}원`;
+  const design = { showPreview: true };
+  let rows = [{ name:'대상 A', value:'50' }, { name:'대상 B', value:'30' }, { name:'대상 C', value:'20' }];
+  function restore(s) {
+    if(s && Array.isArray(s.rows) && s.rows.length >= 2 && s.rows.length <= 20 && s.rows.every(r => r && typeof r.name === 'string' && typeof r.value === 'string')) rows=s.rows.map(r => ({name:r.name.slice(0,60),value:r.value.slice(0,10)}));
+    if(typeof s?.budget === 'string') budgetInput.value=s.budget.slice(0,22);
+  }
+  restore(window.openai?.widgetState?.modelContent);
+  function save() {window.openai?.setWidgetState({modelContent:{rows,budget:budgetInput.value},privateContent:null})?.catch(() => {});}
+  function readBudget() {
+    const raw=budgetInput.value.trim();
+    if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(raw)) return null;
+    const digits=raw.replaceAll(',','');
+    return digits.length<=15 ? BigInt(digits) : null;
+  }
+  function readRatio(raw) {
+    if(!/^\d+(?:\.\d{1,2})?$/.test(raw)) return null;
+    const [whole,decimal='']=raw.split('.');
+    const units=Number(whole)*100+Number(decimal.padEnd(2,'0'));
+    return Number.isSafeInteger(units) && units<=10000 ? units : null;
+  }
+  function allocate(budget,units) {
+    const full=units.every(n=>n!==null) && units.reduce((s,n)=>s+n,0)===10000;
+    const amounts=units.map(n=>n===null?null:(budget*BigInt(n)+(full?0n:5000n))/10000n);
+    if(full) {
+      const remaining=Number(budget-amounts.reduce((s,n)=>s+n,0n));
+      const order=units.map((n,i)=>({i,remainder:budget*BigInt(n)%10000n})).sort((a,b)=>Number(b.remainder-a.remainder)||a.i-b.i);
+      for(let i=0;i<remaining;i++) amounts[order[i].i]+=1n;
+    }
+    return amounts;
+  }
+  function update() {
+    const units=rows.map(r=>readRatio(r.value));
+    const values=units.map(n=>n===null?0:n/100);
+    const valid=units.every(n=>n!==null);
+    const total=units.reduce((s,n)=>s+(n??0),0)/100;
+    const budget=readBudget();
+    const namesValid=rows.every(r=>r.name.trim());
+    const ok=valid && namesValid && total===100 && budget!==null;
+    root.querySelector('.ratio-total').textContent=`합계 ${total}% / 100%`;
+    const status=root.querySelector('.ratio-state');
+    status.textContent=!valid?'비율은 0~100%, 소수 둘째 자리까지 입력하세요':!namesValid?'대상 이름을 입력하세요':budget===null?'총액을 확인하세요':total===100?'분배 준비 완료':total<100?`${Math.round((100-total)*100)/100}% 남았어요`:`${Math.round((total-100)*100)/100}% 초과했어요`;
+    status.dataset.error=String(!ok);
+    apply.disabled=!ok;
+    root.querySelector('.ratio-result').textContent='';
+    const moneyError=root.querySelector('#ratio-money-error');
+    moneyError.hidden=budget!==null;
+    moneyError.textContent=budget===null?'총액은 0 이상의 원 단위 정수로, 최대 15자리까지 입력하세요.':'';
+    budgetInput.setAttribute('aria-invalid',String(budget===null));
+    const amounts=budget===null?rows.map(()=>null):allocate(budget,units);
+    root.querySelectorAll('.ratio-expected-value').forEach((el,i)=>{el.textContent=amounts[i]===null?'—':won(amounts[i]);});
+    const moneyTotal=root.querySelector('.ratio-money-total');
+    const balance=root.querySelector('.ratio-money-balance');
+    if(budget!==null && valid) {
+      const allocated=amounts.reduce((s,n)=>s+n,0n);
+      const diff=budget-allocated;
+      moneyTotal.textContent=`예상 배분 합계 ${won(allocated)}`;
+      balance.textContent=total===100?'총액과 일치':diff>=0n?`미배분 ${won(diff)}`:`초과 ${won(-diff)}`;
+    } else {moneyTotal.textContent='예상 배분 합계 —';balance.textContent='입력 완료 후 확인할 수 있어요';}
+    root.querySelector('.ratio-rounding').hidden=!(budget!==null && valid && total===100 && units.some(n=>budget*BigInt(n)%10000n!==0n));
+    const bar=root.querySelector('.ratio-bar');bar.replaceChildren();
+    values.forEach((n,i)=>{const el=document.createElement('span');el.className='ratio-segment';el.style.width=`${(Number.isFinite(n)?Math.max(0,Math.min(100,n)):0)/Math.max(100,total)*100}%`;el.style.opacity=String(1-i*.12);bar.append(el);});
+    bar.setAttribute('aria-label',rows.map(r=>`${r.name} ${r.value || '미입력'}%`).join(', '));
+    root.querySelectorAll('[data-preset]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.preset===rows.map(r=>r.value).join(','))));
+  }
+  function render() {
+    rowsEl.replaceChildren();
+    rows.forEach((row,i)=>{
+      const line=document.createElement('div');line.className='ratio-row';
+      const name=document.createElement('input');name.value=row.name;name.maxLength=60;name.setAttribute('aria-label',`${i+1}번째 대상 이름`);
+      name.addEventListener('input',()=>{row.name=name.value;update();save();});
+      const wrap=document.createElement('div');wrap.className='ratio-number';
+      const input=document.createElement('input');input.type='number';input.min='0';input.max='100';input.step='0.01';input.inputMode='decimal';input.value=row.value;input.setAttribute('aria-label',`${i+1}번째 대상 비율 퍼센트`);
+      input.addEventListener('input',()=>{row.value=input.value;update();save();});
+      const unit=document.createElement('span');unit.textContent='%';wrap.append(input,unit);
+      const del=document.createElement('button');del.type='button';del.textContent='×';del.className='ratio-delete';del.disabled=rows.length<=2;del.setAttribute('aria-label',`${i+1}번째 대상 삭제`);
+      del.addEventListener('click',()=>{rows.splice(i,1);render();save();});
+      const expected=document.createElement('output');expected.className='ratio-expected';expected.setAttribute('aria-label',`${i+1}번째 대상 예상 배분 금액`);
+      const expectedLabel=document.createElement('span');expectedLabel.className='ratio-expected-label';expectedLabel.textContent='예상 배분 금액 ';
+      const expectedValue=document.createElement('span');expectedValue.className='ratio-expected-value';expected.append(expectedLabel,expectedValue);
+      line.append(name,wrap,expected,del);rowsEl.append(line);
+    });
+    root.querySelector('.ratio-add').disabled=rows.length>=20;update();
+  }
+  root.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{rows=b.dataset.preset.split(',').map((v,i)=>({name:rows[i]?.name || `대상 ${String.fromCharCode(65+i)}`,value:v}));render();save();}));
+  root.querySelector('[data-equal]').addEventListener('click',()=>{const base=Math.floor(10000/rows.length);rows.forEach((r,i)=>r.value=String((base+(i<10000-base*rows.length?1:0))/100));render();save();});
+  root.querySelector('.ratio-add').addEventListener('click',()=>{rows.push({name:`대상 ${String.fromCharCode(65+rows.length)}`,value:''});render();rowsEl.lastElementChild.querySelector('input[type="number"]').focus();save();});
+  budgetInput.addEventListener('input',()=>{update();save();});
+  budgetInput.addEventListener('blur',()=>{const budget=readBudget();if(budget!==null) budgetInput.value=budget.toLocaleString('ko-KR');update();save();});
+  apply.addEventListener('click',()=>{if(apply.disabled)return;root.querySelector('.ratio-result').textContent=`${won(readBudget())} · ${rows.map(r=>r.value).join(' : ')} 비율 적용됨`;save();});
+  window.addEventListener('openai:set_globals',event=>{if(event.detail?.globals?.widgetState){restore(event.detail.globals.widgetState.modelContent);render();}});
+  render();
+  if(globalThis.Tweak) {const tweak=new Tweak({container:root.querySelector('.ratio-dialog'),onChange:()=>{root.querySelector('.ratio-bar').hidden=!design.showPreview;root.querySelector('.ratio-bar').style.display=design.showPreview?'flex':'none';}});tweak.addToggle(design,'showPreview',{label:'비율 막대 표시'});}
+})();
+</script>

@@ -1,11 +1,14 @@
 node_modules/
 .expo/
+expo-env.d.ts
 dist/
 web-build/
 npm-debug.log*
 backend/.gradle/
 backend/build/
 backend/data/
+.env
+.env.*
 
 .idea/
 
