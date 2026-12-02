@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 
 /** 사용자가 확인한 모임 내 송금과 확인 취소 이력을 관리한다. */
 @Entity
-@Table(name = "transfers")
+@Table(name = "`transfer`")
 public class Transfer {
     @Id
     @Column(name = "id", nullable = false, columnDefinition = "char(36)")

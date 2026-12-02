@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 
 /** 모임 또는 여행의 일정, 생성자, 진행 상태를 관리한다. */
 @Entity
-@Table(name = "events")
+@Table(name = "`event`")
 public class Event {
     @Id
     @Column(name = "id", nullable = false, columnDefinition = "char(36)")

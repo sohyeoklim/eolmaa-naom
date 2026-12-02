@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 
 /** 지출 항목별 참여자의 확정 부담액과 면제 여부를 관리한다. */
 @Entity
-@Table(name = "expense_shares")
+@Table(name = "`expense_share`")
 public class ExpenseShare {
     @Id
     @Column(name = "id", nullable = false, columnDefinition = "char(36)")

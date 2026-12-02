@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 
 /** 모임에서 발생한 지출과 결제자를 관리한다. */
 @Entity
-@Table(name = "expenses")
+@Table(name = "`expense`")
 public class Expense {
     @Id
     @Column(name = "id", nullable = false, columnDefinition = "char(36)")

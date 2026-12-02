@@ -8,7 +8,7 @@ import org.hibernate.type.SqlTypes;
 
 /** 정산 시점의 지출과 송금 및 계산 결과 사본을 보존한다. */
 @Entity
-@Table(name = "settlement_snapshots")
+@Table(name = "`settlement_snapshot`")
 public class SettlementSnapshot {
     @Id
     @Column(name = "id", nullable = false, columnDefinition = "char(36)")

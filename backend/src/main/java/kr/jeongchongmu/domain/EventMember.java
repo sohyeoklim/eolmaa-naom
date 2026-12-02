@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 
 /** 회원에게 부여된 모임 접근 권한을 관리한다. */
 @Entity
-@Table(name = "event_members")
+@Table(name = "`event_member`")
 public class EventMember {
     @Id
     @Column(name = "id", nullable = false, columnDefinition = "char(36)")

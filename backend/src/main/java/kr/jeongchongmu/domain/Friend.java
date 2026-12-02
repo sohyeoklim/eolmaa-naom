@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 
 /** 회원이 자주 만나는 사람을 개인 친구 목록으로 관리한다. */
 @Entity
-@Table(name = "friends")
+@Table(name = "`friend`")
 public class Friend {
     @Id
     @Column(name = "id", nullable = false, columnDefinition = "char(36)")

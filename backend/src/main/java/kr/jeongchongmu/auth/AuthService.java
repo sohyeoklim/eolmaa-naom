@@ -21,7 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/** 일반 및 소셜 계정과 서버 발급 로그인 세션을 관리한다. */
+/** 이메일 계정과 서버 발급 로그인 세션을 관리한다. */
 @Service
 public class AuthService {
     private final JdbcTemplate jdbc;
@@ -56,8 +56,9 @@ public class AuthService {
     }
 
     private static void validatePassword(String password) {
-        if (password == null || password.length() < 8)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "비밀번호는 8자 이상으로 입력해 주세요.");
+        if (password == null || password.length() < 8 ||
+                !password.matches("(?s).*\\p{L}.*") || !password.matches("(?s).*[0-9].*"))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "문자와 숫자를 모두 포함해 8자 이상 입력해 주세요.");
         if (password.getBytes(StandardCharsets.UTF_8).length > 72)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "비밀번호가 너무 깁니다.");
     }
@@ -66,6 +67,13 @@ public class AuthService {
         String name = value == null ? "" : value.trim();
         if (name.isEmpty() || name.length() > 50)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "별명은 1~50자로 입력해 주세요.");
+        return name;
+    }
+
+    private static String fullName(String value) {
+        String name = value == null ? "" : value.trim();
+        if (name.isEmpty() || name.length() > 50)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "성명은 1~50자로 입력해 주세요.");
         return name;
     }
 
@@ -82,17 +90,26 @@ public class AuthService {
         }
     }
 
+    private static String gender(String value) {
+        if (value == null || value.isBlank()) return null;
+        if (!List.of("female", "male", "other").contains(value))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "성별 선택을 확인해 주세요.");
+        return value;
+    }
+
     @Transactional
-    public Map<String, Object> register(String inputEmail, String password, String inputNickname, String inputBirthDate) {
+    public Map<String, Object> register(String inputEmail, String password, String inputFullName, String inputNickname, String inputBirthDate, String inputGender) {
         String normalized = email(inputEmail);
         validatePassword(password);
         String name = nickname(inputNickname);
+        String legalName = fullName(inputFullName);
         LocalDate birth = birthDate(inputBirthDate);
+        String selectedGender = gender(inputGender);
         String userId = id();
         LocalDateTime now = now();
         try {
-            jdbc.update("INSERT INTO users(id,nickname,birth_date,birth_year,created_at,updated_at) VALUES (?,?,?,?,?,?)", userId, name, birth, birth == null ? null : birth.getYear(), now, now);
-            jdbc.update("INSERT INTO local_accounts(user_id,email,password_hash,created_at) VALUES (?,?,?,?)",
+            jdbc.update("INSERT INTO `user`(id,full_name,nickname,birth_date,birth_year,gender,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)", userId, legalName, name, birth, birth == null ? null : birth.getYear(), selectedGender, now, now);
+            jdbc.update("INSERT INTO `local_account`(user_id,email,password_hash,created_at) VALUES (?,?,?,?)",
                 userId, normalized, passwords.encode(password), now);
         } catch (DuplicateKeyException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 가입된 이메일입니다.");
@@ -105,7 +122,7 @@ public class AuthService {
         String normalized = email(inputEmail);
         String input = password == null || password.getBytes(StandardCharsets.UTF_8).length > 72 ? "" : password;
         List<Map<String, Object>> rows = jdbc.queryForList(
-            "SELECT a.user_id, a.password_hash FROM local_accounts a JOIN users u ON u.id=a.user_id WHERE a.email=? AND u.deleted_at IS NULL", normalized);
+            "SELECT a.user_id, a.password_hash FROM `local_account` a JOIN `user` u ON u.id=a.user_id WHERE a.email=? AND u.deleted_at IS NULL", normalized);
         String hash = rows.isEmpty() ? dummyHash : (String) rows.get(0).get("password_hash");
         if (!passwords.matches(input, hash) || rows.isEmpty())
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다.");
@@ -115,33 +132,36 @@ public class AuthService {
     Map<String, Object> issue(String userId) {
         String token = randomToken();
         LocalDateTime now = now();
-        jdbc.update("INSERT INTO auth_sessions(token_hash,user_id,created_at,expires_at) VALUES (?,?,?,?)",
+        jdbc.update("INSERT INTO `auth_session`(token_hash,user_id,created_at,expires_at) VALUES (?,?,?,?)",
             digest(token), userId, now, now.plusDays(30));
-        Map<String, Object> user = jdbc.queryForMap("SELECT id,nickname,DATE_FORMAT(birth_date, '%Y-%m-%d') AS birthDate FROM users WHERE id=? AND deleted_at IS NULL", userId);
+        Map<String, Object> user = jdbc.queryForMap("SELECT id,full_name AS fullName,nickname,DATE_FORMAT(birth_date, '%Y-%m-%d') AS birthDate,gender FROM `user` WHERE id=? AND deleted_at IS NULL", userId);
         return Map.of("accessToken", token, "tokenType", "Bearer", "expiresIn", 2592000, "user", user);
     }
 
     public Map<String, Object> me(String authorization) {
         String token = bearer(authorization);
         List<Map<String, Object>> rows = jdbc.queryForList(
-            "SELECT u.id,u.nickname,DATE_FORMAT(u.birth_date, '%Y-%m-%d') AS birthDate FROM auth_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.deleted_at IS NULL",
+            "SELECT u.id,u.full_name AS fullName,u.nickname,DATE_FORMAT(u.birth_date, '%Y-%m-%d') AS birthDate,u.gender FROM `auth_session` s JOIN `user` u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.deleted_at IS NULL",
             digest(token), now());
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
         return rows.get(0);
     }
 
     @Transactional
-    public Map<String, Object> updateProfile(String authorization, String inputNickname, String inputBirthDate) {
-        String userId = (String) me(authorization).get("id");
+    public Map<String, Object> updateProfile(String authorization, String inputFullName, String inputNickname, String inputBirthDate, String inputGender) {
+        Map<String,Object> current=me(authorization);
+        String userId = (String) current.get("id");
+        String legalName = inputFullName == null ? (String)current.get("fullName") : fullName(inputFullName);
         String name = nickname(inputNickname);
         LocalDate birth = birthDate(inputBirthDate);
-        jdbc.update("UPDATE users SET nickname=?, birth_date=?, birth_year=?, updated_at=? WHERE id=? AND deleted_at IS NULL",
-            name, birth, birth == null ? null : birth.getYear(), now(), userId);
+        String selectedGender = gender(inputGender);
+        jdbc.update("UPDATE `user` SET full_name=?, nickname=?, birth_date=?, birth_year=?, gender=?, updated_at=? WHERE id=? AND deleted_at IS NULL",
+            legalName, name, birth, birth == null ? null : birth.getYear(), selectedGender, now(), userId);
         return me(authorization);
     }
 
     public void logout(String authorization) {
-        jdbc.update("DELETE FROM auth_sessions WHERE token_hash=?", digest(bearer(authorization)));
+        jdbc.update("DELETE FROM `auth_session` WHERE token_hash=?", digest(bearer(authorization)));
     }
 
     private String bearer(String value) {

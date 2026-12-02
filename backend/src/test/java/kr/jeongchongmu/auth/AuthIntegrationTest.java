@@ -2,13 +2,11 @@ package kr.jeongchongmu.auth;
 
 import static org.junit.jupiter.api.Assertions.*;
 import java.net.URI;
-import java.net.URLDecoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Map;
-import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,11 +20,7 @@ import tools.jackson.databind.ObjectMapper;
     "server.address=127.0.0.1",
     "spring.datasource.url=${JEONGCHONGMU_TEST_DB_URL}",
     "spring.datasource.username=${JEONGCHONGMU_TEST_DB_USERNAME}",
-    "spring.datasource.password=${JEONGCHONGMU_TEST_DB_PASSWORD}",
-    "app.dev-token=testing-local-secret-1234567890",
-    "app.naver.client-id=test-client",
-    "app.naver.client-secret=test-secret",
-    "app.naver.redirect-uri=http://127.0.0.1:8080/api/auth/naver/callback"
+    "spring.datasource.password=${JEONGCHONGMU_TEST_DB_PASSWORD}"
 })
 @EnabledIfEnvironmentVariable(named="JEONGCHONGMU_TEST_DB_URL", matches="jdbc:mysql:.*")
 class AuthIntegrationTest {
@@ -44,59 +38,74 @@ class AuthIntegrationTest {
         return client.send(builder.build(),HttpResponse.BodyHandlers.ofString());
     }
 
-    @Test void localAccountAndSingleUseNaverCompletion() throws Exception {
+    @Test void localAccountLifecycle() throws Exception {
         String address="auth-"+AuthService.id()+"@example.com";
-        assertEquals(400,request("POST","/api/auth/register",mapper.writeValueAsString(Map.of("email",address,"password","short12","nickname","테스터")),null).statusCode());
-        String register=mapper.writeValueAsString(Map.of("email",address,"password","pass1234","nickname","테스터","birthDate","1999-02-28"));
+        assertEquals(400,request("POST","/api/auth/register",mapper.writeValueAsString(Map.of("fullName","홍길동","email",address,"password","short12","nickname","테스터")),null).statusCode());
+        for (String invalid : new String[]{"abcdefgh", "12345678", "!!!!1234"})
+            assertEquals(400,request("POST","/api/auth/register",mapper.writeValueAsString(Map.of("fullName","홍길동","email",address,"password",invalid,"nickname","테스터")),null).statusCode());
+        assertEquals(400,request("POST","/api/auth/register",mapper.writeValueAsString(Map.of("fullName","홍길동","email",address,"password","pass1234","nickname","테스터","gender","invalid")),null).statusCode());
+        String register=mapper.writeValueAsString(Map.of("fullName","홍길동","email",address,"password","pass1234","nickname","테스터","birthDate","1999-02-28","gender","female"));
         var created=request("POST","/api/auth/register",register,null);
         assertEquals(200,created.statusCode());
         JsonNode createdBody=mapper.readTree(created.body());
         String token=createdBody.path("accessToken").asText();
         String userId=createdBody.path("user").path("id").asText();
+        assertEquals("홍길동",createdBody.path("user").path("fullName").asText());
+        assertEquals("테스터",createdBody.path("user").path("nickname").asText());
+        assertEquals("홍길동",jdbc.queryForObject("SELECT full_name FROM `user` WHERE id=?",String.class,userId));
         assertEquals("1999-02-28",createdBody.path("user").path("birthDate").asText());
+        assertEquals("female",createdBody.path("user").path("gender").asText());
         assertEquals(401,request("POST","/api/auth/me","{\"nickname\":\"다른사람\",\"birthDate\":\"2001-01-01\"}",null).statusCode());
         assertEquals(400,request("POST","/api/auth/me","{\"nickname\":\"테스터\",\"birthDate\":\"1999-02-30\"}",token).statusCode());
-        var updated=request("POST","/api/auth/me","{\"nickname\":\"새 별명\",\"birthDate\":\"2000-02-29\"}",token);
+        var updated=request("POST","/api/auth/me","{\"nickname\":\"새 별명\",\"birthDate\":\"2000-02-29\",\"gender\":\"other\"}",token);
         assertEquals(200,updated.statusCode());
         assertEquals("새 별명",mapper.readTree(updated.body()).path("nickname").asText());
+        assertEquals("other",mapper.readTree(updated.body()).path("gender").asText());
+        assertEquals("other",jdbc.queryForObject("SELECT gender FROM `user` WHERE id=?",String.class,userId));
+        assertEquals("홍길동",mapper.readTree(updated.body()).path("fullName").asText());
         assertEquals("2000-02-29",mapper.readTree(request("GET","/api/auth/me",null,token).body()).path("birthDate").asText());
         assertEquals(200,request("POST","/api/auth/me","{\"nickname\":\"새 별명\",\"birthDate\":null}",token).statusCode());
         assertTrue(mapper.readTree(request("GET","/api/auth/me",null,token).body()).path("birthDate").isNull());
-        assertEquals(64,jdbc.queryForObject("SELECT LENGTH(token_hash) FROM auth_sessions WHERE user_id=?",Integer.class,userId));
-        assertNotEquals("pass1234",jdbc.queryForObject("SELECT password_hash FROM local_accounts WHERE user_id=?",String.class,userId));
+        assertTrue(mapper.readTree(request("GET","/api/auth/me",null,token).body()).path("gender").isNull());
+        assertEquals(64,jdbc.queryForObject("SELECT LENGTH(token_hash) FROM `auth_session` WHERE user_id=?",Integer.class,userId));
+        assertNotEquals("pass1234",jdbc.queryForObject("SELECT password_hash FROM `local_account` WHERE user_id=?",String.class,userId));
         assertEquals(409,request("POST","/api/auth/register",register,null).statusCode());
-        assertEquals(401,request("POST","/api/auth/login",mapper.writeValueAsString(Map.of("email",address,"password","wrong")),null).statusCode());
-        assertEquals(200,request("POST","/api/auth/login",mapper.writeValueAsString(Map.of("email",address,"password","pass1234")),null).statusCode());
+        assertEquals(401,request("POST","/api/auth/login",mapper.writeValueAsString(Map.of("fullName","홍길동","email",address,"password","wrong")),null).statusCode());
+        assertEquals(200,request("POST","/api/auth/login",mapper.writeValueAsString(Map.of("fullName","홍길동","email",address,"password","pass1234")),null).statusCode());
         assertEquals(200,request("GET","/api/auth/me",null,token).statusCode());
-        String backup = "{\"expectedRevision\":0,\"data\":{\"friends\":[],\"groups\":[],\"events\":[]}}";
-        assertEquals(401,request("GET","/api/account-backups",null,null).statusCode());
-        assertEquals(200,request("POST","/api/account-backups",backup,token).statusCode());
-        assertEquals(409,request("POST","/api/account-backups",backup,token).statusCode());
+        String data = "{\"expectedRevision\":0,\"data\":{\"friends\":[],\"groups\":[],\"events\":[]}}";
+        assertEquals(401,request("GET","/api/account-data",null,null).statusCode());
+        assertEquals(200,request("POST","/api/account-data",data,token).statusCode());
+        assertEquals(409,request("POST","/api/account-data",data,token).statusCode());
         String otherEmail="other-"+AuthService.id()+"@example.com";
-        var other=mapper.readTree(request("POST","/api/auth/register",mapper.writeValueAsString(Map.of("email",otherEmail,"password","pass1234","nickname","다른 회원")),null).body());
+        var other=mapper.readTree(request("POST","/api/auth/register",mapper.writeValueAsString(Map.of("fullName","홍길동","email",otherEmail,"password","pass1234","nickname","다른 회원")),null).body());
         String otherToken=other.path("accessToken").asText();
-        assertEquals(0,mapper.readTree(request("GET","/api/account-backups",null,otherToken).body()).path("revision").asInt());
-        assertEquals(200,request("POST","/api/account-backups",backup,otherToken).statusCode());
-        assertEquals(1,mapper.readTree(request("GET","/api/account-backups",null,token).body()).path("revision").asInt());
+        assertTrue(other.path("user").path("gender").isNull());
+        assertEquals(0,mapper.readTree(request("GET","/api/account-data",null,otherToken).body()).path("revision").asInt());
+        assertEquals(200,request("POST","/api/account-data",data,otherToken).statusCode());
+        assertEquals(1,mapper.readTree(request("GET","/api/account-data",null,token).body()).path("revision").asInt());
         assertEquals(204,request("POST","/api/auth/logout","{}",token).statusCode());
         assertEquals(401,request("GET","/api/auth/me",null,token).statusCode());
 
-        JsonNode start=mapper.readTree(request("POST","/api/auth/naver/start","{}",null).body());
-        String attempt=start.path("attemptId").asText(), verifier=start.path("verifier").asText();
-        assertTrue(start.path("authorizationUrl").asText().startsWith("https://nid.naver.com/"));
-        String completion=mapper.writeValueAsString(Map.of("attemptId",attempt,"verifier",verifier));
-        assertEquals("PENDING",mapper.readTree(request("POST","/api/auth/naver/complete",completion,null).body()).path("status").asText());
-        assertEquals(401,request("POST","/api/auth/naver/complete",mapper.writeValueAsString(Map.of("attemptId",attempt,"verifier","x".repeat(43))),null).statusCode());
-        jdbc.update("UPDATE naver_login_attempts SET status='COMPLETE',user_id=? WHERE id=?",userId,attempt);
-        assertFalse(mapper.readTree(request("POST","/api/auth/naver/complete",completion,null).body()).path("accessToken").asText().isBlank());
-        assertEquals(401,request("POST","/api/auth/naver/complete",completion,null).statusCode());
+    }
 
-        JsonNode cancelled=mapper.readTree(request("POST","/api/auth/naver/start","{}",null).body());
-        String state=Arrays.stream(URI.create(cancelled.path("authorizationUrl").asText()).getRawQuery().split("&"))
-            .filter(p -> p.startsWith("state=")).map(p -> URLDecoder.decode(p.substring(6),StandardCharsets.UTF_8))
-            .findFirst().orElseThrow();
-        assertEquals(200,request("GET","/api/auth/naver/callback?state="+state+"&error=access_denied",null,null).statusCode());
-        String cancelledCompletion=mapper.writeValueAsString(Map.of("attemptId",cancelled.path("attemptId").asText(),"verifier",cancelled.path("verifier").asText()));
-        assertEquals(401,request("POST","/api/auth/naver/complete",cancelledCompletion,null).statusCode());
+    @Test void removedSocialTablesAndRoutesAreUnavailable() throws Exception {
+        Integer tables=jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('naver_login_attempts','user_auth_accounts')",Integer.class);
+        assertEquals(0,tables);
+        assertEquals(404,request("POST","/api/auth/naver/start","{}",null).statusCode());
+        assertEquals(404,request("GET","/api/auth/naver/callback?state=unused",null,null).statusCode());
+        assertEquals(404,request("POST","/api/auth/naver/complete","{}",null).statusCode());
+    }
+
+    @Test void applicationTablesUseSingularNames() {
+        var tables=jdbc.queryForList("SELECT table_name FROM information_schema.tables WHERE table_schema=DATABASE()",String.class);
+        assertTrue(tables.containsAll(List.of("user","friend","friend_group","friend_group_member",
+            "event","event_member","event_participant","expense","expense_item","expense_share",
+            "transfer","settlement_snapshot","local_account","auth_session","account_backup_head","account_backup",
+            "backup_history","flyway_schema_history")));
+        for (String plural : List.of("users","friends","friend_groups","friend_group_members","events",
+                "event_members","event_participants","expenses","expense_items","expense_shares","transfers",
+                "settlement_snapshots","local_accounts","auth_sessions","account_backup_heads","account_backups"))
+            assertFalse(tables.contains(plural),plural);
     }
 }

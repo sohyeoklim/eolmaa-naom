@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 
 /** 하나의 지출에 포함된 항목과 분배 방식을 관리한다. */
 @Entity
-@Table(name = "expense_items")
+@Table(name = "`expense_item`")
 public class ExpenseItem {
     @Id
     @Column(name = "id", nullable = false, columnDefinition = "char(36)")

@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 
 /** 친구 그룹과 해당 그룹에 속한 친구의 관계를 관리한다. */
 @Entity
-@Table(name = "friend_group_members")
+@Table(name = "`friend_group_member`")
 public class FriendGroupMember {
     @Id
     @Column(name = "id", nullable = false, columnDefinition = "char(36)")

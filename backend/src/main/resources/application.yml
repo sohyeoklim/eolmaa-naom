@@ -25,10 +25,3 @@ server:
   port: ${SERVER_PORT:8080}
   error:
     include-message: never
-
-app:
-  dev-token: ${JEONGCHONGMU_DEV_TOKEN:}
-  naver:
-    client-id: ${NAVER_CLIENT_ID:}
-    client-secret: ${NAVER_CLIENT_SECRET:}
-    redirect-uri: ${NAVER_REDIRECT_URI:}

@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 
 /** 모임 참여자와 모임별 표시 이름 및 순서를 관리한다. */
 @Entity
-@Table(name = "event_participants")
+@Table(name = "`event_participant`")
 public class EventParticipant {
     @Id
     @Column(name = "id", nullable = false, columnDefinition = "char(36)")
