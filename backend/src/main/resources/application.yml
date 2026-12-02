@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: jeongchongmu-api
+  datasource:
+    url: ${JEONGCHONGMU_DB_URL}
+    username: ${JEONGCHONGMU_DB_USERNAME}
+    password: ${JEONGCHONGMU_DB_PASSWORD}
+  sql:
+    init:
+      mode: never
+  flyway:
+    enabled: true
+    locations: classpath:db/migration/mysql
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: never
