@@ -68,7 +68,7 @@ class MemberFriendAccessTest {
         var notifications = new GroupNotifications(jdbc, mapper, new NotificationPush(jdbc, mapper, false, ""));
         var sharing = transactional(new SharedGroupService(jdbc, mapper, notifications), transactions);
         var friends = transactional(new MemberFriendService(jdbc), transactions);
-        var account = transactional(new AccountDataController(transactional(new AccountDataService(jdbc,mapper,auth,sharing,new AccountDataRepository(jdbc,mapper)),transactions)), transactions);
+        var account = transactional(new AccountDataController(transactional(new AccountDataService(jdbc,mapper,auth,sharing,new AccountDataRepository(jdbc,mapper,event -> {})),transactions)), transactions);
         mvc = MockMvcBuilders.standaloneSetup(new MemberFriendController(auth, friends),
             new SharedGroupController(auth, sharing), account).build();
     }

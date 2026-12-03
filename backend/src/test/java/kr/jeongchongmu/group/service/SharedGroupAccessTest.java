@@ -5,6 +5,7 @@ import java.util.*;
 import kr.jeongchongmu.auth.service.AuthService;
 import kr.jeongchongmu.global.util.ServiceValues;
 import kr.jeongchongmu.group.controller.SharedGroupController;
+import kr.jeongchongmu.group.controller.GroupChangesController;
 import kr.jeongchongmu.notification.controller.GroupNotificationsController;
 import kr.jeongchongmu.notification.service.GroupNotifications;
 import kr.jeongchongmu.notification.service.NotificationPush;
@@ -33,6 +34,9 @@ import tools.jackson.databind.ObjectMapper;
 
 /** Isolated SQL + HTTP authorization tests. No network server or user's MySQL is used. */
 class SharedGroupAccessTest {
+    @org.springframework.context.annotation.Configuration
+    @org.springframework.transaction.annotation.EnableTransactionManagement
+    static class StreamEvents {}
     JdbcTemplate jdbc;
     SharedGroupService service;
     GroupNotifications notifications;
@@ -69,7 +73,7 @@ class SharedGroupAccessTest {
         service = transactional(new SharedGroupService(jdbc, mapper, notifications));
         var auth=mock(AuthService.class);
         when(auth.me(any())).thenAnswer(invocation->{String header=invocation.getArgument(0);for(String id:List.of(owner,member,outsider))if(("Bearer "+id).equals(header))return Map.of("id",id);throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);});
-        mvc=MockMvcBuilders.standaloneSetup(new SharedGroupController(auth,service), transactional(new AccountDataController(transactional(new AccountDataService(jdbc,mapper,auth,service,new AccountDataRepository(jdbc,mapper))))),
+        mvc=MockMvcBuilders.standaloneSetup(new SharedGroupController(auth,service), transactional(new AccountDataController(transactional(new AccountDataService(jdbc,mapper,auth,service,new AccountDataRepository(jdbc,mapper,event -> {}))))),
             new GroupNotificationsController(auth, notifications, push)).build();
     }
 
@@ -90,6 +94,53 @@ class SharedGroupAccessTest {
     Map<String,Object> invite() { return service.invite(owner,"dinner","a","b",member); }
     String gid(Map<String,Object> invitation) { return (String)invitation.get("groupId"); }
     String iid(Map<String,Object> invitation) { return (String)invitation.get("id"); }
+
+    @Test void ownerHttpSaveImmediatelyNotifiesMemberStreamAndConflictDoesNotNotify() throws Exception {
+        var invitation=invite();String id=gid(invitation);service.respond(member,iid(invitation),true);
+        var auth=mock(AuthService.class);
+        when(auth.me("Bearer owner")).thenReturn(Map.of("id",owner));
+        when(auth.me("Bearer member")).thenReturn(Map.of("id",member));
+        try(var context=new org.springframework.context.annotation.AnnotationConfigApplicationContext()) {
+            context.register(StreamEvents.class);
+            context.registerBean(org.springframework.transaction.PlatformTransactionManager.class,()->transactions);
+            context.registerBean(AuthService.class,()->auth);
+            context.registerBean(SharedGroupService.class,()->service);
+            context.registerBean(GroupChangeStream.class,()->new GroupChangeStream(auth,service));
+            context.refresh();
+            var streams=context.getBean(GroupChangeStream.class);
+            var account=transactional(new AccountDataService(jdbc,mapper,auth,service,new AccountDataRepository(jdbc,mapper,context)));
+            mvc=MockMvcBuilders.standaloneSetup(new GroupChangesController(auth,service,streams),new AccountDataController(account)).build();
+            var connection=mvc.perform(get("/api/shared-groups/"+id+"/events").header("Authorization","Bearer member"))
+                .andExpect(status().isOk()).andExpect(request().asyncStarted()).andReturn();
+            String original=service.changeSnapshot(member,id).version();
+            assertTrue(connection.getResponse().getContentAsString().contains(original));
+            saveDocument(0,document("private-friend","dinner",120000)).andExpect(status().isOk());
+            String updated=service.detail(member,id).path("sharing").path("version").asText();
+            assertNotEquals(original,updated);
+            assertTrue(connection.getResponse().getContentAsString().contains(updated));
+            String sent=connection.getResponse().getContentAsString();
+            saveDocument(0,document("private-friend","dinner",130000)).andExpect(status().isConflict());
+            assertEquals(sent,connection.getResponse().getContentAsString());
+            assertFalse(sent.contains("private-friend"));assertFalse(sent.contains("expenses"));
+            mvc.perform(get("/api/shared-groups/"+id+"/version").header("Authorization","Bearer member"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.version").value(updated));
+        }
+    }
+
+    @Test void memberVersionsTrackOnlyTheSharedGroupAndRequireCurrentMembership() {
+        var invitation=invite();String id=gid(invitation);
+        service.respond(member,iid(invitation),true);
+        String before=service.changeSnapshot(member,id).version();
+        assertEquals(before,service.detail(member,id).path("sharing").path("version").asText());
+        assertTrue(before.matches("[a-f0-9]{64}"));
+        saveRaw(owner,1,document("changed-private-friend","dinner",90000));
+        assertEquals(before,service.changeSnapshot(member,id).version());
+        saveRaw(owner,2,document("changed-private-friend","dinner",100000));
+        assertNotEquals(before,service.changeSnapshot(member,id).version());
+        assertThrows(ResponseStatusException.class,()->service.changeSnapshot(outsider,id));
+        service.removeMember(owner,id,member);
+        assertThrows(ResponseStatusException.class,()->service.changeSnapshot(member,id));
+    }
 
     void closeFixture() {
         var data = document("private-friend", "dinner", 90000);

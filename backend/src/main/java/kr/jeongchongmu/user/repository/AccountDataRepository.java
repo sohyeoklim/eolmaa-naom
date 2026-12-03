@@ -2,6 +2,8 @@ package kr.jeongchongmu.user.repository;
 
 import java.util.*;
 import kr.jeongchongmu.global.util.ServiceValues;
+import kr.jeongchongmu.user.dto.AccountDataChanged;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.JsonNode;
@@ -12,10 +14,12 @@ import tools.jackson.databind.ObjectMapper;
 public class AccountDataRepository {
     private final JdbcTemplate jdbc;
     private final ObjectMapper mapper;
+    private final ApplicationEventPublisher events;
 
-    public AccountDataRepository(JdbcTemplate jdbc, ObjectMapper mapper) {
+    public AccountDataRepository(JdbcTemplate jdbc, ObjectMapper mapper, ApplicationEventPublisher events) {
         this.jdbc = jdbc;
         this.mapper = mapper;
+        this.events = events;
     }
 
     public Map<String,Object> latest(String user) {
@@ -43,6 +47,7 @@ public class AccountDataRepository {
     public void save(String user, long revision, String payload) {
         jdbc.update("INSERT INTO account_data(user_id,revision,payload,created_at) VALUES (?,?,?,?)",user,revision,payload,ServiceValues.now());
         jdbc.update("UPDATE account_data_head SET revision=? WHERE user_id=?",revision,user);
+        events.publishEvent(new AccountDataChanged(user));
     }
 
     private JsonNode emptyDocument() {

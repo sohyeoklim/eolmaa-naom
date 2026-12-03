@@ -58,7 +58,7 @@ public class AccountLifecycleServiceTest {
    String sql=Files.readString(Path.of("src/main/resources/db/migration/mysql",file)).replaceAll("(?m)--.*$","").replace(" CHARACTER SET ascii COLLATE ascii_bin","");
    for(String statement:sql.split(";"))if(!statement.isBlank())jdbc.execute(statement);
   }
-  accounts=new AccountDataRepository(jdbc,mapper);
+  accounts=new AccountDataRepository(jdbc,mapper,event -> {});
   auth=tx(new AuthService(new AuthRepository(jdbc)));
   var notifications=tx(new GroupNotifications(jdbc,mapper,new NotificationPush(jdbc,mapper,false,"")));
   sharing=tx(new SharedGroupService(jdbc,mapper,notifications));
@@ -154,7 +154,7 @@ public class AccountLifecycleServiceTest {
   rejected(HttpStatus.BAD_REQUEST,()->sharing.invite(owner.id(),"shared","a","b",member.id()));
   rejected(HttpStatus.NOT_FOUND,()->sharing.respond(member.id(),(String)invitation.get("id"),true));
   var staleAuth=org.mockito.Mockito.mock(AuthService.class);org.mockito.Mockito.when(staleAuth.me(member.header())).thenReturn(Map.of("id",member.id()));
-  var controller=tx(new AccountDataController(tx(new AccountDataService(jdbc,mapper,staleAuth,sharing,new AccountDataRepository(jdbc,mapper)))));
+  var controller=tx(new AccountDataController(tx(new AccountDataService(jdbc,mapper,staleAuth,sharing,new AccountDataRepository(jdbc,mapper,event -> {})))));
   rejected(HttpStatus.UNAUTHORIZED,()->controller.save(member.header(),new AccountDataSaveRequest(0L,mapper.valueToTree(Map.of("friends",List.of(),"groups",List.of(),"events",List.of())))));
   assertEquals(0,count("account_data",member.id()));
   rejected(HttpStatus.UNAUTHORIZED,()->tx(new UserProfileService(jdbc,new UserRepository(jdbc),new ServiceAccess(jdbc,auth,""),auth,new LegalService(jdbc,mapper))).image(member.id(),"stale image upload"));

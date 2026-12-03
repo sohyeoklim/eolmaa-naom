@@ -9,6 +9,7 @@ import kr.jeongchongmu.auth.service.AuthService;
 import kr.jeongchongmu.friend.service.MemberFriendService;
 import kr.jeongchongmu.global.security.ServiceAccess;
 import kr.jeongchongmu.group.service.GroupMembershipService;
+import kr.jeongchongmu.group.service.GroupChangeStream;
 import kr.jeongchongmu.group.service.SharedGroupService;
 import kr.jeongchongmu.legal.service.LegalService;
 import kr.jeongchongmu.moderation.service.ModerationService;
@@ -46,6 +47,7 @@ class RemovedBackupApiTest {
         @Bean AuthEmailService authEmail() { return mock(AuthEmailService.class); }
         @Bean JdbcTemplate jdbc() { return mock(JdbcTemplate.class); }
         @Bean SharedGroupService sharing() { return mock(SharedGroupService.class); }
+        @Bean GroupChangeStream groupChanges() { return mock(GroupChangeStream.class); }
         @Bean MemberFriendService friends() { return mock(MemberFriendService.class); }
         @Bean GroupNotifications notifications() { return mock(GroupNotifications.class); }
         @Bean NotificationPush push() { return mock(NotificationPush.class); }

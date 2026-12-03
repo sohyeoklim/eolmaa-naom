@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.*;
 import kr.jeongchongmu.friend.service.MemberFriendService;
+import kr.jeongchongmu.group.dto.GroupChangeSnapshot;
 import kr.jeongchongmu.moderation.service.ModerationService;
 import kr.jeongchongmu.notification.service.GroupNotifications;
 import kr.jeongchongmu.settlement.service.SettlementCalculation;
@@ -95,6 +96,7 @@ public class SharedGroupService {
     }
     private ObjectNode memberView(Map<String,Object> group,String memberId,String viewerId) {
         ObjectNode result=((ObjectNode)source(group)).deepCopy();
+        String version=GroupVersions.of((String)group.get("owner_user_id"),result,mapper);
         // Only this group's records are returned, never the owner's whole account document.
         result.remove(List.of("sharing","readOnly","sourceEventId"));
         result.put("id","shared:"+group.get("id"));result.put("readOnly",true);
@@ -116,7 +118,7 @@ public class SharedGroupService {
         result.set("sharing", mapper.valueToTree(Map.of(
             "id", group.get("id"), "role", "member", "memberId", memberId,
             "ownerName", ownerName(group), "ownerMemberId", group.get("owner_member_id"),
-            "connectedMemberIds", connectedMemberIds, "friendMemberIds", friendMemberIds)));
+            "connectedMemberIds", connectedMemberIds, "friendMemberIds", friendMemberIds, "version", version)));
         return result;
     }
     @Transactional(readOnly=true)
@@ -137,6 +139,15 @@ public class SharedGroupService {
         if(userId.equals(group.get("owner_user_id")))return source(group);
         var rows=jdbc.queryForList("SELECT member_id FROM shared_group_member WHERE group_id=? AND user_id=?",String.class,id,userId);
         if(rows.isEmpty())throw missing();return memberView(group,rows.getFirst(),userId);
+    }
+
+    @Transactional(readOnly=true, propagation=org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    public GroupChangeSnapshot changeSnapshot(String userId,String id) {
+        identifier(id);
+        var value=group(id);
+        String owner=(String)value.get("owner_user_id");
+        if(!userId.equals(owner)&&jdbc.queryForList("SELECT member_id FROM shared_group_member WHERE group_id=? AND user_id=?",String.class,id,userId).isEmpty())throw missing();
+        return new GroupChangeSnapshot(id,owner,GroupVersions.of(owner,source(value),mapper));
     }
 
     // The account-data transaction already holds the owner's revision lock.
