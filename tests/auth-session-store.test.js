@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createSessionStore } = require('../auth-session-store');
+const { createSessionStore } = require('../src/features/user/utils/auth-session-store');
 const apiUrl = 'http://127.0.0.1:8080';
 const key = 'jeongchongmu_auth_session';
 const browserStorage = () => {

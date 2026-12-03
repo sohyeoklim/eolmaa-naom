@@ -43,7 +43,7 @@ public class AccountLifecycleService {
   result.put("archiveCount",Math.max(0,data.path("events").size()-transferCount));
   result.put("joinedGroups",jdbc.queryForObject("SELECT COUNT(*) FROM shared_group_member WHERE user_id=?",Integer.class,user));
   result.put("policyReady",true);result.put("policyVersion",POLICY_VERSION);
-  result.put("deletes",List.of("이메일·비밀번호·모든 로그인 세션 및 푸시 기기 토큰","프로필 사진·성명·별명·생년월일·성별","개인 친구 목록·백업·문의 및 첨부 이미지·개인 알림·설정"));
+  result.put("deletes",List.of("이메일·비밀번호·모든 로그인 세션 및 푸시 기기 토큰","프로필 사진·성명·생년월일·성별","개인 친구 목록·백업·문의 및 첨부 이미지·개인 알림·설정"));
   result.put("preserves",List.of("다른 가입 멤버가 있는 모임은 직접 지정한 새 총무에게 즉시 인계하고 알려요.","인계할 가입 멤버가 없는 모임·여행은 자동 종료하고 별도 보관해요. 이미 정산완료인 기록은 완료 상태를 유지해요.","미완료 정산은 ‘총무 탈퇴로 종료’로 보관하며, 지출·분담·입금 상태와 참여자 ID는 유지해요. 미정산 금액은 소멸하지 않아요.","신고와 운영 감사 기록은 남으며, 탈퇴한 계정의 식별 ID는 공동 기록의 참조를 위해 유지해요."));
   result.put("notice","모임별 새 총무를 선택하고 현재 비밀번호를 확인하면 인계·기록 보관·계정 삭제를 함께 처리해요. 처리 중 오류가 생기면 탈퇴와 인계를 모두 취소해요. 탈퇴 후에는 로그인하거나 개인 기록을 복구할 수 없어요.");
   return result;

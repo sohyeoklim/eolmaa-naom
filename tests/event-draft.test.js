@@ -1,8 +1,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { eventPeople, activeParticipantIds, selfParticipant, addEventFriends, addEventPerson, removeEventPerson } = require('../event-draft');
-const { settle } = require('../settlement');
-const { selectableFriends } = require('../member-friends');
+const { eventPeople, activeParticipantIds, selfParticipant, addEventFriends, addEventPerson, removeEventPerson } = require('../src/features/group/utils/event-draft');
+const { settle } = require('../src/features/settlement/utils/settlement');
+const { selectableFriends } = require('../src/features/friend/utils/member-friends');
 
 test('같은 이름도 다른 ID로 등록하고 비어 있는 이름은 등록하지 않는다', () => {
   const form = { people: ['a'], customPeople: [{ id: 'b', name: ' 민수 ' }, { id: 'c', name: '' }, { id: 'd', name: '영희, 별칭' }] };

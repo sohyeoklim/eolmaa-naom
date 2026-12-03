@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {validEmailAddress,validEmailCode,resetPasswordError}=require('../account-security');
+const {validEmailAddress,validEmailCode,resetPasswordError}=require('../src/features/user/utils/account-security');
 
 test('이메일 인증은 6자리 숫자만 허용하며 앞의 0을 보존한다',()=>{
   assert.equal(validEmailCode('001234'),true);

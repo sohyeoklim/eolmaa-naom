@@ -63,13 +63,6 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "비밀번호가 너무 깁니다.");
     }
 
-    private static String nickname(String value) {
-        String name = value == null ? "" : value.trim();
-        if (name.isEmpty() || name.length() > 50)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "별명은 1~50자로 입력해 주세요.");
-        return name;
-    }
-
     private static String fullName(String value) {
         String name = value == null ? "" : value.trim();
         if (name.isEmpty() || name.length() > 50)
@@ -98,17 +91,17 @@ public class AuthService {
     }
 
     @Transactional
-    public Map<String, Object> register(String inputEmail, String password, String inputFullName, String inputNickname, String inputBirthDate, String inputGender) {
+    public Map<String, Object> register(String inputEmail, String password, String inputFullName, String legacyNickname, String inputBirthDate, String inputGender) {
         String normalized = email(inputEmail);
         validatePassword(password);
-        String name = nickname(inputNickname);
         String legalName = fullName(inputFullName);
         LocalDate birth = birthDate(inputBirthDate);
         String selectedGender = gender(inputGender);
         String userId = id();
         LocalDateTime now = now();
         try {
-            accounts.createUser(userId,legalName,name,birth,selectedGender,now);
+            // Keep the existing display-name field compatible with friends and shared groups.
+            accounts.createUser(userId,legalName,legalName,birth,selectedGender,now);
             accounts.createCredentials(userId,normalized,passwords.encode(password),now);
         } catch (DuplicateKeyException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 가입된 이메일입니다.");
@@ -151,14 +144,13 @@ public class AuthService {
     }
 
     @Transactional
-    public Map<String, Object> updateProfile(String authorization, String inputFullName, String inputNickname, String inputBirthDate, String inputGender) {
+    public Map<String, Object> updateProfile(String authorization, String inputFullName, String legacyNickname, String inputBirthDate, String inputGender) {
         Map<String,Object> current=me(authorization);
         String userId = (String) current.get("id");
-        String legalName = inputFullName == null ? (String)current.get("fullName") : fullName(inputFullName);
-        String name = nickname(inputNickname);
+        String legalName = fullName(inputFullName == null ? (String)current.get("fullName") : inputFullName);
         LocalDate birth = birthDate(inputBirthDate);
         String selectedGender = gender(inputGender);
-        accounts.updateProfile(userId,legalName,name,birth,selectedGender,now());
+        accounts.updateProfile(userId,legalName,legalName,birth,selectedGender,now());
         return me(authorization);
     }
 

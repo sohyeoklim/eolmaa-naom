@@ -1,4 +1,4 @@
 import React from 'react';
-import Screen from '../../src/workspace/Screen';
-import SpendingScreen from '../../src/screens/SpendingScreen';
+import Screen from '../../src/features/account/components/Screen';
+import SpendingScreen from '../../src/pages/spending/SpendingScreen';
 export default function Route() { return <Screen scroll={false}><SpendingScreen/></Screen>; }

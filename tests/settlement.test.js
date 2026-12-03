@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { split, allocations, settle, transferAmounts } = require('../settlement');
+const { split, allocations, settle, transferAmounts } = require('../src/features/settlement/utils/settlement');
 const people = ['a','b','c','d'].map(id => ({ id }));
 const e = (payer, amount, items) => ({ payer, amount, items });
 const item = (amount, people) => ({ amount, people });

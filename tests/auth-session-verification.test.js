@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { verifySession } = require('../auth-session-verification');
+const { verifySession } = require('../src/features/user/utils/auth-session-verification');
 
 const deferred = () => {
   let resolve, reject;

@@ -29,6 +29,8 @@ npx expo start
 
 Expo가 표시하는 QR 코드를 Expo Go로 열거나 Android 에뮬레이터를 사용합니다. iOS 시뮬레이터에는 macOS가 필요합니다. 웹 미리보기는 `npm run web`으로 실행합니다. 휴대폰과 개발 PC는 네트워크 연결이 필요하며, 연결이 안 되면 Expo의 터널 등 환경에 맞는 연결 방식을 사용하세요.
 
+Expo Go에서는 기기 푸시 등록과 푸시 열기 리스너를 사용하지 않습니다. 앱 안의 알림 목록과 계정별 알림 설정은 계속 사용할 수 있습니다. Android 원격 푸시는 SDK 53부터 Expo Go에서 지원하지 않으므로, 실제 푸시 수신은 푸시 자격 증명을 설정한 별도 앱 빌드에서 확인합니다. 자세한 내용은 [Expo 알림 문서](https://docs.expo.dev/versions/latest/sdk/notifications/)를 참고하세요.
+
 로그인하지 않고 접속하면 **정총무 소개·시작 화면**(`/welcome`)을 먼저 표시합니다. **간편가입하고 시작하기**는 가입 폼, **이미 계정이 있나요? 로그인**은 로그인 폼으로 바로 연결합니다. 정산 미리보기는 실제 계정·API와 분리된 고정 예시이며 ‘예시 화면’이라고 표시합니다. 유효한 로그인 상태라면 모임 목록으로 바로 이동합니다.
 
 ## Expo Router 화면 구조
@@ -56,28 +58,9 @@ app/
   +not-found.tsx          잘못된 주소 안내
 ```
 
-경로 파일은 `src/screens`의 기존 화면을 연결합니다. `src/workspace/AccountProvider.js`는 계정별 저장·정산 로직을 공유하며 로그인 토큰이 바뀔 때 완전히 초기화합니다. 화면 주소의 ID는 현재 로그인 계정에서 불러온 기록 안에서만 조회합니다. 친구 탭의 ‘친구 그룹’은 모임 생성 시 재사용하는 멤버 묶음이고, 모임 탭은 지출과 정산을 관리하는 모임 목록입니다.
+경로 파일은 `src/pages`의 기능별 화면을 연결합니다. `src/features/account/hooks/AccountProvider.js`는 계정별 저장·정산 로직을 공유하며 로그인 토큰이 바뀔 때 완전히 초기화합니다. 화면 주소의 ID는 현재 로그인 계정에서 불러온 기록 안에서만 조회합니다. 친구 탭의 ‘친구 그룹’은 모임 생성 시 재사용하는 멤버 묶음이고, 모임 탭은 지출과 정산을 관리하는 모임 목록입니다.
 
-이번 도입에서 생성·변경한 파일 목록(위 `app/` 경로 파일 포함):
-
-```text
-변경: App.js, BottomTabs.js, package.json, package-lock.json,
-      app.json, .gitignore, README.md
-생성: tsconfig.json, AuthScreen.d.ts
-      src/workspace/AccountProvider.js
-      src/workspace/Screen.js
-      src/workspace/shared.js
-      src/screens/GroupsScreen.js
-      src/screens/FriendsScreen.js
-      src/screens/SpendingScreen.js
-      src/screens/AccountScreen.js
-      src/screens/GroupScreen.js
-      src/screens/NewGroupScreen.js
-      src/screens/FriendScreen.js
-      src/screens/ExpenseScreen.js
-      src/screens/ExpenseDetailsScreen.js
-      src/screens/SettleScreen.js
-```
+프론트엔드는 기능별 폴더로 구성합니다. 기능 전용 UI·상태·API·타입·계산은 `src/features/<feature>/{components,hooks,api,types,utils}`, 여러 기능에서 사용하는 공통 코드는 `src/shared`, 화면 구성은 `src/pages`, 앱 조립은 `src/App.tsx`에 둡니다. Expo Router의 `app/`은 경로 연결을 담당합니다. 사용하는 역할 폴더만 만들며, 백엔드도 기존 도메인별 패키지 안에서 controller/service/repository/dto/entity를 구분합니다. 앞으로의 구현 규칙은 [AGENTS.md](AGENTS.md), 상세 트리와 검증 방법은 [프로젝트 구조](docs/ARCHITECTURE.md)에 정리했습니다.
 
 Expo가 실행 시 만드는 `expo-env.d.ts`, `.expo/types/router.d.ts`와 빌드 결과 `dist/`는 Git에서 제외합니다.
 
@@ -184,7 +167,7 @@ Flyway V8은 회원별 `account_data_head`, `account_data` 테이블을 추가�
 
 네이버 OAuth는 제거했습니다. 서버 재시작 시 Flyway V6가 `naver_login_attempts`와 `user_auth_accounts` 테이블을 삭제합니다. 기존 회원·이메일 비밀번호·세션·정산·백업 데이터는 유지합니다. V1/V2는 기존 DB의 Flyway 체크섬 검증을 위해 이력으로 보존합니다.
 
-이메일 간편가입은 성명·별명·이메일·비밀번호를 필수로 받으며, 비밀번호 확인란에서 재입력해야 합니다. 확인란이 비어 있거나 원문과 일치하지 않으면 가입 요청을 보내지 않고 오류를 표시합니다. 성명과 별명은 각각 공백을 제외한 1~50자로 입력하고 별도로 저장하며, 공유 모임의 회원 표시는 별명을 사용합니다. Flyway V10이 `user.full_name`을 추가합니다. 기존 회원의 성명은 임의로 추정하지 않고 NULL로 유지하며, 로그인 후 내 정보 수정에서 추가할 수 있습니다. 가입 비밀번호는 문자와 숫자를 모두 포함한 8자 이상이어야 하며, 기존 계정의 로그인에는 새 가입 규칙을 강제하지 않습니다.
+이메일 간편가입은 성명(실명)·이메일·비밀번호를 필수로 받으며 별명 입력란은 없습니다. 비밀번호 확인란이 비어 있거나 원문과 일치하지 않으면 가입 요청을 보내지 않고 오류를 표시합니다. 성명은 공백을 제외한 1~50자로 입력하며, 친구·초대·총무 등 회원 표시에 사용합니다. 별도의 본인인증으로 실명을 검증하는 기능은 없습니다. 기존 표시 이름 필드 `nickname`은 API 호환을 위해 유지하되 가입·프로필 저장 시 성명과 같은 값을 저장하고, 클라이언트가 보낸 별도 별명은 사용하지 않습니다. Flyway V25는 기존 회원의 저장된 성명을 표시 이름에 반영합니다. 성명이 없는 기존 회원의 실명은 추정하지 않으며 내 정보 수정에서 입력할 수 있습니다. 이미 저장된 모임 참여자 이름과 정산 원장은 변경하지 않습니다. 가입 비밀번호는 문자와 숫자를 모두 포함한 8자 이상이어야 하며, 기존 계정의 로그인에는 새 가입 규칙을 강제하지 않습니다.
 
 생년월일과 성별은 선택 정보입니다. 성별 버튼은 **남성 → 여성** 순서이며, 같은 버튼을 다시 누르면 미선택(NULL)으로 해제됩니다. ‘선택 안 함’·‘기타’ 버튼은 표시하지 않습니다. 기존에 저장된 기타 값은 임의로 변경하지 않습니다. 생년월일은 모임 일정과 같은 달력을 사용하고, 연도·월·일을 바로 고를 수 있습니다. 1900년부터 서버 기준 오늘까지 선택할 수 있으며 달력의 선택 해제로 지울 수 있습니다. 가입·로그인 상단에는 캐릭터 아이콘과 **정총무**를 표시하고 입력·안내·버튼·달력 모두 서비스의 Pretendard 폰트를 사용합니다.
 

@@ -1,9 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { selectableFriends, friendMemberships, friendBalance } = require('../member-friends');
-const { eventPeople } = require('../event-draft');
-const { accountView } = require('../shared-groups');
-const { allocations } = require('../settlement');
+const { selectableFriends, friendMemberships, friendBalance } = require('../src/features/friend/utils/member-friends');
+const { eventPeople } = require('../src/features/group/utils/event-draft');
+const { accountView } = require('../src/features/group/utils/shared-groups');
+const { allocations } = require('../src/features/settlement/utils/settlement');
 
 const friendshipId = 'friendship-a-b';
 const available = (id, name) => selectableFriends([], [{ id: friendshipId, userId: id, name }]);

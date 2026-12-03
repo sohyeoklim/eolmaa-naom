@@ -22,7 +22,8 @@ public class UserProfileService {
     public Map<String,Object> update(String authorization,ProfileRequest request) {
         var current=auth.me(authorization);
         if(!Objects.equals(current.get("birthDate"),request.birthDate()))legal.validateBirthDateAge(request.birthDate());
-        if(!Objects.equals(current.get("nickname"),request.nickname()))legal.validatePublicName(request.nickname());
+        String name=request.fullName()==null?(String)current.get("fullName"):request.fullName();
+        if(!Objects.equals(current.get("fullName"),name))legal.validatePublicName(name);
         if(!Objects.equals(current.get("birthDate"),request.birthDate())||!Objects.equals(current.get("gender"),request.gender()))legal.validateOptionalProfile((String)current.get("id"),request.birthDate(),request.gender());
         return auth.updateProfile(authorization,request.fullName(),request.nickname(),request.birthDate(),request.gender());
     }

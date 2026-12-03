@@ -2,10 +2,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { travelCurrencyOf, parseForeignAmount, formatForeignAmount, foreignMoney, convertToWon, loadTravelRate, savedTravelRate,
   travelExpenseSections, foreignDirectTotal, foreignDirectItems, seedForeignShares,
-  travelDisplayCurrencies, travelDisplayRate, travelAmountDisplay } = require('../travel-expenses');
-const { normalizeExpense, validateExpenseDraft } = require('../expense-draft');
-const { allocations } = require('../settlement');
-const { describeExpense } = require('../settlement-summary');
+  travelDisplayCurrencies, travelDisplayRate, travelAmountDisplay } = require('../src/features/expense/utils/travel-expenses');
+const { normalizeExpense, validateExpenseDraft } = require('../src/features/expense/utils/expense-draft');
+const { allocations } = require('../src/features/settlement/utils/settlement');
+const { describeExpense } = require('../src/features/settlement/utils/settlement-summary');
 
 test('엔화 정수와 달러 센트를 정밀하게 환산해 원 단위로 반올림한다', () => {
   assert.equal(parseForeignAmount('6,000', 'JPY'), 6000);

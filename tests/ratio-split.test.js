@@ -1,9 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { ratioUnits, equalRatios, validateRatios, ratioAllocations, ratioPreview } = require('../ratio-split');
-const { normalizeExpense, validateExpenseDraft, directItems, syncSplitTotal } = require('../expense-draft');
-const { allocations, settle } = require('../settlement');
-const { describeExpense, settlementSummary } = require('../settlement-summary');
+const { ratioUnits, equalRatios, validateRatios, ratioAllocations, ratioPreview } = require('../src/features/expense/utils/ratio-split');
+const { normalizeExpense, validateExpenseDraft, directItems, syncSplitTotal } = require('../src/features/expense/utils/expense-draft');
+const { allocations, settle } = require('../src/features/settlement/utils/settlement');
+const { describeExpense, settlementSummary } = require('../src/features/settlement/utils/settlement-summary');
 const ids = ['a', 'b', 'c'];
 const people = ids.map(id => ({ id, name: id.toUpperCase() }));
 const draft = (amount = '100001') => ({ id: 'expense', name: '식사', category: 'meal', date: '2026-12-02', payer: 'a', amount,

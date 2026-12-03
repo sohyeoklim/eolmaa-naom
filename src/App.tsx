@@ -1,0 +1,58 @@
+import React, { useEffect } from 'react';
+import { Stack } from 'expo-router';
+import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { colors, typography } from './shared/theme/tokens';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import { AuthProvider, useAuth } from './features/user/hooks/AuthProvider';
+import AccountProvider from './features/account/hooks/AccountProvider';
+import { Loading } from './shared/components/feedback';
+import ToastProvider from './shared/components/ui/ToastProvider';
+import AppVersionNotice from './features/user/components/AppVersionNotice';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+export const unstable_settings = { anchor: '(tabs)' };
+
+function RootStack() {
+  const { session, restoring } = useAuth();
+  if (restoring) return <SafeAreaView style={{flex:1,backgroundColor:colors.background}}><Loading label="로그인 상태를 확인하고 있어요"/></SafeAreaView>;
+  return <AccountProvider key={session?.token ?? 'signed-out'}>
+    <AppVersionNotice/>
+    <Stack screenOptions={{headerTitleStyle:{fontFamily:typography.semibold},headerTintColor:colors.textPrimary,headerStyle:{backgroundColor:colors.background},headerShadowVisible:false,contentStyle:{backgroundColor:colors.background}}}>
+      <Stack.Protected guard={!session} redirectTo="/">
+        <Stack.Screen name="welcome" options={{title:'정총무',headerShown:false}}/>
+        <Stack.Screen name="sign-in" options={{ title: '정총무' }}/>
+      </Stack.Protected>
+      <Stack.Protected guard={!!session} redirectTo="/welcome">
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }}/>
+        <Stack.Screen name="group/new" options={{ title: '새 모임' }}/>
+        <Stack.Screen name="group/[id]" options={{ title: '모임 상세' }}/>
+        <Stack.Screen name="friend/[id]" options={{ title: '친구 상세' }}/>
+        <Stack.Screen name="notifications" options={{ title: '알림' }}/>
+        <Stack.Screen name="account/[section]" options={{ title: '마이페이지' }}/>
+        <Stack.Screen name="settle/[id]" options={{ title: '중간정산' }}/>
+        <Stack.Screen name="expense/new" options={{ title: '지출 추가', presentation: 'modal' }}/>
+        <Stack.Screen name="expense/[id]" options={{ title: '지출 상세' }}/>
+      </Stack.Protected>
+      <Stack.Screen name="join/[token]" options={{ title: '지난 모임 합류' }}/>
+      <Stack.Screen name="legal/[type]" options={{ title: '서비스 정보' }}/>
+      <Stack.Screen name="+not-found" options={{ title: '페이지를 찾을 수 없어요' }}/>
+    </Stack>
+  </AccountProvider>;
+}
+
+export default function RootLayout() {
+  const [loaded, error] = useFonts({
+    Pretendard: require('../assets/fonts/Pretendard-Regular.otf'),
+    'Pretendard-SemiBold': require('../assets/fonts/Pretendard-SemiBold.otf'),
+    'Pretendard-Bold': require('../assets/fonts/Pretendard-Bold.otf'),
+    ...Ionicons.font,
+  });
+  useEffect(() => { SplashScreen.hideAsync().catch(() => {}); }, []);
+  return <SafeAreaProvider><ToastProvider><StatusBar style="dark"/>
+    {!loaded && !error ? <SafeAreaView style={{flex:1,backgroundColor:colors.background}}><Loading label="정총무를 열고 있어요"/></SafeAreaView>
+      : <AuthProvider><RootStack/></AuthProvider>}
+  </ToastProvider></SafeAreaProvider>;
+}

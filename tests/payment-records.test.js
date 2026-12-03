@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { recordTransfer, voidTransfer, finalizeSettlement } = require('../payment-records');
-const { settle } = require('../settlement');
-const { settlementSummary } = require('../settlement-summary');
+const { recordTransfer, voidTransfer, finalizeSettlement } = require('../src/features/settlement/utils/payment-records');
+const { settle } = require('../src/features/settlement/utils/settlement');
+const { settlementSummary } = require('../src/features/settlement/utils/settlement-summary');
 const expense = (id, payer, amount) => ({ id, name: id, payer, amount, items: [{ mode: 'equal', amount, people: ['a', 'b'] }] });
 const event = () => ({ people: [{ id: 'a' }, { id: 'b' }], expenses: [expense('dinner', 'a', 20000)], payments: [], closed: false, revisions: [] });
 const transfer = { from: 'b', to: 'a', amount: 10000 };

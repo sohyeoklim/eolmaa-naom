@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { linkedSpendingMember, spendingMemberId, setSpendingMember, spendingRecords, spendingPeriod, filterSpending, spendingSummary, closedSpendingGroups, spendingTrend } = require('../spending');
+const { linkedSpendingMember, spendingMemberId, setSpendingMember, spendingRecords, spendingPeriod, filterSpending, spendingSummary, closedSpendingGroups, spendingTrend } = require('../src/features/spending/utils/spending');
 const userId = 'user-a', self = { id: 'self:user-a', name: '나', userId };
 const members = [self, { id: 'b', name: '친구' }, { id: 'c', name: '다른 친구' }];
 const receipt = (id, amount, date = '2026-12-02', extra = {}) => ({ id, name: id, amount, date, payer: self.id,

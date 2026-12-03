@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const {canDeleteEmptyGroup,removeEmptyGroup,removeExpense}=require('../group-actions');
-const {settle}=require('../settlement');
-const {createAccountStore}=require('../account-store');
+const {canDeleteEmptyGroup,removeEmptyGroup,removeExpense}=require('../src/features/group/utils/group-actions');
+const {settle}=require('../src/features/settlement/utils/settlement');
+const {createAccountStore}=require('../src/features/account/utils/account-store');
 const expense={id:'meal',payer:'a',amount:10000,items:[{amount:10000,mode:'equal',people:['a','b']}]};
 const event=()=>({id:'group',people:[{id:'a'},{id:'b'}],expenses:[expense],payments:[],revisions:[],closed:false});
 

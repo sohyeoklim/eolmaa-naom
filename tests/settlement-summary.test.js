@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { settle } = require('../settlement');
-const { settlementSummary } = require('../settlement-summary');
-const { wonDigits, formatWonDigits } = require('../won');
+const { settle } = require('../src/features/settlement/utils/settlement');
+const { settlementSummary } = require('../src/features/settlement/utils/settlement-summary');
+const { wonDigits, formatWonDigits } = require('../src/shared/utils/won');
 
 test('공유문은 지출별 분담과 남은 송금만 표시한다', () => {
   const people = [{ id: 'a', name: '민지' }, { id: 'b', name: '현우' }, { id: 'c', name: '소라' }];

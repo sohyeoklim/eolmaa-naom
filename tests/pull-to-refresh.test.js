@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const {attachPullToRefresh,PULL_THRESHOLD}=require('../pull-to-refresh');
+const {attachPullToRefresh,PULL_THRESHOLD}=require('../src/shared/utils/pull-to-refresh');
 function target(){const handlers=new Map();return {style:{},scrollTop:0,addEventListener(type,handler){handlers.set(type,handler);},removeEventListener(type){handlers.delete(type);},emit(type,extra={}){const e={cancelable:true,preventDefault(){this.prevented=true;},stopPropagation(){this.stopped=true;},...extra};handlers.get(type)?.(e);return e;},handlers};}
 function setup(){const node=target();node.ownerDocument=target();const distances=[];let enabled=true,refreshes=0;const dispose=attachPullToRefresh(node,{canRefresh:()=>enabled,onDistance:n=>distances.push(n),onRefresh:()=>{refreshes++;enabled=false;}});return {node,distances,dispose,get refreshes(){return refreshes;},set enabled(value){enabled=value;}};}
 const touch=(x,y)=>({touches:[{clientX:x,clientY:y}]});

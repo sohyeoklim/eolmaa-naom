@@ -1,9 +1,9 @@
 import React, { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { AccountReady } from '../../src/workspace/Screen';
-import ExpenseScreen from '../../src/screens/ExpenseScreen';
-import { ToastHost } from '../../components/ui/ToastProvider';
+import { AccountReady } from '../../src/features/account/components/Screen';
+import ExpenseScreen from '../../src/pages/expense/ExpenseScreen';
+import { ToastHost } from '../../src/shared/components/ui/ToastProvider';
 
 export default function ExpenseModal() {
   const [focused,setFocused]=useState(false);

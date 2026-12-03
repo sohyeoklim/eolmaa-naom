@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {dateKey,validDateKey,dateInRange,monthInRange,initialCalendarDate,validBirthDate}=require('../calendar-dates');
+const {dateKey,validDateKey,dateInRange,monthInRange,initialCalendarDate,validBirthDate}=require('../src/shared/utils/calendar-dates');
 
 test('달력은 윤년과 실제 날짜를 검증하고 월·일을 두 자리로 저장한다',()=>{
   assert.equal(dateKey(2000,1,29),'2000-02-29');

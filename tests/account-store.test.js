@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {createAccountStore,emptyData}=require('../account-store');
+const {createAccountStore,emptyData}=require('../src/features/account/utils/account-store');
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return{promise,resolve,reject};};
 const record=name=>({friends:[{id:name,name}],groups:[],events:[]});
 const turn=()=>new Promise(resolve=>setImmediate(resolve));
@@ -178,7 +178,7 @@ test('명시적으로 기록을 다시 읽는 동안 자동 갱신이나 저장 
 });
 
 test('모임 종료는 서버 응답 뒤에만 반영하고 저장 실패 후 재시도한다',async()=>{
-  const {closeEvent}=require('../event-draft');
+  const {closeEvent}=require('../src/features/group/utils/event-draft');
   const people=[{id:'a',name:'A'},{id:'b',name:'B'}];
   const expense={id:'e',name:'식사',date:'2026-12-03',payer:'a',amount:10000,items:[{amount:10000,people:['a','b']}]};
   const original={...emptyData(),events:[{id:'g',people,expenses:[expense],payments:[],revisions:[],closed:false}]};
@@ -198,7 +198,7 @@ test('모임 종료는 서버 응답 뒤에만 반영하고 저장 실패 후 �
 });
 
 test('다른 기기와 충돌한 종료는 기존 모임과 정산 사본을 바꾸지 않는다',async()=>{
-  const {closeEvent}=require('../event-draft');let view;
+  const {closeEvent}=require('../src/features/group/utils/event-draft');let view;
   const original={...emptyData(),events:[{id:'g',people:[],expenses:[],payments:[],revisions:[],closed:false}]};
   const store=createAccountStore({request:async body=>{
     if(!body)return{revision:1,data:original};

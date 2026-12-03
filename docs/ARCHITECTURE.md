@@ -1,0 +1,75 @@
+# 기능별 프로젝트 구조
+
+프론트엔드와 백엔드는 기능을 먼저 나누고 기능 안에서 역할을 구분한다. 지속적으로 적용할 작업 규칙은 루트 [AGENTS.md](../AGENTS.md)에 둔다.
+
+## 프론트엔드
+
+```text
+app/                         Expo Router 경로 연결·경로별 레이아웃
+src/
+├── App.tsx                  전역 provider·폰트·루트 Stack
+├── features/
+│   ├── user/
+│   │   ├── components/      가입·로그인·이메일 인증·비밀번호 복구
+│   │   ├── hooks/           AuthProvider, useService
+│   │   ├── api/             가입·로그인·현재 회원·로그아웃 API
+│   │   ├── types/           User, Session, AuthState
+│   │   └── utils/           가입 검증·세션 저장·복원
+│   ├── account/             계정 원장 상태·저장·화면 준비 처리
+│   ├── group/               모임 폼·멤버·초대·차수·공유 규칙
+│   ├── friend/              친구 목록·요청·회원 친구 연결
+│   ├── expense/             지출 폼·항목·분배 비율·여행 경비
+│   ├── settlement/          정산 UI·송금 기록·잔액 계산
+│   ├── spending/            소비 통계 계산·표시
+│   └── notification/api/    웹/네이티브 기기 알림 어댑터
+├── shared/
+│   ├── components/          공통 입력·달력·피드백·기본 UI
+│   ├── hooks/               목록 새로고침
+│   ├── utils/               날짜·금액 입력·API 주소 검증
+│   ├── api/                 HTTP 전송·응답 오류 처리
+│   └── theme/               디자인 토큰·기존 색상 매핑
+└── pages/                   기능별 화면 구성 및 공통 탭 레이아웃
+tests/                       단위 테스트·프론트 구조 검사
+```
+
+기능 안에는 사용하는 역할 폴더만 둔다. 공통 코드는 `shared`에, 도메인 규칙은 `features`에 둔다. `pages`는 여러 기능을 조립할 수 있고, `features`는 `shared`를 사용할 수 있다. 반대 방향의 의존은 허용하지 않는다. 기능 간 재사용은 구체적인 모듈을 참조하고 순환 의존을 추가하지 않는다.
+
+`AuthProvider`는 가입 화면에서 분리했으며, 인증 타입은 `user/types/auth.ts`, API 호출은 `user/api/auth.js`에 있다. 기존 `ui.js`의 범용 입력·스타일은 `shared/components/form-ui.js`, 지출 편집은 `expense/components/expense-ui.js`, 사람별 정산 상세는 `settlement/components/PersonBreakdown.js`로 구분했다. 기기 알림의 `.native.js`와 기본 파일은 같은 기능의 `api` 폴더에 함께 둔다.
+
+Expo Router가 `expo-router/entry`에서 `app/_layout.tsx`를 읽고 `src/App.tsx`를 연결한다. `main.tsx`를 별도로 만들지 않는다. 기존 화면 URL과 `assets/`, 설정·배포·테스트 파일의 위치는 유지한다.
+
+## 백엔드
+
+```text
+backend/src/main/java/kr/jeongchongmu/
+├── ApiApplication.java
+├── auth/{controller,service,repository,dto}
+├── user/{controller,service,repository,dto,entity}
+├── group/{controller,service,dto,entity}
+├── friend/{controller,service,dto,entity}
+├── expense/entity
+├── settlement/{controller,service,dto,entity}
+├── notification/{controller,service,dto}
+├── legal/{controller,service,dto}
+├── support/{controller,service,dto}
+├── moderation/{controller,service,dto}
+├── admin/{config,controller,service,dto}
+└── global/{config,controller,exception,security,util}
+```
+
+백엔드는 이미 기능별 패키지를 사용하므로 이 구조를 유지한다. HTTP·업무 규칙·저장소·전달 타입을 각 도메인 안에 둔다. 자세한 책임은 [백엔드 README](../backend/README.md)를 참고한다.
+
+## 검증
+
+```sh
+npm test
+npx tsc --noEmit
+npx expo export --platform all --output-dir dist/architecture-check
+```
+
+```powershell
+cd backend
+.\gradlew.bat test --console=plain
+```
+
+프론트 구조 검사는 공통 코드의 기능 의존, feature의 page 의존, 잘못된 상대 경로, 루트·옛 폴더로의 소스 재추가를 확인한다. 백엔드 구조 검사는 기존 `BackendArchitectureTest`에서 패키지·계층별 의존을 확인한다.

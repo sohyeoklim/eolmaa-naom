@@ -1,7 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {canEditGroup,ownedData,accountView,emptySharing}=require('../shared-groups');
-const {createAccountStore}=require('../account-store');
+const {canEditGroup,ownedData,accountView,emptySharing}=require('../src/features/group/utils/shared-groups');
+const {createAccountStore}=require('../src/features/account/utils/account-store');
 const own={id:'mine',name:'내 모임',people:[],expenses:[]};
 const member={id:'untrusted-client-id',name:'공유 모임',people:[],expenses:[],sharing:{id:'server-group',memberId:'me',role:'owner'}};
 

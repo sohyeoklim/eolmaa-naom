@@ -39,29 +39,41 @@ class AuthValidationTest {
         }
     }
 
-    @Test void fullNameAndNicknameAreBothRequiredBeforeAnyDatabaseWrite() {
+    @Test void fullNameIsRequiredBeforeAnyDatabaseWrite() {
         for(String invalid:new String[]{null,"","   ","가".repeat(51)}) {
             assertThrows(ResponseStatusException.class,()->auth.register("test@example.com","abcd1234",invalid,"총무별명",null,null));
-            assertThrows(ResponseStatusException.class,()->auth.register("test@example.com","abcd1234","홍길동",invalid,null,null));
         }
         verifyNoInteractions(jdbc);
     }
 
-    @Test void storesFullNameSeparatelyFromPublicNickname() {
-        when(jdbc.queryForMap(anyString(),anyString())).thenReturn(Map.of("fullName","홍길동","nickname","총무별명"));
-        auth.register("test@example.com","abcd1234"," 홍길동 "," 총무별명 ",null,null);
+    @Test void registrationWithoutNicknameUsesFullNameForDisplay() {
+        when(jdbc.queryForMap(anyString(),anyString())).thenReturn(Map.of("fullName","홍길동","nickname","홍길동"));
+        auth.register("test@example.com","abcd1234"," 홍길동 ",null,null,null);
         verify(jdbc).update(eq("INSERT INTO `user`(id,full_name,nickname,birth_date,birth_year,gender,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)"),
-            anyString(),eq("홍길동"),eq("총무별명"),isNull(),isNull(),isNull(),any(java.time.LocalDateTime.class),any(java.time.LocalDateTime.class));
+            anyString(),eq("홍길동"),eq("홍길동"),isNull(),isNull(),isNull(),any(java.time.LocalDateTime.class),any(java.time.LocalDateTime.class));
+    }
+
+    @Test void oldClientsCannotChooseASeparateDisplayName() {
+        when(jdbc.queryForMap(anyString(),anyString())).thenReturn(Map.of("fullName","홍길동","nickname","홍길동"));
+        auth.register("test@example.com","abcd1234","홍길동","옛 별명",null,null);
+        verify(jdbc).update(eq("INSERT INTO `user`(id,full_name,nickname,birth_date,birth_year,gender,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)"),
+            anyString(),eq("홍길동"),eq("홍길동"),isNull(),isNull(),isNull(),any(java.time.LocalDateTime.class),any(java.time.LocalDateTime.class));
     }
 
     @Test void oldProfileRequestsPreserveFullNameAndLegacyAccountsCanAddOne() {
         when(jdbc.queryForList(anyString(),anyString(),any(java.time.LocalDateTime.class))).thenReturn(java.util.List.of(Map.of("id","user","fullName","홍길동","nickname","별명")));
         auth.updateProfile("Bearer "+"x".repeat(43),null,"새 별명",null,null);
         verify(jdbc).update(eq("UPDATE `user` SET full_name=?, nickname=?, birth_date=?, birth_year=?, gender=?, updated_at=? WHERE id=? AND deleted_at IS NULL"),
-            eq("홍길동"),eq("새 별명"),isNull(),isNull(),isNull(),any(java.time.LocalDateTime.class),eq("user"));
+            eq("홍길동"),eq("홍길동"),isNull(),isNull(),isNull(),any(java.time.LocalDateTime.class),eq("user"));
         when(jdbc.queryForList(anyString(),anyString(),any(java.time.LocalDateTime.class))).thenReturn(java.util.List.of(Map.of("id","legacy","nickname","옛 별명")));
-        auth.updateProfile("Bearer "+"x".repeat(43)," 새 성명 ","옛 별명",null,null);
+        auth.updateProfile("Bearer "+"x".repeat(43)," 새 성명 ",null,null,null);
         verify(jdbc).update(eq("UPDATE `user` SET full_name=?, nickname=?, birth_date=?, birth_year=?, gender=?, updated_at=? WHERE id=? AND deleted_at IS NULL"),
-            eq("새 성명"),eq("옛 별명"),isNull(),isNull(),isNull(),any(java.time.LocalDateTime.class),eq("legacy"));
+            eq("새 성명"),eq("새 성명"),isNull(),isNull(),isNull(),any(java.time.LocalDateTime.class),eq("legacy"));
+    }
+
+    @Test void legacyNicknameIsNotAssumedToBeARealName() {
+        when(jdbc.queryForList(anyString(),anyString(),any(java.time.LocalDateTime.class))).thenReturn(java.util.List.of(Map.of("id","legacy","nickname","옛 별명")));
+        assertThrows(ResponseStatusException.class,()->auth.updateProfile("Bearer "+"x".repeat(43),null,"옛 별명",null,null));
+        verify(jdbc,never()).update(anyString(),any(Object[].class));
     }
 }

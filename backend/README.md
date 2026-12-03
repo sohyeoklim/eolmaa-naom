@@ -1,6 +1,6 @@
 # 정총무 백엔드
 
-Spring Boot 애플리케이션의 기준 패키지는 `kr.jeongchongmu`다. 기능을 도메인별로 나누고, 도메인 안에서 계층을 구분한다.
+Spring Boot 애플리케이션의 기준 패키지는 `kr.jeongchongmu`다. 기능을 도메인별로 나누고, 도메인 안에서 계층을 구분한다. 앞으로의 프론트·백엔드 구현도 루트 [AGENTS.md](../AGENTS.md)의 규칙과 [프로젝트 구조](../docs/ARCHITECTURE.md)를 따른다.
 
 ```text
 src/main/java/kr/jeongchongmu/

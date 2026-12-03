@@ -1,9 +1,9 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {expenseMemberIds,enableRounds,addRound,deleteRound,nextRoundName,changeMember,segmentItems,validateExpenseRound}=require('../rounds');
-const {activeParticipantIds}=require('../event-draft');
-const {normalizeExpense,syncSplitTotal,splitExpenseTotal}=require('../expense-draft');
-const {allocations,settle}=require('../settlement');
+const {expenseMemberIds,enableRounds,addRound,deleteRound,nextRoundName,changeMember,segmentItems,validateExpenseRound}=require('../src/features/group/utils/rounds');
+const {activeParticipantIds}=require('../src/features/group/utils/event-draft');
+const {normalizeExpense,syncSplitTotal,splitExpenseTotal}=require('../src/features/expense/utils/expense-draft');
+const {allocations,settle}=require('../src/features/settlement/utils/settlement');
 const people=['a','b','c','d','e'].map(id=>({id,name:id.toUpperCase()}));
 const base=()=>({people,expenses:[],payments:[],closed:false});
 const options=(id,members)=>({id,segmentId:`${id}-start`,name:id,memberIds:members});

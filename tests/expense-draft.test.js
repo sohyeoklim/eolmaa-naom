@@ -1,9 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { directItemTotal, directExpenseTotal, syncDirectTotal, normalizeExpense, directItems, validateExpenseDraft } = require('../expense-draft');
-const { allocations, settle } = require('../settlement');
-const { describeExpense } = require('../settlement-summary');
-const { applyTravelTotal, convertToWon, parseForeignAmount } = require('../travel-expenses');
+const { directItemTotal, directExpenseTotal, syncDirectTotal, normalizeExpense, directItems, validateExpenseDraft } = require('../src/features/expense/utils/expense-draft');
+const { allocations, settle } = require('../src/features/settlement/utils/settlement');
+const { describeExpense } = require('../src/features/settlement/utils/settlement-summary');
+const { applyTravelTotal, convertToWon, parseForeignAmount } = require('../src/features/expense/utils/travel-expenses');
 
 test('직접 입력한 부담액 합계가 항목 금액으로 저장되고 결제 총액 검증에 쓰인다', () => {
   const item = { mode: 'direct', amount: '18000', shares: { a: '6000', b: '4000', c: '' } };

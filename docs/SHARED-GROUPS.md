@@ -30,7 +30,7 @@
 - 클라이언트는 공유 모임을 읽기 전용 화면에 합쳐 표시하고 개인 기록 자동 저장 원본에 포함하지 않는다. 직접 지출 입력 URL을 열어도 편집 화면에 진입하지 못한다. 서버 권한 검사를 병행하는 이유는 [Expo Router 공식 접근 제어 안내](https://docs.expo.dev/router/advanced/protected/)에서도 확인할 수 있다.
 - 초대는 **7일** 동안 유효하다. 같은 멤버나 같은 회원에게 다시 초대하면 이전 대기 초대를 취소한다. 한 모임에서 한 회원은 한 멤버 자리에만 연결된다. 중복 수락은 같은 연결만 유지한다.
 - 총무가 회원 연결을 해제하면 서버 조회 권한이 즉시 회수되고, 앱 화면은 다음 갱신 때 제거된다. 이름과 이전 비용 부담은 남는다. 지출의 ‘함께 나눌 멤버’에서 제외하는 것은 해당 지출의 부담액만 바꾸며 회원 조회 권한 해제와는 별개다.
-- 성명은 본인 계정 정보로 보관한다. 초대·총무 표시는 별명을 사용하며 공유 모임 응답에 회원의 성명 필드를 추가하지 않는다.
+- 회원은 성명(실명)으로 활동한다. 초대·총무 등 기존 표시 이름 필드는 성명과 같은 값을 사용한다. 저장된 모임 참여자 이름·정산 원장은 그대로 보존한다.
 - 연결된 멤버·대기 초대 멤버·공유 모임 자체가 사라지는 저장은 서버가 거부한다. 연결을 해제하거나 초대를 취소한 뒤 멤버를 변경해야 한다. 공유 모임 삭제·총무 이전 기능은 이번 범위에 포함하지 않는다.
 - 모임 탭 진입·모임 상세 진입·앱 복귀·새로고침 버튼으로 갱신한다. 실시간 푸시 동기화는 포함하지 않는다. 이미 조회한 내용을 상대방 기기에서 소급 삭제할 수는 없다.
 
@@ -43,4 +43,4 @@
 - `SharedGroupMySqlIntegrationTest`는 실제 인증·Flyway·MySQL을 함께 확인한다. `JEONGCHONGMU_TEST_DB_URL`, `JEONGCHONGMU_TEST_DB_USERNAME`, `JEONGCHONGMU_TEST_DB_PASSWORD`로 별도 테스트 DB를 지정한 경우에만 실행한다. 미설정 환경에서는 건너뛴다. 운영 DB를 테스트용으로 지정하지 않는다.
 - 사용자 요청에 따라 브라우저 클릭 테스트는 수행하지 않는다. 수동 확인은 계정 A로 모임 생성 시 연결된 친구 B 선택 → B 수락 → 조회 전용 화면 → A 수정 후 B 새로고침 → A 연결 해제 후 B 조회 불가 순서로 진행한다. 모임을 종료한 뒤 계정과 연결되지 않은 이름 멤버가 모임 공유 링크로 합류하는 흐름도 확인한다.
 
-주요 파일은 `SharedGroupController.java`, `SharedGroupService.java`, `AccountDataController.java`, `V9__shared_group.sql`, `AccountProvider.js`, `shared-groups.js`, `GroupMembers.tsx`, `InvitationInbox.tsx`, `ClosedGroupJoinLink.tsx`다. 모임·지출·차수·멤버·정산 화면에는 읽기 전용 권한을 반영했다.
+주요 파일은 `SharedGroupController.java`, `SharedGroupService.java`, `AccountDataController.java`, `V9__shared_group.sql`, `AccountProvider.js`, `src/features/group/utils/shared-groups.js`, `GroupMembers.tsx`, `InvitationInbox.tsx`, `ClosedGroupJoinLink.tsx`다. 모임·지출·차수·멤버·정산 화면에는 읽기 전용 권한을 반영했다.

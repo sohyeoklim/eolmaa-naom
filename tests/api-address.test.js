@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {isAllowedApiAddress}=require('../api-address');
+const {isAllowedApiAddress}=require('../src/shared/utils/api-address');
 test('phone development permits private LAN HTTP while release still rejects it',()=>{
   for(const host of ['10.1.2.3','172.16.0.1','172.25.202.197','172.31.255.254','192.168.1.5']){
     assert.equal(isAllowedApiAddress(`http://${host}:8080`,true),true);

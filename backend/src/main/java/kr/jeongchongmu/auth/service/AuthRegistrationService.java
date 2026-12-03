@@ -15,7 +15,7 @@ public class AuthRegistrationService {
     @Transactional
     public Map<String,Object> register(RegisterRequest request) {
         legal.validateRegistration(request.consents(),request.birthDate()!=null&&!request.birthDate().isBlank()||request.gender()!=null&&!request.gender().isBlank(),request.ageConfirmed());
-        legal.validatePublicName(request.nickname());
+        legal.validatePublicName(request.fullName());
         legal.validateBirthDateAge(request.birthDate());
         var session=auth.register(request.email(),request.password(),request.fullName(),request.nickname(),request.birthDate(),request.gender());
         String user=(String)((Map<?,?>)session.get("user")).get("id");

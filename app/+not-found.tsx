@@ -1,4 +1,4 @@
-import { colors as designColors, spacing as space, radius as radii, typography as type, layout as measures } from '../theme/tokens';
+import { colors as designColors, spacing as space, radius as radii, typography as type, layout as measures } from '../src/shared/theme/tokens';
 import React from 'react';
 import { Link } from 'expo-router';
 import { Text, View } from 'react-native';
