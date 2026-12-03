@@ -1,0 +1,82 @@
+{
+  "date": "2026-12-03",
+  "timezone": "Asia/Seoul",
+  "finalServer": {
+    "gradleExitCode": 0,
+    "skipped": 0,
+    "tests": 48.0,
+    "suites": "server-test-results-final.json",
+    "errors": 0,
+    "failures": 0
+  },
+  "node": {
+    "failed": 0,
+    "log": "dist/final-node-tests.log",
+    "scope": "New age, tooling, licenses, public deletion script, mobile and deployment configuration tests",
+    "passed": 13,
+    "tests": 13
+  },
+  "typeScript": {
+    "exitCode": 0,
+    "command": "npx tsc --noEmit"
+  },
+  "expoExport": {
+    "exitCode": 0,
+    "command": "npx expo export --platform all --source-maps --output-dir dist/release-verified",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "nativeSignedBuild": false
+  },
+  "serverJar": {
+    "exitCode": 0,
+    "path": "backend/build/libs/jeongchongmu-api-0.1.0.jar",
+    "sha256": "995a442c73b58084db04dbf3d1966361c7c0109ac6f4949ce024320707de7862"
+  },
+  "deploymentSmoke": {
+    "evidence": "deployment-smoke-results.json",
+    "publicDeployment": false,
+    "failed": 0,
+    "passed": 14,
+    "apiNonRoot": true,
+    "redisNonRoot": true
+  },
+  "faultCheck": {
+    "recoveryReadiness": 200,
+    "evidence": "deployment-fault-check.json",
+    "authenticationDuringRedisFailure": 503,
+    "readinessDuringRedisFailure": 503
+  },
+  "schemaVersion": 23,
+  "minimumAge": 14,
+  "guardianFeature": false,
+  "actualDeletionHeld": true,
+  "npmAudit": {
+    "productionVulnerabilities": 0,
+    "evidence": "npm-audit.json"
+  },
+  "licenses": {
+    "finalSignedNativeArtifactReviewRequired": true,
+    "unresolvedBuildOnlyNotices": 3,
+    "evidence": "license-review.json",
+    "nativeNotices": 57,
+    "missingNativeNotices": 0
+  },
+  "priorFailedRun": {
+    "failed": 8,
+    "cause": "Test Redis dynamic host port changed after container restart",
+    "resolution": "Re-ran against current Redis port and dedicated fresh database: all 48 passed",
+    "tests": 48
+  },
+  "notExecuted": [
+    "device UI QA",
+    "SMTP delivery",
+    "APNs/FCM delivery",
+    "native signed IPA/AAB build",
+    "public HTTPS deployment",
+    "actual account data deletion"
+  ],
+  "testContainers": "Dedicated disposable containers removed after verification; existing backend Redis untouched"
+}

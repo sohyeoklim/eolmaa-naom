@@ -1,0 +1,63 @@
+{
+  "scope": "Disposable local production-image smoke test, not public deployment",
+  "tests": [
+    {
+      "test": "MySQL and password-protected Redis readiness",
+      "passed": true
+    },
+    {
+      "test": "Unauthenticated profile rejected",
+      "passed": true
+    },
+    {
+      "test": "Explicit bootstrap operator login",
+      "passed": true
+    },
+    {
+      "test": "14+ configured; withheld actual deletion does not claim release ready",
+      "passed": true
+    },
+    {
+      "test": "Authenticated administrative cursor queue",
+      "passed": true
+    },
+    {
+      "test": "Rootless container decodes and stores a PNG",
+      "passed": true
+    },
+    {
+      "test": "Stored image can be read by owner",
+      "passed": true
+    },
+    {
+      "test": "Profile image removal",
+      "passed": true
+    },
+    {
+      "test": "Public privacy draft includes final 14+ decision",
+      "passed": true
+    },
+    {
+      "test": "Removed guardian endpoint unavailable",
+      "passed": true
+    },
+    {
+      "test": "Unpublished legal policies keep public registration unavailable",
+      "passed": true
+    },
+    {
+      "test": "Deletion request is only received, not falsely completed",
+      "passed": true
+    },
+    {
+      "test": "Server logout",
+      "passed": true
+    },
+    {
+      "test": "Revoked token cannot read profile",
+      "passed": true
+    }
+  ],
+  "passed": 14,
+  "failed": 0
+}

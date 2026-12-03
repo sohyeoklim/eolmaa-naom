@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useAuth } from '../AuthScreen';
-import { useAccount } from '../src/workspace/AccountProvider';
+import { useAccount, useAccountRefreshBlock } from '../src/workspace/AccountProvider';
 import { confirm } from '../src/workspace/shared';
 import { ChoiceList, s } from './RoundControls';
 import Button from './ui/Button';
@@ -26,6 +26,7 @@ export default function ClosedGroupJoinLink({ event }: any) {
   const { session } = useAuth();
   const { issueJoinLink, revokeJoinLink, sharingBusy, setToast } = useAccount();
   const [open, setOpen] = useState(false);
+  useAccountRefreshBlock(open);
   const [chosenOwner, setChosenOwner] = useState('');
   const [memberIds, setMemberIds] = useState<string[]>([]);
   const [link, setLink] = useState('');

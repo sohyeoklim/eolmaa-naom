@@ -1,6 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useAccount } from '../workspace/AccountProvider';
+import { useAccount, useAccountRefreshBlock } from '../workspace/AccountProvider';
 import { uid, confirm } from '../workspace/shared';
 import FriendsList from '../../components/FriendsList';
 import MemberFriendRequests from '../../components/MemberFriendRequests';
@@ -10,6 +10,7 @@ export default function FriendsScreen() {
  const [friendName,setFriendName]=useState(''), [groupName,setGroupName]=useState(''), [groupPeople,setGroupPeople]=useState([]);
  const [submitted,setSubmitted]=useState({});
  const [saving,setSaving]=useState('');
+ useAccountRefreshBlock(!!friendName||!!groupName||groupPeople.length>0||!!saving);
  const [saveError,setSaveError]=useState(null);
  const saveLock=useRef(false);
  const people=groupPeople.filter(id=>availableFriends.some(friend=>friend.id===id));

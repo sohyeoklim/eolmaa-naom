@@ -1,0 +1,5 @@
+*
+!build/
+!build/libs/
+!build/libs/jeongchongmu-api-0.1.0.jar
+!Dockerfile

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, Tabs, useRouter } from 'expo-router';
+import { Link, Tabs, useRouter,usePathname } from 'expo-router';
 import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -11,6 +11,7 @@ import { subscribeNotificationOpens } from './src/workspace/device-notifications
 export default function BottomTabs() {
   const insets=useSafeAreaInsets();
   const router=useRouter();
+  const pathname=usePathname();
   const {notifications,refreshNotifications}=useAccount();
   const [pressed,setPressed]=useState(false);
   const [keyboardVisible,setKeyboardVisible]=useState(false);
@@ -36,9 +37,9 @@ export default function BottomTabs() {
       <Tabs.Screen name="friends" options={{title:'친구',tabBarIcon:({color,focused})=><Ionicons name={focused?'person':'person-outline'} size={layout.iconLarge} color={color}/>}}/>
       <Tabs.Screen name="spending" options={{title:'소비내역',tabBarIcon:({color,focused})=><Ionicons name={focused?'bar-chart':'bar-chart-outline'} size={layout.iconLarge} color={color}/>}}/>
       <Tabs.Screen name="activity" options={{href:null}}/>
-      <Tabs.Screen name="account" options={{title:'계정',tabBarIcon:({color,focused})=><Ionicons name={focused?'settings':'settings-outline'} size={layout.iconLarge} color={color}/>}}/>
+      <Tabs.Screen name="account" options={{title:'마이페이지',tabBarIcon:({color,focused})=><Ionicons name={focused?'person-circle':'person-circle-outline'} size={layout.iconLarge} color={color}/>}}/>
     </Tabs>
-    {!keyboardVisible&&<Link href="/expense/new" asChild><Pressable accessibilityRole="button" accessibilityLabel="지출 추가" onPressIn={()=>setPressed(true)} onPressOut={()=>setPressed(false)} style={StyleSheet.flatten([s.fab,{bottom:layout.tabBar+insets.bottom+spacing.lg,backgroundColor:pressed?colors.accentPressed:colors.negative}])}><Ionicons name="add-outline" size={layout.iconLarge} color={colors.onAccent}/><Text style={s.fabLabel}>지출 추가</Text></Pressable></Link>}
+    {pathname!=='/account'&&!keyboardVisible&&<Link href="/expense/new" asChild><Pressable accessibilityRole="button" accessibilityLabel="지출 추가" onPressIn={()=>setPressed(true)} onPressOut={()=>setPressed(false)} style={StyleSheet.flatten([s.fab,{bottom:layout.tabBar+insets.bottom+spacing.lg,backgroundColor:pressed?colors.accentPressed:colors.negative}])}><Ionicons name="add-outline" size={layout.iconLarge} color={colors.onAccent}/><Text style={s.fabLabel}>지출 추가</Text></Pressable></Link>}
   </View>;
 }
 const s=StyleSheet.create({root:{flex:1,backgroundColor:colors.background},

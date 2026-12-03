@@ -1,0 +1,5 @@
+{
+  "redisUnavailableReadiness": 503,
+  "redisUnavailableAuthentication": 503,
+  "recoveryReadiness": 200
+}

@@ -1,0 +1,91 @@
+{
+  "scope": "Native JS source maps plus iOS/Android native autolinking; final Pods/AAR release artifact review remains separate",
+  "locations": [
+    "node_modules/@expo/dom-webview",
+    "node_modules/@expo/log-box",
+    "node_modules/@expo/metro-runtime",
+    "node_modules/@expo/vector-icons",
+    "node_modules/@radix-ui/react-compose-refs",
+    "node_modules/@radix-ui/react-slot",
+    "node_modules/@react-native/asset-utils",
+    "node_modules/@react-native/js-polyfills",
+    "node_modules/@react-native/normalize-colors",
+    "node_modules/@react-native/virtualized-lists",
+    "node_modules/@ungap/structured-clone",
+    "node_modules/abort-controller",
+    "node_modules/base64-js",
+    "node_modules/event-target-shim",
+    "node_modules/expo",
+    "node_modules/expo-application",
+    "node_modules/expo-asset",
+    "node_modules/expo-clipboard",
+    "node_modules/expo-constants",
+    "node_modules/expo-file-system",
+    "node_modules/expo-font",
+    "node_modules/expo-glass-effect",
+    "node_modules/expo-image-loader",
+    "node_modules/expo-image-picker",
+    "node_modules/expo-keep-awake",
+    "node_modules/expo-linking",
+    "node_modules/expo-modules-core",
+    "node_modules/expo-modules-jsi",
+    "node_modules/expo-notifications",
+    "node_modules/expo-router",
+    "node_modules/expo-secure-store",
+    "node_modules/expo-splash-screen",
+    "node_modules/expo-status-bar",
+    "node_modules/expo/node_modules/@expo/cli",
+    "node_modules/flow-enums-runtime",
+    "node_modules/invariant",
+    "node_modules/memoize-one",
+    "node_modules/nanoid",
+    "node_modules/nullthrows",
+    "node_modules/promise",
+    "node_modules/react",
+    "node_modules/react-fast-compare",
+    "node_modules/react-freeze",
+    "node_modules/react-native",
+    "node_modules/react-native-gesture-handler",
+    "node_modules/react-native-reanimated",
+    "node_modules/react-native-safe-area-context",
+    "node_modules/react-native-screens",
+    "node_modules/react-native-worklets",
+    "node_modules/regenerator-runtime",
+    "node_modules/scheduler",
+    "node_modules/stacktrace-parser",
+    "node_modules/standard-navigation",
+    "node_modules/warn-once",
+    "node_modules/whatwg-fetch",
+    "node_modules/whatwg-url-minimum"
+  ],
+  "evidence": [
+    {
+      "platform": "ios",
+      "map": "dist/release-verified/_expo/static/js/ios/entry-1295616b21e5faa12fa44a3c38cba184.hbc.map",
+      "sha256": "974eb27771b512c4a7e81404bb4206f8a9a8a46ca6a7a16517229b8a259ec711",
+      "sourceCount": 1306
+    },
+    {
+      "platform": "android",
+      "map": "dist/release-verified/_expo/static/js/android/entry-6d2754767aed3fc01e9b75e5f4c37c8a.hbc.map",
+      "sha256": "9c5a2ed57da3acd7e0c3ae7a4bbe6d8476f0e8c5bad5ad0adc2d7bd1d41cb189",
+      "sourceCount": 1300
+    },
+    {
+      "linking": "autolink-android",
+      "sha256": "7ac8dd06892871364ffe94bd87fb504c6257254ea92625b65a46dfd9e956f6eb"
+    },
+    {
+      "linking": "autolink-ios",
+      "sha256": "ba6b80b967af06bea2c544548baf03c5cd55e1c7aec02e8f8e8a443aa1d65fff"
+    },
+    {
+      "linking": "autolink-react-native",
+      "sha256": "6d3817b3f02b6471dd2adc07b9c0679010afae4bef3894569d93f5c2ddee62ff"
+    },
+    {
+      "linking": "autolink-react-native-ios",
+      "sha256": "5d30feca0023f54685d87808773c36725fc498086bd0bf9c999abb1079c519dd"
+    }
+  ]
+}

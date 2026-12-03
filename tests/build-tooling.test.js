@@ -1,0 +1,4 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {isIgnoredPath,buildPathMatchObjects,buildDirMatchObjects}=require('@expo/fingerprint/build/utils/Path');
+test('patched fingerprint matching preserves ignored private files and explicit source inclusions',()=>{assert.equal(isIgnoredPath('.env.production',['.env*']),true);assert.equal(isIgnoredPath('src/account.js',['**/*.js','!src/**']),false);assert.equal(isIgnoredPath('node_modules/expo/index.js',['**/node_modules/**']),true);assert.equal(isIgnoredPath('src/account.js',['**/node_modules/**']),false);});
+test('patched matcher keeps negated nested directory patterns traversable',()=>{const paths=buildPathMatchObjects(['node_modules/**','!node_modules/keep/**']);const directories=buildDirMatchObjects(paths);assert.equal(directories.some(p=>p.match('node_modules')),false);assert.equal(require('minimatch/package.json').version,'11.0.8');});

@@ -41,4 +41,12 @@ function removeEventPerson(form, id, user) {
     memberOrder: (form.memberOrder || []).filter(value => value !== id) };
 }
 
-module.exports = { activeParticipantIds, eventPeople, selfParticipant, addEventFriends, addEventPerson, removeEventPerson };
+function closeEvent(event, revisionId, at) {
+  if (!event || event.closed || event.settlementFinalized || event.readOnly)
+    throw Error('모임 상태가 바뀌었어요. 모임을 다시 확인해 주세요.');
+  const result = require('./settlement').settle(event.people, event.expenses, event.payments);
+  const revision = { id: revisionId, at, expenses: event.expenses, payments: event.payments, result };
+  return { ...event, closed: true, dirty: false, revisions: [...(event.revisions || []), revision] };
+}
+
+module.exports = { activeParticipantIds, eventPeople, selfParticipant, addEventFriends, addEventPerson, removeEventPerson, closeEvent };

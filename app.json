@@ -8,10 +8,14 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.jeongchongmu.app",
+      "buildNumber": "1"
     },
     "android": {
-      "package": "com.jeongchongmu.app"
+      "package": "com.jeongchongmu.app",
+      "versionCode": 1,
+      "blockedPermissions": ["android.permission.CAMERA","android.permission.RECORD_AUDIO","android.permission.READ_MEDIA_IMAGES","android.permission.READ_MEDIA_VIDEO","android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.SYSTEM_ALERT_WINDOW"]
     },
     "web": {
       "bundler": "metro",
@@ -20,12 +24,13 @@
     },
     "experiments": { "typedRoutes": true },
     "plugins": [
-      "expo-secure-store",
+      ["expo-secure-store",{"faceIDPermission":false}],
       "expo-router",
       "expo-status-bar",
       "expo-font",
       "expo-notifications",
-      "expo-splash-screen"
+      "expo-splash-screen",
+      ["expo-image-picker",{"photosPermission":"선택한 사진을 프로필 또는 문의에 첨부하기 위해 사용합니다.","cameraPermission":false,"microphonePermission":false}]
     ]
   }
 }

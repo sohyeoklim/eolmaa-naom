@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const {createAccountStore,emptyData}=require('../account-store');
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return{promise,resolve,reject};};
 const record=name=>({friends:[{id:name,name}],groups:[],events:[]});
+const turn=()=>new Promise(resolve=>setImmediate(resolve));
 
 test('계정 A의 늦은 읽기 응답은 종료 후 화면에 반영되지 않는다',async()=>{
   const response=deferred(),seen=[];
@@ -86,4 +87,123 @@ test('입금 확인 저장 실패는 기존 송금 행을 유지하고 같은 �
   await store.commit(save);
   assert.deepEqual(revisions, [5, 5]);
   assert.deepEqual(seen.at(-1).events[0].payments, [{ id: 'p1' }]);
+});
+
+test('다른 기기의 저장을 새로고침하고 다음 수정에 최신 버전을 사용한다',async()=>{
+  let server=record('처음'),revision=1,view;
+  const writes=[];
+  const store=createAccountStore({request:async body=>{
+    if(!body)return{revision,data:structuredClone(server)};
+    writes.push(body.expectedRevision);assert.equal(body.expectedRevision,revision);
+    server=body.data;return{revision:++revision};
+  },onData:value=>view=value,onError:()=>{},onSaving:()=>{}});
+  await store.load();server=record('다른 휴대폰');revision=2;
+  assert.equal(await store.refresh(),true);assert.equal(view.friends[0].name,'다른 휴대폰');
+  await store.commit(data=>({...data,groups:[{id:'g'}]}));
+  assert.deepEqual(writes,[2]);assert.equal(view.friends[0].name,'다른 휴대폰');
+});
+
+test('새로고침 조회 실패는 마지막 기록을 유지하고 재시도할 수 있다',async()=>{
+  let reads=0,view;const original=record('기존');
+  const store=createAccountStore({request:async()=>{
+    if(++reads===2)throw Error('offline');
+    return{revision:reads===1?1:2,data:reads===1?original:record('최신')};
+  },onData:value=>view=value,onError:()=>{},onSaving:()=>{}});
+  await store.load();await assert.rejects(store.refresh(),/offline/);
+  assert.deepEqual(view,original);assert.equal(await store.refresh(),true);
+  assert.equal(view.friends[0].name,'최신');
+});
+
+test('동시 새로고침은 한 번만 조회하고 같은 버전은 화면을 다시 교체하지 않는다',async()=>{
+  const response=deferred(),seen=[];let reads=0;
+  const store=createAccountStore({request:()=>++reads===1?Promise.resolve({revision:1,data:record('기존')}):response.promise,
+    onData:value=>seen.push(value),onError:()=>{},onSaving:()=>{}});
+  await store.load();const first=store.refresh(),second=store.refresh();
+  assert.equal(reads,2);response.resolve({revision:1,data:record('기존')});
+  assert.deepEqual(await Promise.all([first,second]),[true,true]);assert.equal(seen.length,1);
+});
+
+test('저장 중이거나 미저장 오류가 남은 기록은 자동 갱신하지 않는다',async()=>{
+  const response=deferred();let reads=0,view;
+  const store=createAccountStore({request:body=>{
+    if(body)return response.promise;
+    reads++;return Promise.resolve({revision:1,data:record('기존')});
+  },onData:value=>view=value,onError:()=>{},onSaving:()=>{}});
+  await store.load();store.update(record('미저장'));
+  assert.equal(await store.refresh(),false);assert.equal(reads,1);
+  response.reject(Error('offline'));await assert.rejects(store.flush());
+  assert.equal(await store.refresh(),false);assert.equal(reads,1);
+  assert.equal(view.friends[0].name,'미저장');
+});
+
+test('조회 도중 시작해 완료한 저장도 늦은 읽기 응답으로 덮어쓰지 않는다',async()=>{
+  const response=deferred();let reads=0,view;
+  const store=createAccountStore({request:body=>body?Promise.resolve({revision:3}):++reads===1
+    ?Promise.resolve({revision:1,data:record('처음')}):response.promise,
+    onData:value=>view=value,onError:()=>{},onSaving:()=>{}});
+  await store.load();const refreshing=store.refresh();
+  await store.commit(()=>record('방금 저장'));
+  response.resolve({revision:2,data:record('늦은 조회')});
+  assert.equal(await refreshing,false);assert.equal(view.friends[0].name,'방금 저장');
+});
+
+test('작성 중에는 조회하지 않고 조회 도중 작성이 시작돼도 응답을 적용하지 않는다',async()=>{
+  const response=deferred();let reads=0,view,editing=true;
+  const store=createAccountStore({request:()=>++reads===1?Promise.resolve({revision:1,data:record('기존')}):response.promise,
+    onData:value=>view=value,onError:()=>{},onSaving:()=>{}});
+  await store.load();assert.equal(await store.refresh(()=>!editing),false);assert.equal(reads,1);
+  editing=false;const refreshing=store.refresh(()=>!editing);editing=true;
+  response.resolve({revision:2,data:record('새 기록')});
+  assert.equal(await refreshing,false);assert.equal(view.friends[0].name,'기존');
+});
+
+test('로그아웃 뒤 도착한 갱신 응답은 다른 계정 화면에 반영되지 않는다',async()=>{
+  const response=deferred(),seen=[];let reads=0;
+  const store=createAccountStore({request:()=>++reads===1?Promise.resolve({revision:1,data:record('A')}):response.promise,
+    onData:value=>seen.push(value),onError:()=>{},onSaving:()=>{}});
+  await store.load();const refreshing=store.refresh();store.dispose();
+  response.resolve({revision:2,data:record('A 최신')});await assert.rejects(refreshing);
+  assert.equal(seen.length,1);
+});
+
+test('명시적으로 기록을 다시 읽는 동안 자동 갱신이나 저장 요청을 겹치지 않는다',async()=>{
+  const response=deferred();let reads=0,view;
+  const store=createAccountStore({request:()=>++reads===1?Promise.resolve({revision:1,data:record('기존')}):response.promise,
+    onData:value=>view=value,onError:()=>{},onSaving:()=>{}});
+  await store.load();const loading=store.load(),again=store.load();await turn();
+  assert.equal(await store.refresh(),false);assert.equal(store.update(record('쓰기')),false);
+  await assert.rejects(store.commit(()=>record('쓰기')),/이전 요청/);assert.equal(reads,2);
+  response.resolve({revision:2,data:record('최신')});await Promise.all([loading,again]);
+  assert.equal(view.friends[0].name,'최신');
+});
+
+test('모임 종료는 서버 응답 뒤에만 반영하고 저장 실패 후 재시도한다',async()=>{
+  const {closeEvent}=require('../event-draft');
+  const people=[{id:'a',name:'A'},{id:'b',name:'B'}];
+  const expense={id:'e',name:'식사',date:'2026-12-03',payer:'a',amount:10000,items:[{amount:10000,people:['a','b']}]};
+  const original={...emptyData(),events:[{id:'g',people,expenses:[expense],payments:[],revisions:[],closed:false}]};
+  const first=deferred(),second=deferred();let writes=0,view;
+  const store=createAccountStore({request:body=>!body?Promise.resolve({revision:1,data:original}):++writes===1?first.promise:second.promise,
+    onData:value=>view=value,onError:()=>{},onSaving:()=>{}});
+  const finish=()=>store.commit(data=>({...data,events:data.events.map(event=>closeEvent(event,'r','2026-12-03T00:00:00Z'))}));
+  await store.load();const failed=finish();await turn();
+  assert.equal(view.events[0].closed,false);assert.equal(await store.refresh(),false);
+  first.reject(Error('offline'));await assert.rejects(failed,/offline/);
+  assert.deepEqual(view,original);
+  const saved=finish();await turn();assert.equal(view.events[0].closed,false);
+  second.resolve({revision:2});await saved;
+  assert.equal(view.events[0].closed,true);assert.equal(view.events[0].revisions.length,1);
+  assert.deepEqual(view.events[0].revisions[0].result.transfers,[{from:'b',to:'a',amount:5000}]);
+  await assert.rejects(finish(),/모임 상태/);assert.equal(writes,2);
+});
+
+test('다른 기기와 충돌한 종료는 기존 모임과 정산 사본을 바꾸지 않는다',async()=>{
+  const {closeEvent}=require('../event-draft');let view;
+  const original={...emptyData(),events:[{id:'g',people:[],expenses:[],payments:[],revisions:[],closed:false}]};
+  const store=createAccountStore({request:async body=>{
+    if(!body)return{revision:1,data:original};
+    throw Object.assign(Error('conflict'),{status:409});
+  },onData:value=>view=value,onError:()=>{},onSaving:()=>{}});
+  await store.load();await assert.rejects(store.commit(data=>({...data,events:data.events.map(event=>closeEvent(event,'r','now'))})),{status:409});
+  assert.deepEqual(view,original);
 });

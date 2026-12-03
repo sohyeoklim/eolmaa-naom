@@ -10,11 +10,12 @@ import { AmountText, Avatar, AvatarStack, BalanceSummaryCard, Button, EmptyState
 import { colors, layout, radius, spacing, textStyles, typography } from '../theme/tokens';
 const {settle,transferAmounts}=require('../settlement');
 const {canEditGroup}=require('../shared-groups');
+const {canDeleteEmptyGroup}=require('../group-actions');
 const {travelExpenseSections,travelCurrencies,isForeignCurrency,travelDisplayCurrencies,travelDisplayRate,travelAmountDisplay,loadTravelRate}=require('../travel-expenses');
 const {validDateKey}=require('../calendar-dates');
 const currencySymbols:Record<string,string>={KRW:'₩',JPY:'¥',USD:'$'};
 
-export default function GroupDetail({event,onAdd,onOpenExpense,onFinish,onResult,onSaveRound,onDeleteRound,onMemberChange}:any) {
+export default function GroupDetail({event,onAdd,onOpenExpense,onDeleteExpense,onDeleteGroup,onFinalize,onFinish,onResult,onSaveRound,onDeleteRound,onMemberChange,finishing=false,mutating=false,finishError='',refreshError='',onRefresh}:any) {
   const showToast=useToast();
   const [perspective,setPerspective]=useState(event.sharing?.memberId||event.people[0]?.id);
   const [pickedCurrency,setPickedCurrency]=useState('KRW');
@@ -59,6 +60,8 @@ export default function GroupDetail({event,onAdd,onOpenExpense,onFinish,onResult
   const sections=travel?travelExpenseSections(event,visibleExpenses):event.rounds?.length&&!round?event.rounds.map((value:any)=>({title:value.name,data:visibleExpenses.filter((expense:any)=>expense.roundId===value.id)})).filter((section:any)=>section.data.length):Object.keys(byMonth).sort().reverse().map(month=>({title:`${month.slice(0,4)}년 ${Number(month.slice(5))}월`,data:[...byMonth[month]].sort((a:any,b:any)=>b.date.localeCompare(a.date))}));
   return <SectionList sections={sections} keyExtractor={expense=>expense.id} stickySectionHeadersEnabled={false} contentContainerStyle={s.content}
     ListHeaderComponent={<View style={s.header}>
+      <Banner message={finishError} onRetry={finishing||event.closed?undefined:onFinish}/>
+      <Banner message={refreshError} onRetry={finishing?undefined:onRefresh}/>
       <View style={{gap:spacing.md}}>
         <View style={s.top}>
           <View style={s.grow}><Text style={s.caption}>{event.type} · {event.start.replaceAll('-','.')}{travel&&event.end&&event.end!==event.start?` ~ ${event.end.replaceAll('-','.')}`:''} · {event.settlementFinalized?'정산 완료':event.closed?'종료':'진행 중'}</Text><Text style={s.title}>{event.name}</Text></View>
@@ -92,9 +95,13 @@ export default function GroupDetail({event,onAdd,onOpenExpense,onFinish,onResult
         <View style={s.top}><Text accessibilityRole="header" style={[s.label,s.grow]}>{section.title}</Text><Text style={s.label}>{display.total(section.data)}</Text></View>
       </View>;
     }}
-    renderItem={({item})=><ExpenseRow expense={item} event={event} personId={person?.id} display={display} onPress={()=>onOpenExpense(item)}/>}
+    renderItem={({item})=><ExpenseRow expense={item} event={event} personId={person?.id} display={display} disabled={mutating} onPress={()=>onOpenExpense(item)} onLongPress={editable&&!event.closed&&!mutating?()=>onDeleteExpense(item):undefined}/>}
     ListEmptyComponent={<EmptyState title="아직 기록한 지출이 없어요" message={!editable?'총무가 기록한 지출이 여기에 표시돼요.':event.closed?'기록된 지출 없이 종료된 모임이에요.':'첫 지출을 기록하면 사람별 잔액을 확인할 수 있어요.'} action="첫 지출 추가" onAction={event.closed||!editable?undefined:add}/>}
-    ListFooterComponent={editable&&!event.closed?<View style={s.footer}>{visibleExpenses.length>0&&<Button onPress={add} icon={<Ionicons name="add-outline" size={layout.icon} color={colors.onPrimary}/>}>지출 추가</Button>}<Button variant="ghost" onPress={onFinish}>{event.type==='여행'?'여행 끝내기':'모임 끝내기'}</Button><Text style={s.caption}>일정을 끝내면 정산 결과에서 입금을 확인할 수 있어요.</Text></View>:undefined}
+    ListFooterComponent={editable?<View style={s.footer}>
+      {!event.closed&&<>{visibleExpenses.length>0&&<Button disabled={mutating} onPress={add} icon={<Ionicons name="add-outline" size={layout.icon} color={colors.onPrimary}/>}>지출 추가</Button>}<Button variant="ghost" disabled={mutating&&!finishing} busy={finishing} onPress={onFinish}>{finishing?'종료 저장 중…':event.type==='여행'?'여행 끝내기':'모임 끝내기'}</Button><Text style={s.caption}>일정을 끝내면 지난 모임에서 정산 내역을 확인할 수 있어요.</Text></>}
+      {event.closed&&!event.settlementFinalized&&result.transfers.length===0&&<Button disabled={mutating} onPress={onFinalize}>정산 완료</Button>}
+      {canDeleteEmptyGroup(event)&&<Button variant="ghost" disabled={mutating} onPress={onDeleteGroup}>모임 삭제</Button>}
+    </View>:undefined}
   />;
 }
 const switchStyles=StyleSheet.create({

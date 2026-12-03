@@ -7,7 +7,7 @@ const {allocations}=require('../../settlement');
 const {expenseCategory}=require('../../expense-categories');
 const {foreignMoney}=require('../../travel-expenses');
 
-export default function ExpenseRow({expense,event,personId,onPress,display}:any) {
+export default function ExpenseRow({expense,event,personId,onPress,onLongPress,disabled=false,display}:any) {
   const share=personId?allocations(expense,event.people.map((person:any)=>person.id))[personId]||0:0;
   const net=personId?(expense.payer===personId?expense.amount-share:-share):0;
   const payer=event.people.find((person:any)=>person.id===expense.payer)?.name||'알 수 없음';
@@ -15,7 +15,9 @@ export default function ExpenseRow({expense,event,personId,onPress,display}:any)
   const category=expenseCategory(expense.category);
   const total=display?display.total([expense]):expense.foreignPayment?`${foreignMoney(expense.foreignPayment)} · ${formatAmount(expense.amount)}`:formatAmount(expense.amount);
   const netDisplay=display?.net(expense,net,personId);
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${expense.name}, ${category.label}, ${payer}가 ${total} 결제, ${net>0?'빌려준 돈':net<0?'빌린 돈':'부담 없음'} ${netDisplay??formatAmount(net)}`} onPress={onPress} style={({pressed})=>[s.row,pressed&&s.pressed]}>
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${expense.name}, ${category.label}, ${payer}가 ${total} 결제, ${net>0?'빌려준 돈':net<0?'빌린 돈':'부담 없음'} ${netDisplay??formatAmount(net)}`} accessibilityHint={onLongPress?'길게 누르면 지출 삭제를 확인할 수 있어요.':undefined}
+    accessibilityActions={onLongPress?[{name:'delete',label:'지출 삭제'}]:undefined} onAccessibilityAction={onLongPress?e=>{if(e.nativeEvent.actionName==='delete')onLongPress();}:undefined}
+    disabled={disabled} onPress={onPress} onLongPress={onLongPress} delayLongPress={550} style={({pressed})=>[s.row,pressed&&s.pressed]}>
     <View style={s.date}><Text style={s.month}>{Number(month)}월</Text><Text style={s.day}>{Number(day)}</Text></View>
     <View style={s.icon}><Ionicons name={category.icon} size={layout.icon} color={colors.textSecondary}/></View>
     <View style={s.center}><Text numberOfLines={1} style={s.name}>{expense.name}</Text><Text style={s.note}>{category.label} · {payer}가 {total} 결제</Text>{expense.sponsored&&<Text style={s.note}>결제자 전액 부담 · 청구 없음</Text>}</View>

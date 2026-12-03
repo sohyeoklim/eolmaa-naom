@@ -2,10 +2,11 @@ import React, { useCallback, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import EventForm from '../../EventForm';
 import { useAuth } from '../../AuthScreen';
-import { useAccount } from '../workspace/AccountProvider';
+import { useAccount, useAccountRefreshBlock } from '../workspace/AccountProvider';
 import { today } from '../workspace/shared';
 
 export default function NewGroupScreen() {
+  useAccountRefreshBlock();
   const { db, availableFriends, saveEvent, refreshMemberFriends, setToast } = useAccount();
   const { session } = useAuth();
   const router = useRouter();

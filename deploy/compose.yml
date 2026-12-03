@@ -1,0 +1,98 @@
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: jeongchongmu
+      MYSQL_USER: jeongchongmu
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD is required}
+      TZ: UTC
+    volumes: ["mysql_data:/var/lib/mysql"]
+    networks: [database]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "--silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    mem_limit: 1g
+  redis:
+    image: redis:8-alpine
+    user: redis
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+    command: ["sh","-c","exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly no --save '' --maxmemory 128mb --maxmemory-policy noeviction"]
+    tmpfs: ["/data:size=160m,noexec,nosuid,mode=1777"]
+    networks: [database]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -qx PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    mem_limit: 256m
+  api:
+    build:
+      context: ../backend
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp:size=64m,noexec,nosuid"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    environment:
+      JEONGCHONGMU_DB_URL: jdbc:mysql://db:3306/jeongchongmu?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      JEONGCHONGMU_DB_USERNAME: jeongchongmu
+      JEONGCHONGMU_DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      JEONGCHONGMU_REDIS_HOST: redis
+      JEONGCHONGMU_REDIS_PORT: 6379
+      JEONGCHONGMU_REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+      JEONGCHONGMU_PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      JEONGCHONGMU_ADMIN_USER_IDS: ${ADMIN_USER_IDS:-}
+      JEONGCHONGMU_BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      JEONGCHONGMU_BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      JEONGCHONGMU_BOOTSTRAP_ADMIN_NAME: ${BOOTSTRAP_ADMIN_NAME:-}
+      JEONGCHONGMU_BOOTSTRAP_ADMIN_NICKNAME: ${BOOTSTRAP_ADMIN_NICKNAME:-}
+      JEONGCHONGMU_FORWARD_HEADERS_STRATEGY: native
+      JEONGCHONGMU_MAIL_HOST: ${MAIL_HOST:-}
+      JEONGCHONGMU_MAIL_PORT: ${MAIL_PORT:-587}
+      JEONGCHONGMU_MAIL_USERNAME: ${MAIL_USERNAME:-}
+      JEONGCHONGMU_MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      JEONGCHONGMU_MAIL_FROM: ${MAIL_FROM:-}
+      JEONGCHONGMU_MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
+      JEONGCHONGMU_MAIL_SSL: ${MAIL_SSL:-false}
+      JEONGCHONGMU_PUSH_ENABLED: ${PUSH_ENABLED:-false}
+      JEONGCHONGMU_EXPO_PUSH_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
+    networks: [database,edge]
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL","wget -q -O- http://127.0.0.1:8080/health/ready || exit 1"]
+      interval: 15s
+      timeout: 8s
+      start_period: 60s
+      retries: 5
+    stop_grace_period: 30s
+    mem_limit: 1g
+  proxy:
+    image: caddy:2-alpine
+    profiles: [public]
+    restart: unless-stopped
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?PUBLIC_DOMAIN is required}
+    ports: ["80:80","443:443"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro","caddy_data:/data","caddy_config:/config"]
+    networks: [edge]
+    depends_on:
+      api: {condition: service_healthy}
+    mem_limit: 256m
+networks:
+  database: {internal: true}
+  edge: {}
+volumes:
+  mysql_data: {}
+  caddy_data: {}
+  caddy_config: {}

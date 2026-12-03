@@ -1,0 +1,4 @@
+# For isolated LOCAL smoke tests only. Never add this override to a public deployment.
+services:
+  api:
+    ports: ["127.0.0.1::8080"]

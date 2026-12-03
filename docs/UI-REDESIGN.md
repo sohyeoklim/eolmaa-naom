@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 테마 | `theme/tokens.ts`, `theme.js`, `app/_layout.tsx`, `assets/fonts/Pretendard-{Regular,SemiBold,Bold}.otf`, `assets/fonts/OFL.txt` | Pretendard, 흰 배경, 보더, 민트 컬러 |
 | 공통 컴포넌트 | `components/ui/Button.tsx`, `Avatar.tsx`(AvatarStack 포함), `AmountText.tsx`, `ExpenseRow.tsx`, `BalanceSummaryCard.tsx`, `EmptyState.tsx`, `ScreenHeader.tsx`, `index.ts` | 버튼 눌림·비활성, 이니셜, 원화, 잔액 색상 |
-| 모임 목록 | `components/GroupsList.tsx`, `src/screens/GroupsScreen.js`, `BottomTabs.js`, `src/workspace/Screen.js`, `app/(tabs)/index.tsx` | 진행 중/지난 모임, 새 모임 진입, 탭 아이콘, FAB |
+| 모임 목록 | `components/GroupsList.tsx`, `src/screens/GroupsScreen.js`, `BottomTabs.js`, `src/workspace/Screen.js`, `app/(tabs)/index.tsx` | 진행 중 모임·당겨서 새로고침·지난 모임 관리 연결·빈 모임 삭제, 새 모임 진입, 탭 아이콘, FAB |
 | 모임 상세 | `components/GroupDetail.tsx`, `src/screens/GroupScreen.js`, `app/group/[id].tsx` | 참여자 기준, 잔액, 월별 지출, 기존 참여자 관리·수정·종료 |
 | 지출 추가 | `ui.js`, `UX.js`, `src/screens/ExpenseScreen.js`, `src/workspace/shared.js`, `CalendarField.js` | 금액 → 결제자·참여자 → 분할 → 저장, 수정 취소 |
 | 나머지 화면 | `components/FriendsList.tsx`, `FriendDetail.tsx`, `SpendingView.tsx`, `SettlementView.tsx`, `src/screens/{Friends,Friend,Spending,Settle}Screen.js`, `app/(tabs)/{friends,spending}.tsx`, `app/{friend,settle}/[id].tsx` | 친구 잔액·월별 지출, 개인 소비 통계·필터·내역, 사람별 정산 |
@@ -66,3 +66,12 @@ UI 리디자인 시점에는 기존 테스트 20개, TypeScript 검사, Android�
 실제 DB 대신 일회용 메모리 API로 360/390px 모바일 폭과 1280px 화면, Pretendard, 금액 색상, 월별 지출, 친구 상세, 균등→금액 전환·저장, 모임 종료·정산, 네 탭의 FAB·복귀를 확인했다. 실제 Android/iOS의 키보드·제스처·노치 동작은 기기에서 추가 확인해야 한다.
 
 폰트 출처: [Pretendard v1.3.9](https://github.com/orioncactus/pretendard/tree/v1.3.9). 로컬 OTF를 expo-font로 로드하고 SIL Open Font License를 포함한다. 아이콘은 `@expo/vector-icons`의 Ionicons를 사용한다.
+
+## 모임 목록·삭제 동작 (2026-12-03)
+
+- 메인 목록은 진행 중인 모임과 해당 모임의 정산 합계만 표시한다. 하단 ‘지난 모임도 보기’는 `/account/groups?filter=closed`로 연결한다. 마이페이지에서 직접 진입하면 기존 전체 목록을 유지한다.
+- 앱의 RefreshControl과 웹의 터치/마우스 당기기를 지원한다. 작성·저장·확인 중에는 갱신을 제한하고, 짧은 드래그·가로 이동·취소·멀티터치는 새로고침하지 않는다.
+- 진행 중인 모임의 총무가 지출을 길게 누르면 삭제 확인창을 연다. 송금 기록은 보존하고 남은 정산을 다시 계산한다. 종료/정산확정/공유 조회 전용 모임의 지출은 삭제하지 않는다.
+- 지출·입금·과거 정산 사본에 금액 기록이 없는 미확정 모임만 삭제한다. 공유 멤버·초대·링크·알림/리마인더 정리는 계정 데이터 저장과 같은 트랜잭션으로 처리하며 실패 시 모두 되돌린다.
+- 정산 완료는 종료 모임 상세에서 계속 가능하다. 모든 입금 확인 알림도 해당 모임 상세로 연결한다.
+- 차수 추가 버튼과 설명 아이콘은 차수 유무와 관계없이 왼쪽에 놓는다.

@@ -3,7 +3,7 @@ import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import Button from './ui/Button';
 import Sheet from './ui/Sheet';
 import InfoTip from './ui/InfoTip';
-import { useAccount } from '../src/workspace/AccountProvider';
+import { useAccount, useAccountRefreshBlock } from '../src/workspace/AccountProvider';
 import { colors, layout, radius, spacing, textStyles } from '../theme/tokens';
 const {expenseMemberIds,nextRoundName}=require('../rounds');
 const {canEditGroup}=require('../shared-groups');
@@ -15,6 +15,7 @@ export default function RoundControls({event,selected,onSelect,onSave,onDelete}:
   const {setToast:showToast}=useAccount();
   const [mode,setMode]=useState(''),[name,setName]=useState(''),[place,setPlace]=useState(''),[members,setMembers]=useState<string[]>([]),[deletingId,setDeletingId]=useState('');
   const [busy,setBusy]=useState(false);
+  useAccountRefreshBlock(!!mode);
   const saving=useRef(false);
   const enabled=!!event.rounds?.length;
   const editable=canEditGroup(event)&&!event.closed;
@@ -36,7 +37,7 @@ export default function RoundControls({event,selected,onSelect,onSave,onDelete}:
   },'차수를 삭제했어요.');
   const eligible=event.people;
   return <View style={[s.box,{zIndex:1}]}>
-    {(enabled||editable)&&<View style={[s.row,{zIndex:1,justifyContent:enabled?'space-between':'flex-end'}]}>{enabled&&<Text style={s.title}>차수별 보기</Text>}{editable&&<View style={s.actionRow}><Button variant="ghost" onPress={open}>차수 추가</Button><InfoTip label="차수 추가 기능 설명" message="1차·2차·3차로 나눠 차수별 지출과 기본 멤버를 관리해요. 기존 지출은 1차에 모이고, 빈 차수는 삭제할 수 있어요."/></View>}</View>}
+    {(enabled||editable)&&<View style={[s.row,{zIndex:1,justifyContent:'flex-start',flexWrap:'wrap'}]}>{editable&&<View style={s.actionRow}><Button variant="ghost" onPress={open}>차수 추가</Button><InfoTip label="차수 추가 기능 설명" message="1차·2차·3차로 나눠 차수별 지출과 기본 멤버를 관리해요. 기존 지출은 1차에 모이고, 빈 차수는 삭제할 수 있어요."/></View>}{enabled&&<Text style={s.title}>차수별 보기</Text>}</View>}
     {enabled&&<><ChoiceList data={[{id:'all',name:'전체'},...event.rounds]} value={selected} onSelect={onSelect}/><Text style={s.hint}>잔액과 중간정산은 항상 모임 전체 기준이에요.</Text>{editable&&selectedRound&&<Button variant="ghost" accessibilityLabel={`${selectedRound.name} 차수 삭제`} onPress={()=>{setDeletingId(selectedRound.id);setMode('delete');}}>선택한 차수 삭제</Button>}</>}
     <Sheet visible={!!mode} title={mode==='delete'?'차수 삭제':'차수 추가'} onClose={()=>{if(!busy)setMode('');}}>
       {mode==='delete'?<View style={s.box}>

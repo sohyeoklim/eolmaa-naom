@@ -1,0 +1,4 @@
+const test=require('node:test'),assert=require('node:assert/strict'),{spawnSync}=require('node:child_process');
+function run(url,profile='production'){return spawnSync(process.execPath,['scripts/check-mobile-release-config.cjs'],{encoding:'utf8',env:{...process.env,EAS_BUILD_PROFILE:profile,EXPO_PUBLIC_API_URL:url}});}
+test('production build rejects missing, loopback and credential-bearing API URLs without echoing secrets',()=>{for(const url of ['','http://127.0.0.1:8080','https://172.16.0.1','https://foo.example.com','https://api.release-fixture.net/wrong-prefix','https://user:private-password@api.release-fixture.net']){const result=run(url);assert.equal(result.status,1);assert.equal(result.stderr.includes('private-password'),false);}});
+test('release syntax permits a public HTTPS API with verified notices and does not block local development',()=>{assert.equal(run('https://api.release-fixture.net').status,0);assert.equal(run('','development').status,0);});

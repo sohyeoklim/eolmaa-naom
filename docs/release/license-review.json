@@ -1,0 +1,11 @@
+{
+  "count": 57,
+  "scope": "native-distributed",
+  "lockHash": "5e3bbf7b4e7f8f5635f20ae3f3b526a598b693980827ef28606dea7fa6381025",
+  "reviewRequired": [],
+  "buildOnlyReviewRequired": [
+    "client-only@0.0.1: not distributed in native JS/native linking inventory; package notice omitted",
+    "jimp-compact@0.16.1: not distributed in native JS/native linking inventory; package notice omitted",
+    "server-only@0.0.1: not distributed in native JS/native linking inventory; package notice omitted"
+  ]
+}

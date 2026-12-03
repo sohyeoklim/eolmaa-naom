@@ -9,11 +9,11 @@ import { useAccount } from '../workspace/AccountProvider';
 import { AccountReady } from '../workspace/Screen';
 import { getDeviceNotificationToken, supportsDeviceNotifications } from '../workspace/device-notifications';
 
-const groupKinds = new Set(['member_joined', 'ready_to_finalize']);
+const groupKinds = new Set(['member_joined', 'ready_to_finalize', 'owner_transferred']);
 
 export default function NotificationsScreen() {
   const router = useRouter();
-  const { notifications, notificationsLoaded, refreshNotifications, notificationError, markNotificationsRead, refreshSharing, configureDeviceNotifications, setToast } = useAccount();
+  const { notifications, notificationsLoaded, refreshNotifications, notificationError, markNotificationsRead, refreshAccount, refreshSharing, configureDeviceNotifications, setToast } = useAccount();
   const [busy, setBusy] = useState(false);
   const [marking, setMarking] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -26,7 +26,12 @@ export default function NotificationsScreen() {
     try {
       try { if (!item.read) await markNotificationsRead(item.id); }
       catch { setToast('읽음 상태를 저장하지 못했어요.', 'error'); return; }
-      if (!item.eventId || item.kind === 'ready_to_finalize') { router.navigate('/'); return; }
+      if(item.kind==='service_notice'){router.push({pathname:'/account/notices',params:{articleId:(item.eventId||'').replace(/^notice:/,'')}});return;}
+      if (!item.eventId) { router.navigate('/'); return; }
+      if (item.kind === 'owner_transferred' && (!await refreshAccount({manual:true}) || !await refreshSharing())) {
+        setToast('인계받은 모임을 불러오지 못했어요. 저장 상태와 연결을 확인한 뒤 다시 열어 주세요.', 'error');
+        return;
+      }
       if (item.eventId.startsWith('shared:') && !await refreshSharing()) {
         setToast('공유 모임 내역을 불러오지 못했어요.', 'error');
         return;

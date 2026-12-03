@@ -1,4 +1,4 @@
 import React from 'react';
-import Screen from '../../src/workspace/Screen';
+import {ServicePage} from '../../src/screens/service-ui';
 import AccountScreen from '../../src/screens/AccountScreen';
-export default function Route(){return <Screen><AccountScreen/></Screen>;}
+export default function Route(){return <ServicePage><AccountScreen/></ServicePage>;}

@@ -6,16 +6,20 @@
   "scripts": {
     "start": "expo start",
     "web": "expo start --web",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "licenses": "node scripts/generate-licenses.cjs",
+    "eas-build-pre-install": "node scripts/check-mobile-release-config.cjs"
   },
   "dependencies": {
     "@expo-google-fonts/noto-sans-kr": "^0.4.4",
     "@expo/vector-icons": "^15.0.2",
     "expo": "~58.1.0",
+    "expo-application": "~58.1.2",
     "expo-clipboard": "~58.0.0",
     "expo-constants": "~58.0.16",
     "expo-file-system": "~58.0.0",
     "expo-font": "~58.0.12",
+    "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.17",
     "expo-notifications": "~58.1.10",
     "expo-router": "~58.0.33",
@@ -32,5 +36,8 @@
   "devDependencies": {
     "@types/react": "~19.3.0",
     "typescript": "~6.0.3"
+  },
+  "overrides": {
+    "@expo/fingerprint": {"minimatch":"11.0.8"}
   }
 }

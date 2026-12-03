@@ -1,19 +1,22 @@
 import React, { useRef, useState } from 'react';
+import {useRouter} from 'expo-router';
 import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAuth } from '../AuthScreen';
 import Sheet from './ui/Sheet';
 import Button from './ui/Button';
 import {s} from './RoundControls';
-import {useAccount} from '../src/workspace/AccountProvider';
+import {useAccount,useAccountRefreshBlock} from '../src/workspace/AccountProvider';
 import ClosedGroupJoinLink from './ClosedGroupJoinLink';
 import { colors, radius, spacing, textStyles } from '../theme/tokens';
 const {canEditGroup}=require('../shared-groups');
 const {getRound,expenseMemberIds}=require('../rounds');
 
 export default function GroupMembers({event,onChange}:any) {
+  const router=useRouter();
   const {session}=useAuth();
   const {revokeInvitation,removeSharedMember,sharingBusy,sharingRefreshing,refreshSharing,setToast}=useAccount();
   const [open,setOpen]=useState(false);
+  useAccountRefreshBlock(open);
   const [adding,setAdding]=useState(false);
   const [name,setName]=useState('');
   const [remove,setRemove]=useState<any>(null);
@@ -65,6 +68,7 @@ export default function GroupMembers({event,onChange}:any) {
   return <View style={s.card}>
     <View style={s.row}><Text style={s.title}>멤버 · {event.people.length}명</Text><Button variant="ghost" onPress={()=>setOpen(true)}>{manager?'멤버 관리':'멤버 보기'}</Button></View>
     <Text style={s.hint}>{event.people.map((person:any)=>person.name).join(' · ')}</Text>
+    {info?.id&&<Button variant="ghost" onPress={()=>router.push({pathname:'/account/[section]',params:{section:'report',groupId:info.id}})}>모임 내용 신고</Button>}
     {manager && event.closed && <ClosedGroupJoinLink event={event}/>}
     {!manager&&<><Text style={s.hint}>총무 {info?.ownerName}님이 기록하는 공유 모임이에요. 멤버는 조회만 할 수 있어요.</Text><Button variant="ghost" busy={sharingRefreshing} onPress={reload}>최신 내역 새로고침</Button></>}
     <Sheet visible={open} title={remove?'회원 연결을 해제할까요?':addingMember?'멤버 추가':manager?'멤버 관리':'멤버 보기'} onClose={close}>
@@ -100,6 +104,7 @@ export default function GroupMembers({event,onChange}:any) {
               </View>
               {!!round && <Text style={s.hint}>{defaults.includes(item.id) ? '현재 차수 기본 멤버' : '현재 차수 기본 멤버에 포함되지 않음'}</Text>}
               {canCancelInvite && <Text style={s.hint}>{pending.recipientName}님 · 초대 수락 대기</Text>}
+              {info?.id&&item.id!==(info.memberId||selfId)&&<Button variant="ghost" onPress={()=>{setOpen(false);router.push({pathname:'/account/[section]',params:{section:'report',groupId:info.id,memberId:item.id,canBlock:isConnected?'1':'0'}});}}>신고{isConnected?' · 차단':''}</Button>}
               {(canAddToRound || canDisconnect || canCancelInvite) && <View style={[s.row,{flexWrap:'wrap',justifyContent:'flex-start'}]}>
                 {canAddToRound && <Button variant="ghost" busy={saving} disabled={sharingBusy} onPress={() => add({memberId:item.id})}>현재 차수에 추가</Button>}
                 {canDisconnect && <Button variant="ghost" disabled={sharingBusy} onPress={() => setRemove(linked)}>회원 연결 해제</Button>}

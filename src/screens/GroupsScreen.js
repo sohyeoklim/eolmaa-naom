@@ -1,40 +1,54 @@
-import React, { useState } from 'react';
-import { Text } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Text, View } from 'react-native';
 import { useFocusEffect,useRouter } from 'expo-router';
 import InvitationInbox from '../../components/InvitationInbox';
 import Home from '../../components/GroupsList';
 import { Button } from '../../components/ui';
 import Sheet from '../../components/ui/Sheet';
 import { textStyles } from '../../theme/tokens';
-import { useAccount } from '../workspace/AccountProvider';
+import { useAccount, useAccountRefreshBlock } from '../workspace/AccountProvider';
+import { Banner } from '../../UX';
 
 export default function GroupsScreen() {
-  const { db, refreshSharing, refreshNotifications, finalizeSettlement, setToast } = useAccount();
+  const { db, ready, pendingSaves, sharingBusy, refreshSharing, refreshNotifications, refreshMemberFriends, refreshAccount, accountRefreshing, accountRefreshError, deleteEmptyGroup, setToast } = useAccount();
   const [selection, setSelection] = useState(null);
   const [busy, setBusy] = useState(false);
-  useFocusEffect(React.useCallback(()=>{refreshSharing();refreshNotifications();},[refreshSharing,refreshNotifications]));
+  const [refreshing,setRefreshing]=useState(false);
+  const refreshLock=useRef(false);
+  const deleteLock=useRef(false);
+  useAccountRefreshBlock(!!selection);
+  useFocusEffect(React.useCallback(()=>{refreshSharing();refreshNotifications();refreshAccount();},[refreshSharing,refreshNotifications,refreshAccount]));
   const router = useRouter();
 
-  async function finalize() {
-    if (busy || !selection) return;
-    setBusy(true);
+  async function refresh() {
+    if(refreshLock.current||!ready||pendingSaves>0||selection||sharingBusy)return;
+    refreshLock.current=true;setRefreshing(true);
     try {
-      await finalizeSettlement(selection.id);
+      const results=await Promise.all([refreshAccount({manual:true}),refreshSharing(),refreshNotifications(),refreshMemberFriends()]);
+      setToast(results.every(Boolean)?'최신 모임 내역을 불러왔어요.':'일부 내역을 새로고침하지 못했어요. 연결과 저장 상태를 확인해 주세요.',results.every(Boolean)?'success':'error');
+    }finally{refreshLock.current=false;setRefreshing(false);}
+  }
+
+  async function remove() {
+    if (deleteLock.current || !selection) return;
+    deleteLock.current=true;setBusy(true);
+    try {
+      await deleteEmptyGroup(selection.id);
       setSelection(null);
-      setToast('정산을 확정했어요.');
-    } catch (failure) { setToast(failure.message || '정산을 확정하지 못했어요.', 'error'); }
-    finally { setBusy(false); }
+      setToast('모임을 삭제했어요.');
+    } catch (failure) { setToast(failure.message || '모임을 삭제하지 못했어요.', 'error'); }
+    finally { deleteLock.current=false;setBusy(false); }
   }
 
   return <>
-    <Home events={db.events} header={<InvitationInbox/>} onOpen={id => router.push({pathname:'/group/[id]',params:{id}})} onNew={() => router.push('/group/new')}
-      onFinalize={setSelection}/>
-    <Sheet visible={!!selection} title="정산을 완료할까요?" onClose={() => { if (!busy) setSelection(null); }}>
+    <Home events={db.events} header={<View><Banner message={accountRefreshError} onRetry={refreshing||accountRefreshing?undefined:refresh}/><InvitationInbox/></View>} onOpen={id => router.push({pathname:'/group/[id]',params:{id}})} onNew={() => router.push('/group/new')}
+      refreshing={refreshing||accountRefreshing} onRefresh={refresh} refreshEnabled={ready&&pendingSaves===0&&!selection&&!sharingBusy} deleteDisabled={busy||pendingSaves>0||sharingBusy||refreshing}
+      onDeleteGroup={setSelection} onPastGroups={()=>router.push({pathname:'/account/groups',params:{filter:'closed'}})}/>
+    <Sheet visible={!!selection} title="모임을 삭제하시겠습니까?" onClose={() => { if (!busy) setSelection(null); }}>
       <Text style={textStyles.label}>{selection?.name}</Text>
-      <Text style={textStyles.body}>실제로 송금과 입금 확인이 모두 끝났는지 확인해 주세요.</Text>
-      <Text style={textStyles.body}>확정하면 지출, 멤버별 부담액, 송금 기록이 잠겨요. 입금 확인을 취소하거나 정산을 되돌릴 수 없어요.</Text>
-      <Text style={textStyles.secondary}>확정 후에도 내역을 조회할 수 있고, 공유 링크로 합류해 같은 내역을 볼 수 있어요.</Text>
-      <Button variant="accent" busy={busy} onPress={finalize}>정산 확정</Button>
+      <Text style={textStyles.body}>지출·입금·정산 이력이 없는 모임을 삭제해요. 삭제하면 복구할 수 없어요.</Text>
+      {!!selection?.sharing&&<Text style={textStyles.secondary}>공유 멤버의 목록에서도 사라지고 초대와 공유 링크가 취소돼요.</Text>}
+      <Button variant="accent" busy={busy} onPress={remove}>모임 삭제</Button>
       <Button variant="ghost" disabled={busy} onPress={() => setSelection(null)}>취소</Button>
     </Sheet>
   </>;

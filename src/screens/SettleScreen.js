@@ -1,16 +1,18 @@
 import SettlementView from '../../components/SettlementView';
 import React, { useRef, useState } from 'react';
 import { Platform, Share } from 'react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { useAccount } from '../workspace/AccountProvider';
 import { won, confirm } from '../workspace/shared';
 import { Missing } from '../workspace/Screen';
+import { Banner } from '../../UX';
 const {settle}=require('../../settlement');
 const {settlementSummary}=require('../../settlement-summary');
 export default function SettleScreen(){
  const {id}=useLocalSearchParams();
- const {db,recordPayment,voidPayment,setToast,requestInterimSettlement,loadData,error:accountError}=useAccount();
+ const {db,recordPayment,voidPayment,setToast,requestInterimSettlement,loadData,refreshAccount,refreshSharing,accountRefreshError,error:accountError}=useAccount();
+ useFocusEffect(React.useCallback(()=>{refreshAccount();refreshSharing();},[refreshAccount,refreshSharing]));
  const [requesting,setRequesting]=useState(false);
  const [pending,setPending]=useState(null);
  const [paymentError,setPaymentError]=useState(null);
@@ -45,7 +47,7 @@ export default function SettleScreen(){
  const retryPayment=()=>paymentError.conflict
    ? confirm('최신 내역을 불러올까요?','서버에 저장되지 않은 변경은 반영되지 않아요.',loadData)
    : savePayment(paymentError.action);
- return <><Stack.Screen options={{title:event.closed?'정산 내역':'중간정산'}}/><SettlementView event={event} result={result}
+ return <><Stack.Screen options={{title:event.closed?'정산 내역':'중간정산'}}/><Banner message={accountRefreshError} onRetry={()=>refreshAccount()}/><SettlementView event={event} result={result}
    pendingPayment={pending} paymentError={accountError ? null : paymentError} onRetryPayment={retryPayment}
  onRequest={canRequest ? ()=>confirm('중간정산을 요청할까요?','지금 보낼 돈이 있는 연결 멤버에게 알림을 보내요.',async()=>{
    if(requesting)return;

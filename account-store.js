@@ -8,15 +8,23 @@ function validData(data) {
 // Each instance belongs to one verified login session. Disposal prevents late callbacks and writes.
 function createAccountStore({ request, onData, onError, onSaving }) {
   let active=true, loaded=false, data=emptyData(), revision=0, failure=null, queue=Promise.resolve(), pending=0, committing=false;
+  let generation=0, refreshing=null, loading=null;
   const guard=()=>{if(!active)throw Error('종료된 로그인 세션입니다.');};
-  const load=async()=>{
-    guard();await queue;guard();
-    const result=await request(null);guard();
-    data=copy(validData(result.data));revision=result.revision;failure=null;loaded=true;
-    onData(data);onError(null);
+  const load=()=>{
+    guard();
+    if(loading)return loading;
+    generation++;
+    loading=(async()=>{
+      await queue;guard();
+      const result=await request(null);guard();
+      data=copy(validData(result.data));revision=result.revision;failure=null;loaded=true;
+      onData(data);onError(null);
+    })().finally(()=>{loading=null;});
+    return loading;
   };
   const update=next=>{
-    if(!active||!loaded||committing)return false;
+    if(!active||!loaded||committing||loading)return false;
+    generation++;
     const snapshot=copy(validData(next));data=snapshot;onData(data);
     pending++;onSaving(pending);
     queue=queue.then(async()=>{
@@ -29,7 +37,8 @@ function createAccountStore({ request, onData, onError, onSaving }) {
   };
   const commit = async change => {
     guard();
-    if (!loaded || committing) throw Error('이전 요청을 처리하고 있어요.');
+    if (!loaded || committing || loading) throw Error('이전 요청을 처리하고 있어요.');
+    generation++;
     committing = true;
     pending++;
     onSaving(pending);
@@ -47,11 +56,27 @@ function createAccountStore({ request, onData, onError, onSaving }) {
     try { await confirmed; }
     finally { committing = false; pending--; if (active) onSaving(pending); }
   };
+  const canRefresh=()=>active&&loaded&&pending===0&&!committing&&!loading&&!failure;
+  const refresh=(canApply=()=>true)=>{
+    if(!canRefresh()||!canApply())return Promise.resolve(false);
+    if(refreshing)return refreshing;
+    const started=generation;
+    refreshing=(async()=>{
+      const result=await request(null);guard();
+      // A read started before a write or a form opening must never replace that work.
+      if(started!==generation||!canRefresh()||!canApply()||result.revision<revision)return false;
+      if(result.revision!==revision){
+        data=copy(validData(result.data));revision=result.revision;onData(data);
+      }
+      return true;
+    })().finally(()=>{refreshing=null;});
+    return refreshing;
+  };
   return {
-    load, update, commit,
+    load, update, commit, refresh, canRefresh,
     async flush(){await queue;guard();if(failure)throw failure;if(!loaded)throw Error('계정 기록을 불러오는 중이에요.');return copy(data);},
     async retry(){await queue;guard();if(failure?.status===409)throw failure;failure=null;onError(null);update(data);await queue;guard();if(failure)throw failure;},
-    dispose(){active=false;loaded=false;data=emptyData();failure=null;},
+    dispose(){generation++;active=false;loaded=false;data=emptyData();failure=null;},
   };
 }
 module.exports={ createAccountStore, emptyData };

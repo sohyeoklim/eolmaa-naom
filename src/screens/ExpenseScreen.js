@@ -6,17 +6,19 @@ import { Action, ExpenseEditor, expensePreview } from '../../ui';
 import { Banner } from '../../UX';
 import ExpenseScheduleFields from '../../components/ExpenseScheduleFields';
 import TravelExpenseCurrency from '../../components/TravelExpenseCurrency';
-import { useAccount } from '../workspace/AccountProvider';
+import { useAccount, useAccountRefreshBlock } from '../workspace/AccountProvider';
 import Screen, { Missing } from '../workspace/Screen';
 import { blankItem, confirm, s, today, uid, validDate, won } from '../workspace/shared';
 const { directItems, splitExpenseTotal:directExpenseTotal, syncSplitTotal:syncDirectTotal, normalizeExpense, validateExpenseDraft, expenseError } = require('../../expense-draft');
 const {getRound,expenseMemberIds,validateExpenseRound}=require('../../rounds');
 const { allocations } = require('../../settlement');
 const {canEditGroup}=require('../../shared-groups');
+const {removeExpense}=require('../../group-actions');
 const { travelCurrencyOf, isForeignCurrency, parseForeignAmount, formatForeignAmount, foreignMoney, convertToWon,
   savedTravelRate, loadTravelRate, applyTravelTotal, foreignDirectTotal, seedForeignShares, foreignDirectItems } = require('../../travel-expenses');
 
 export default function ExpenseScreen() {
+  useAccountRefreshBlock();
   const {groupId,expenseId,roundId}=useLocalSearchParams();
   const {db}=useAccount();
   const router=useRouter();
@@ -197,7 +199,7 @@ function ExpenseForm({event,expense,roundId,onSaved}) {
         {totalMismatch?<><Banner message={foreign?`멤버별 합계를 원화 정산액 ${won(converted)}에 맞춰 주세요.`:totalDifference!==null?`입력한 총액 ${won(draft.amount)}과 합계가 ${won(totalDifference)} 달라요.`:'입력한 총 결제금액을 멤버별 합계에 맞게 조정해 주세요.'}/>{!foreign&&<Action quiet onPress={adjustTotal}>총 결제금액을 합계로 조정</Action>}</>:!foreign&&<Text style={s.muted}>{enteredTotal.current===null?'멤버별 금액의 합계가 총 결제금액에 자동 반영돼요.':'총 결제금액과 멤버별 합계를 비교해 안내해요.'}</Text>}
       </>:null}
       onDelete={expense?()=>{if(!saveLock.current)confirm('지출을 삭제할까요?',`${draft.name||'이 지출'} · ${won(draft.amount)}을 삭제합니다. 삭제한 지출은 복구할 수 없어요.`,()=>{
-        saveChange(current=>({...current,expenses:current.expenses.filter(value=>value.id!==draft.id)}),'delete','지출을 삭제했어요.');
+        saveChange(current=>removeExpense(current,draft.id),'delete','지출을 삭제했어요.');
       });}:null}/>
   </Screen>;
 }

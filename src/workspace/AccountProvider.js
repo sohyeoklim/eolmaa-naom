@@ -1,18 +1,28 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../AuthScreen';
 import { AppState } from 'react-native';
+import { useIsFocused } from 'expo-router';
 import { useToast } from '../../components/ui/ToastProvider';
 import { confirm, uid, validDate } from './shared';
 const { createAccountStore, emptyData } = require('../../account-store');
-const { eventPeople } = require('../../event-draft');
+const { eventPeople, closeEvent } = require('../../event-draft');
 const { settle } = require('../../settlement');
 const { recordTransfer, voidTransfer, finalizeSettlement: finalize } = require('../../payment-records');
-const {emptySharing,ownedData,accountView}=require('../../shared-groups');
+const {emptySharing,accountView}=require('../../shared-groups');
 const { emptyMemberFriends, selectableFriends } = require('../../member-friends');
 const { isForeignCurrency } = require('../../travel-expenses');
+const {removeEmptyGroup,removeExpense}=require('../../group-actions');
 
 const AccountContext = createContext(null);
 export const useAccount = () => useContext(AccountContext);
+// Forms and confirmation sheets protect both pending and already-started refreshes.
+export function useAccountRefreshBlock(enabled=true) {
+  const { blockAccountRefresh }=useAccount();
+  const focused=useIsFocused();
+  React.useLayoutEffect(()=>{
+    if(enabled&&focused)return blockAccountRefresh();
+  },[enabled,focused,blockAccountRefresh]);
+}
 const emptyNotifications = { items: [], unread: 0, pushAvailable: false, pushEnabled: false };
 
 // The root remounts this provider for every login token, including logout.
@@ -38,10 +48,41 @@ export default function AccountProvider({ children }) {
   const [pendingSaves, setPendingSaves] = useState(0);
   const [saveConflict, setSaveConflict] = useState(false);
   const storeRef = useRef(null);
+  const refreshBlocks=useRef(new Set()),refreshVersion=useRef(0),refreshRequest=useRef(null);
+  const [accountRefreshing,setAccountRefreshing]=useState(false);
+  const [accountRefreshError,setAccountRefreshError]=useState('');
   const currentDb = useRef(db);
   const setToast = React.useCallback((message, tone) => {
     if (sharingMounted.current) showToast(message, tone);
   }, [showToast]);
+  const blockAccountRefresh=React.useCallback(()=>{
+    const key=Symbol();refreshBlocks.current.add(key);refreshVersion.current++;
+    return ()=>{refreshBlocks.current.delete(key);refreshVersion.current++;};
+  },[]);
+  const refreshAccount=React.useCallback(async({manual=false}={})=>{
+    const store=storeRef.current;
+    if(refreshBlocks.current.size||!store?.canRefresh()){
+      if(manual)setToast('작성 중이거나 저장하지 못한 내용을 먼저 확인해 주세요.','info');
+      return false;
+    }
+    if(refreshRequest.current)return refreshRequest.current;
+    const version=refreshVersion.current;
+    setAccountRefreshing(true);
+    refreshRequest.current=(async()=>{
+      try{
+        const refreshed=await store.refresh(()=>refreshBlocks.current.size===0&&version===refreshVersion.current);
+        if(refreshed&&sharingMounted.current)setAccountRefreshError('');
+        return refreshed;
+      }catch{
+        if(sharingMounted.current)setAccountRefreshError('최신 내 기록을 불러오지 못했어요. 기존 내역을 표시하고 있어요.');
+        return false;
+      }finally{
+        refreshRequest.current=null;
+        if(sharingMounted.current)setAccountRefreshing(false);
+      }
+    })();
+    return refreshRequest.current;
+  },[setToast]);
   const refreshSharing=React.useCallback(async()=>{
     if(!session)return false;
     const epoch=++sharingEpoch.current;
@@ -89,10 +130,10 @@ export default function AccountProvider({ children }) {
     sharingMounted.current = true;
     const refresh = () => { refreshSharing(); refreshMemberFriends(); refreshNotifications(); };
     refresh();
-    const listener = AppState.addEventListener('change', state => { if (state === 'active') refresh(); });
+    const listener = AppState.addEventListener('change', state => { if (state === 'active') { refresh();refreshAccount(); } });
     const poll = session ? setInterval(() => { if (AppState.currentState === 'active') refreshNotifications(); }, 60000) : null;
     return () => { sharingMounted.current = false; ++sharingEpoch.current; ++friendEpoch.current; ++notificationEpoch.current; listener.remove(); if (poll) clearInterval(poll); };
-  }, [refreshSharing, refreshMemberFriends, refreshNotifications]);
+  }, [refreshSharing, refreshMemberFriends, refreshNotifications, refreshAccount]);
   const markNotificationsRead = async (id = null) => {
     await requestAccount('/api/notifications/read', { id }, session.token);
     await refreshNotifications();
@@ -119,7 +160,7 @@ export default function AccountProvider({ children }) {
     setSaveConflict(value?.status === 409);
     const message = value ? value.status === 409
       ? '다른 기기에서 기록이 변경됐어요. 다시 확인해 주세요.'
-      : '서버에 저장하지 못했어요. 연결을 확인하고 다시 시도해 주세요.' : '';
+      : value.status===403 ? value.message : '서버에 저장하지 못했어요. 연결을 확인하고 다시 시도해 주세요.' : '';
     setError(message);
     if(message)setToast(message,'error');
   };
@@ -132,7 +173,7 @@ export default function AccountProvider({ children }) {
       onError: reportError, onSaving: setPendingSaves,
     });
     storeRef.current = store;
-    store.load().then(() => { if (mounted) setReady(true); }).catch(() => {
+    store.load().then(() => { if (mounted) { setReady(true);setAccountRefreshError(''); } }).catch(() => {
       if (mounted) failLoad();
     });
     return () => { mounted = false; store.dispose(); };
@@ -143,29 +184,22 @@ export default function AccountProvider({ children }) {
   };
   const loadData = async () => {
     setReady(false);setError('');
-    try { await storeRef.current.load(); setReady(true); setToast('최신 기록을 불러왔어요.'); }
+    try { await storeRef.current.load(); setReady(true);setAccountRefreshError(''); setToast('최신 기록을 불러왔어요.'); }
     catch { failLoad(); }
   };
-  const update = next => storeRef.current?.update(ownedData(next)) || false;
   const commitAccount = change => storeRef.current.commit(change);
   const retrySave = () => {
     if (saveConflict) return confirm('최신 기록을 다시 불러올까요?', '서버에 저장되지 않은 현재 화면의 변경은 반영되지 않아요.', loadData);
     storeRef.current.retry().then(()=>setToast('변경 사항을 저장했어요.'),()=>{});
   };
-  const updateEvent = (id, expectedClosed, change) => {
-    const latest = currentDb.current;
-    const current = latest.events.find(value => value.id === id);
-    if (!current || current.settlementFinalized || (expectedClosed !== null && Boolean(current.closed) !== expectedClosed)) return false;
-    const next = change(current);
-    if (!next) return false;
-    return update({ ...latest, events: latest.events.map(value => value.id === id ? next : value) });
-  };
   async function commitGroupChange(change) {
     try { await commitAccount(change); }
     catch (failure) {
       if (failure.status !== 409) throw failure;
-      await storeRef.current.load();
-      throw Error('다른 기기에서 기록이 바뀌었어요. 최신 내역을 확인한 뒤 다시 시도해 주세요.');
+      // Keep a form mounted with its inputs intact, even if the other device removed its group.
+      if(refreshBlocks.current.size)throw Object.assign(Error('다른 기기에서 기록이 바뀌었어요. 입력 내용은 유지했어요. 모임에서 최신 내역을 확인해 주세요.'),{status:409});
+      try{await storeRef.current.load();}catch{ /* Keep the last confirmed record until retry succeeds. */ }
+      throw Object.assign(Error('다른 기기에서 기록이 바뀌었어요. 최신 내역을 확인한 뒤 다시 시도해 주세요.'),{status:409});
     }
   }
   const commitEvent = (id, expectedClosed, change) => commitGroupChange(latest => {
@@ -192,17 +226,15 @@ export default function AccountProvider({ children }) {
     if (selected.some(person => person.friendshipId)) refreshSharing();
     return event.id;
   };
-  const finishEvent = id => {
-    try {
-      const saved = updateEvent(id, false, current => {
-        const result = settle(current.people, current.expenses, current.payments);
-        const revision = { id: uid(), at: new Date().toISOString(), expenses: current.expenses, payments: current.payments, result };
-        return { ...current, closed: true, dirty: false, revisions: [...(current.revisions || []), revision] };
-      });
-      if (saved) storeRef.current.flush().then(()=>{setToast('일정을 종료했어요.');refreshNotifications();}, () => {});
-      else setToast('일정을 끝낼 수 없어요. 모임을 다시 확인해 주세요.','error');
-      return saved;
-    } catch (error) { setToast(error.message||'일정을 끝낼 수 없어요.','error'); return false; }
+  const finishEvent = async id => {
+    await commitEvent(id,false,current=>closeEvent(current,uid(),new Date().toISOString()));
+    setToast('일정을 종료했어요.');
+    refreshNotifications();
+  };
+  const deleteExpense=(eventId,expenseId)=>commitEvent(eventId,false,current=>removeExpense(current,expenseId));
+  const deleteEmptyGroup=async id=>{
+    await commitGroupChange(current=>removeEmptyGroup(current,id));
+    await Promise.all([refreshSharing(),refreshNotifications()]);
   };
   const savePayment = async (eventId, change) => {
     await commitAccount(latest => {
@@ -260,8 +292,9 @@ export default function AccountProvider({ children }) {
   };
   return <AccountContext.Provider value={{ db:accountView(db,sharing), sharing,sharingError,sharingBusy,sharingRefreshing,refreshSharing,respondInvitation,revokeInvitation,removeSharedMember,ready, error, pendingSaves, commitAccount, commitEvent, saveEvent, finishEvent, recordPayment, voidPayment, flush, loadData, retrySave, saveConflict, setToast,
     memberFriends, friendError, friendBusy, refreshMemberFriends, memberFriendAction, availableFriends: selectableFriends(db.friends, memberFriends.friends),
-    issueJoinLink, revokeJoinLink, claimJoinLink, finalizeSettlement, requestInterimSettlement,
-    notifications, notificationsLoaded, notificationError, refreshNotifications, markNotificationsRead, configureDeviceNotifications }}>
+    issueJoinLink, revokeJoinLink, claimJoinLink, finalizeSettlement, requestInterimSettlement, deleteExpense, deleteEmptyGroup,
+    notifications, notificationsLoaded, notificationError, refreshNotifications, markNotificationsRead, configureDeviceNotifications,
+    refreshAccount,accountRefreshing,accountRefreshError,blockAccountRefresh }}>
     {children}
   </AccountContext.Provider>;
 }

@@ -5,6 +5,31 @@ spring:
         size: 2
   application:
     name: jeongchongmu-api
+  data:
+    redis:
+      host: ${JEONGCHONGMU_REDIS_HOST:127.0.0.1}
+      port: ${JEONGCHONGMU_REDIS_PORT:6379}
+      username: ${JEONGCHONGMU_REDIS_USERNAME:}
+      password: ${JEONGCHONGMU_REDIS_PASSWORD:}
+      database: ${JEONGCHONGMU_REDIS_DATABASE:0}
+      connect-timeout: 2s
+      timeout: 2s
+      ssl:
+        enabled: ${JEONGCHONGMU_REDIS_SSL:false}
+  mail:
+    host: ${JEONGCHONGMU_MAIL_HOST:}
+    port: ${JEONGCHONGMU_MAIL_PORT:587}
+    username: ${JEONGCHONGMU_MAIL_USERNAME:}
+    password: ${JEONGCHONGMU_MAIL_PASSWORD:}
+    default-encoding: UTF-8
+    properties:
+      "[mail.smtp.auth]": ${JEONGCHONGMU_MAIL_AUTH:true}
+      "[mail.smtp.starttls.enable]": ${JEONGCHONGMU_MAIL_STARTTLS:true}
+      "[mail.smtp.starttls.required]": ${JEONGCHONGMU_MAIL_STARTTLS:true}
+      "[mail.smtp.ssl.enable]": ${JEONGCHONGMU_MAIL_SSL:false}
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
   datasource:
     url: ${JEONGCHONGMU_DB_URL}
     username: ${JEONGCHONGMU_DB_USERNAME}
@@ -25,6 +50,7 @@ spring:
           time_zone: UTC
 
 server:
+  forward-headers-strategy: ${JEONGCHONGMU_FORWARD_HEADERS_STRATEGY:none}
   address: ${SERVER_ADDRESS:127.0.0.1}
   port: ${SERVER_PORT:8080}
   error:
