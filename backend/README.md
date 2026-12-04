@@ -82,7 +82,7 @@ src/main/java/kr/jeongchongmu/
 .\gradlew.bat clean test bootJar
 ```
 
-`src/test/java`도 대상 도메인·계층에 맞춰 배치했다. `global/config/BackendArchitectureTest`는 패키지 경로 일치, controller의 DB 접근·트랜잭션 소유 금지, DTO와 repository의 역방향 의존 금지를 검사한다.
+`frontend/src/test/java`도 대상 도메인·계층에 맞춰 배치했다. `global/config/BackendArchitectureTest`는 패키지 경로 일치, controller의 DB 접근·트랜잭션 소유 금지, DTO와 repository의 역방향 의존 금지를 검사한다.
 
 실제 DB/Redis 테스트는 전용 임시 인프라에 `JEONGCHONGMU_TEST_DB_URL`, `JEONGCHONGMU_TEST_DB_USERNAME`, `JEONGCHONGMU_TEST_DB_PASSWORD`, `JEONGCHONGMU_TEST_REDIS_HOST`, `JEONGCHONGMU_TEST_REDIS_PORT`를 설정해 실행한다. 미설정 시 해당 테스트는 생략된다. 일반 실행·배포 설정은 저장소 루트 README와 `deploy/README.md`를 참고한다.
 

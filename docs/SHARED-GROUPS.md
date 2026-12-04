@@ -32,7 +32,7 @@
 - 총무가 회원 연결을 해제하면 서버 조회 권한이 즉시 회수되고, 앱 화면은 다음 갱신 때 제거된다. 이름과 이전 비용 부담은 남는다. 지출의 ‘함께 나눌 멤버’에서 제외하는 것은 해당 지출의 부담액만 바꾸며 회원 조회 권한 해제와는 별개다.
 - 회원은 성명(실명)으로 활동한다. 초대·총무 등 기존 표시 이름 필드는 성명과 같은 값을 사용한다. 저장된 모임 참여자 이름·정산 원장은 그대로 보존한다.
 - 연결된 멤버·대기 초대 멤버·공유 모임 자체가 사라지는 저장은 서버가 거부한다. 연결을 해제하거나 초대를 취소한 뒤 멤버를 변경해야 한다. 공유 모임 삭제·총무 이전 기능은 이번 범위에 포함하지 않는다.
-- 모임 탭 진입·모임 상세 진입·앱 복귀·새로고침 버튼으로 갱신한다. 실시간 푸시 동기화는 포함하지 않는다. 이미 조회한 내용을 상대방 기기에서 소급 삭제할 수는 없다.
+- 모임 탭 진입·모임 상세 진입·앱 복귀·새로고침 버튼으로 갱신한다. 모임 상세·정산을 보는 멤버에게는 SSE로 변경을 알리고 확인 후 현재 내역을 조회한다. 재연결·권한 검증·실패 처리는 [모임 변경 알림](GROUP-LIVE-UPDATES.md)을 따른다. 이미 조회한 내용을 상대방 기기에서 소급 삭제할 수는 없다.
 
 ## 검증
 
@@ -43,4 +43,4 @@
 - `SharedGroupMySqlIntegrationTest`는 실제 인증·Flyway·MySQL을 함께 확인한다. `JEONGCHONGMU_TEST_DB_URL`, `JEONGCHONGMU_TEST_DB_USERNAME`, `JEONGCHONGMU_TEST_DB_PASSWORD`로 별도 테스트 DB를 지정한 경우에만 실행한다. 미설정 환경에서는 건너뛴다. 운영 DB를 테스트용으로 지정하지 않는다.
 - 사용자 요청에 따라 브라우저 클릭 테스트는 수행하지 않는다. 수동 확인은 계정 A로 모임 생성 시 연결된 친구 B 선택 → B 수락 → 조회 전용 화면 → A 수정 후 B 새로고침 → A 연결 해제 후 B 조회 불가 순서로 진행한다. 모임을 종료한 뒤 계정과 연결되지 않은 이름 멤버가 모임 공유 링크로 합류하는 흐름도 확인한다.
 
-주요 파일은 `SharedGroupController.java`, `SharedGroupService.java`, `AccountDataController.java`, `V9__shared_group.sql`, `AccountProvider.js`, `src/features/group/utils/shared-groups.js`, `GroupMembers.tsx`, `InvitationInbox.tsx`, `ClosedGroupJoinLink.tsx`다. 모임·지출·차수·멤버·정산 화면에는 읽기 전용 권한을 반영했다.
+주요 파일은 `SharedGroupController.java`, `SharedGroupService.java`, `AccountDataController.java`, `V9__shared_group.sql`, `AccountProvider.js`, `frontend/src/features/group/utils/shared-groups.js`, `GroupMembers.tsx`, `InvitationInbox.tsx`, `ClosedGroupJoinLink.tsx`다. 모임·지출·차수·멤버·정산 화면에는 읽기 전용 권한을 반영했다.

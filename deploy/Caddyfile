@@ -1,5 +1,4 @@
 {$PUBLIC_DOMAIN} {
-	encode zstd gzip
 	header {
 		X-Content-Type-Options nosniff
 		Referrer-Policy no-referrer
@@ -9,5 +8,12 @@
 	request_body {
 		max_size 9MB
 	}
-	reverse_proxy api:8080
+	@groupEvents path_regexp ^/api/shared-groups/[^/]+/events$
+	handle @groupEvents {
+		reverse_proxy api:8080
+	}
+	handle {
+		encode zstd gzip
+		reverse_proxy api:8080
+	}
 }

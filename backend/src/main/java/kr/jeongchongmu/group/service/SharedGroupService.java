@@ -510,7 +510,8 @@ public class SharedGroupService {
                 "여행을 만든 뒤에는 결제 통화를 바꿀 수 없어요.");
         }
         if (!travel || event.equals(before)) return;
-        require(Set.of("KRW", "JPY", "USD").contains(currency), HttpStatus.BAD_REQUEST, "여행 결제 통화를 확인해 주세요.");
+        require(currency.matches("[A-Z]{3}"), HttpStatus.BAD_REQUEST, "여행 결제 통화를 확인해 주세요.");
+        TravelSettingsValidation.validate(before, event);
 
         // Keep the original currency of historical expenses created before travel currency was fixed.
         var originalCurrencies = new HashMap<String, String>();

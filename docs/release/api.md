@@ -68,6 +68,8 @@ type: service/account/group/settlement/bug/improvement/other. 제목 160자, 본
 
 ## 변경한 기존 인증·저장 계약
 
+공유 모임 조회의 멤버 응답에 `sharing.version`을 추가한다. `GET /api/shared-groups/{id}/events`는 Bearer 인증 SSE, `GET /api/shared-groups/{id}/version`은 권한 검사 후 현재 버전 조회다. 이벤트는 커밋 후 `groupId,version`만 전달하며, 상세 데이터는 기존 조회 API를 사용한다. 운영·오류 처리는 [모임 변경 알림](../GROUP-LIVE-UPDATES.md)을 참고한다.
+
 POST `/api/auth/register`:
 
 ```json

@@ -4,6 +4,8 @@
 
 ## 준비된 구성
 
+모임 SSE 이벤트 경로는 `Caddyfile`에서 압축 대상에서 제외한다. 백엔드는 `text/event-stream`과 `Cache-Control: no-store, no-transform`으로 응답한다. SSE 코드 배포 시 API와 프록시 설정을 함께 반영한다. 연결·재시도·다중 인스턴스 동작은 [모임 변경 알림](../docs/GROUP-LIVE-UPDATES.md)을 참고한다.
+
 - `backend/Dockerfile`: Java 21 실행 이미지, 비루트 API 사용자, 최신 서버 JAR.
 - `compose.yml`: MySQL 8.4, 비밀번호가 필요한 휘발성 Redis 8, 읽기 전용 API 컨테이너, 선택적 Caddy HTTPS 프록시. DB/Redis 포트를 호스트에 공개하지 않는다.
 - `production.env.example`: 비밀값 없는 설정 양식. 실제 값은 `.env.production`처럼 Git에서 제외되는 파일에 둔다.
@@ -50,11 +52,15 @@ SMTP 587 STARTTLS는 `MAIL_SSL=false`, `MAIL_STARTTLS=true`, 일반적인 465 im
 
 ## 모바일 빌드
 
-`eas.json`에 development/preview/production 환경과 APK/AAB 프로필이 준비되어 있다. 실제 EAS 프로젝트 연결·개발자 계정·식별자 소유권·서명은 별도 설정한다.
+모바일·웹 앱 프로젝트 루트는 저장소의 `frontend/`다. `frontend/eas.json`, `frontend/app.json`과 package/lock 파일을 함께 사용한다. 아래 모바일 빌드·라이선스 명령은 저장소 루트에서 별도 터미널을 열고 `cd frontend`로 이동한 뒤 실행한다. Expo GitHub 연동 빌드를 사용한다면 해당 앱의 base directory도 `frontend`로 지정한다. [Expo 모노레포 빌드 안내](https://docs.expo.dev/build-reference/build-with-monorepos/).
+
+`frontend/eas.json`에 development/preview/production 환경과 APK/AAB 프로필이 준비되어 있다. 실제 EAS 프로젝트 연결·개발자 계정·식별자 소유권·서명은 별도 설정한다.
 
 Expo 대시보드의 해당 EAS 환경에 `EXPO_PUBLIC_API_URL`을 실제 API의 HTTPS 루트 주소로 등록한다. 로컬에서도 같은 값을 설정하여 먼저 확인할 수 있다.
 
 ```powershell
+# 저장소 루트에서 시작
+cd frontend
 $env:EAS_BUILD_PROFILE='production'
 # EXPO_PUBLIC_API_URL에는 실제 HTTPS API를 지정한 뒤 아래를 실행
 node scripts/check-mobile-release-config.cjs
@@ -71,6 +77,8 @@ npx eas-cli build --platform ios --profile production
 의존성이나 네이티브 포함 범위를 변경하면 다음 순서로 갱신한다. 소스맵은 검사 자료이며 스토어 사용자에게 공개하지 않는다.
 
 ```powershell
+# 저장소 루트에서 시작
+cd frontend
 npx expo export --platform all --source-maps --output-dir dist/license-export
 npx expo-modules-autolinking resolve --platform android --json > dist/autolink-android.json
 npx expo-modules-autolinking resolve --platform ios --json > dist/autolink-ios.json

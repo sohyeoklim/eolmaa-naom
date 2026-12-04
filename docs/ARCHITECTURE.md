@@ -2,7 +2,22 @@
 
 프론트엔드와 백엔드는 기능을 먼저 나누고 기능 안에서 역할을 구분한다. 지속적으로 적용할 작업 규칙은 루트 [AGENTS.md](../AGENTS.md)에 둔다.
 
+```text
+정총무/
+├── .git/              하나의 Git 저장소
+├── frontend/          Expo·웹 앱과 독립 package/config
+├── backend/           Spring Boot 앱
+├── deploy/            공통 배포 설정
+├── docs/              공통 문서·출시 근거 자료
+├── AGENTS.md
+└── README.md
+```
+
+루트에는 프론트 `src/`, `app/`, `package.json`을 두지 않는다. 루트 `dist/`는 기존 공통 개발·배포 검증 자료이고, 새 프론트 번들은 `frontend/dist/`에 생성한다. 기존 프론트 미리보기·검증 산출물은 `frontend/output/`에 보존한다.
+
 ## 프론트엔드
+
+다음 트리는 `frontend/` 기준이다. Node·Expo·EAS 명령은 이 디렉터리에서 실행한다.
 
 ```text
 app/                         Expo Router 경로 연결·경로별 레이아웃
@@ -36,7 +51,7 @@ tests/                       단위 테스트·프론트 구조 검사
 
 `AuthProvider`는 가입 화면에서 분리했으며, 인증 타입은 `user/types/auth.ts`, API 호출은 `user/api/auth.js`에 있다. 기존 `ui.js`의 범용 입력·스타일은 `shared/components/form-ui.js`, 지출 편집은 `expense/components/expense-ui.js`, 사람별 정산 상세는 `settlement/components/PersonBreakdown.js`로 구분했다. 기기 알림의 `.native.js`와 기본 파일은 같은 기능의 `api` 폴더에 함께 둔다.
 
-Expo Router가 `expo-router/entry`에서 `app/_layout.tsx`를 읽고 `src/App.tsx`를 연결한다. `main.tsx`를 별도로 만들지 않는다. 기존 화면 URL과 `assets/`, 설정·배포·테스트 파일의 위치는 유지한다.
+Expo Router가 `frontend/package.json`의 `expo-router/entry`에서 앱의 `app/_layout.tsx`를 읽고 `src/App.tsx`를 연결한다. `main.tsx`를 별도로 만들지 않는다. 소스·assets·테스트·앱 설정·스크립트·로컬 환경과 의존성은 `frontend/` 안에 함께 둔다. 공용 문서와 배포 및 백엔드는 형제 폴더에 둔다. 앱 내부의 상대 경로·기존 화면 URL·API 계약은 유지한다.
 
 ## 백엔드
 
@@ -62,6 +77,7 @@ backend/src/main/java/kr/jeongchongmu/
 ## 검증
 
 ```sh
+cd frontend
 npm test
 npx tsc --noEmit
 npx expo export --platform all --output-dir dist/architecture-check

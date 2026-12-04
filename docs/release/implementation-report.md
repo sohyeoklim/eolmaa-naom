@@ -15,7 +15,7 @@
 | 이메일 | 가입 시 이메일 인증 강제하지 않음. 계정 보안에서 인증 가능. 비밀번호 재설정은 이메일 코드 확인 후 수행. 일회용 코드·재설정 증명은 Redis TTL 저장, 영구 인증 여부만 MySQL |
 | 실제 기록 | `account_data`의 회원별 JSON 버전 및 `account_data_head`의 낙관적 버전 확인. V1의 정규화 도메인 테이블도 존재하므로 임의 삭제/초기화하지 않음 |
 | 공유 모임 | `shared_group`이 총무의 이벤트를 참조하고 `shared_group_member`가 회원과 참여자 ID를 연결. 일반 모임원은 조회 전용 |
-| 정산 | 기존 `src/features/settlement/utils/settlement.js` 및 서버 `SettlementCalculation` 재사용. 지급·수령 합산은 서버에서 정수로 계산하고 큰 합계는 문자열로 전달 |
+| 정산 | 기존 `frontend/src/features/settlement/utils/settlement.js` 및 서버 `SettlementCalculation` 재사용. 지급·수령 합산은 서버에서 정수로 계산하고 큰 합계는 문자열로 전달 |
 | 알림 | 기존 모임 알림/리마인더, Expo Push 등록·발송 코드를 재사용. 실제 발송은 서버·EAS/APNs/FCM 설정이 있어야 동작 |
 | 기존 계정 탭 | 프로필 수정, 이메일 인증, 비밀번호 재설정, 회원 코드, 로그아웃이 있었음. 마이페이지 및 로그인·보안 상세로 재배치 |
 | 없는 기능 | 현재 소셜 로그인·은행 계좌 연동·실제 송금·광고/마케팅·연락처 접근 없음. 이를 위한 불필요한 입력/권한/가짜 연동을 만들지 않음 |
@@ -151,7 +151,7 @@
 3. 관리자에서 FAQ/공지·필터·담당 절차를 준비하고 운영 정보를 확정한다. 초안의 빈 항목을 단순히 채웠다는 이유로 법률 검토 완료로 표시하지 않는다. 가입 연령은 만 14세 이상으로 확정했다. 실제 탈퇴 정책/처리와 법률 검토를 마친 후 약관을 게시한다.
 4. DB/Redis는 비공개 네트워크·인증·필요한 TLS와 백업/파기 정책을 구성한다. Redis는 이메일 코드뿐 아니라 인증 요청 제한에도 필요하다. 신뢰한 프록시만 사용할 때 `JEONGCHONGMU_FORWARD_HEADERS_STRATEGY=native` 등 서버 프록시 정책을 검증한다. 임의 전달 헤더를 신뢰하게 공개하지 않는다.
 5. 실제 HTTPS API를 `EXPO_PUBLIC_API_URL`로 지정하고 공개 웹 3경로를 배포한다. SMTP 설정과 실수신, 기존 Expo Push 관련 설정·기기 등록·실수신을 검증한다. 개발용 Redis compose는 휘발성·loopback 전용 구성이다.
-6. 실제 스토어 앱 레코드/서명/개발자 계정/EAS 연결과 식별자 `com.jeongchongmu.app` 사용 가능 여부를 확인한다. `app.json` 버전 1.0.0, iOS build 1/Android versionCode 1, `eas.json` 내부 APK 및 production AAB 프로필을 준비했다. [Expo 빌드 설정 문서](https://docs.expo.dev/build/eas-json/) 참고. 서명된 빌드는 아직 만들지 않았다.
+6. 실제 스토어 앱 레코드/서명/개발자 계정/EAS 연결과 식별자 `com.jeongchongmu.app` 사용 가능 여부를 확인한다. `frontend/app.json` 버전 1.0.0, iOS build 1/Android versionCode 1, `frontend/eas.json` 내부 APK 및 production AAB 프로필을 준비했다. [Expo 빌드 설정 문서](https://docs.expo.dev/build/eas-json/) 참고. 서명된 빌드는 아직 만들지 않았다.
 7. 네이티브 빌드·QA·개인정보 라벨/콘솔 입력 및 법률·탈퇴 완료 체크 후 TestFlight/Play 테스트 트랙으로 배포한다. 테스트 계정과 심사 절차를 준비하고 실제 삭제 완료 검증을 포함한다. 제출·심사 소요 일수는 개발자 계정·테스트 요건·정책 확정 및 심사 결과에 따라 달라 현재 출시일을 확정하지 않는다.
 
 관련 상세: [API](api.md) · [QA](qa.md) · [변경 파일](changed-files.md) · [권한 검토 결과](permissions-check.json) · [라이선스 확인 목록](license-review.json).

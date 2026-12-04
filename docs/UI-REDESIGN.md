@@ -1,26 +1,28 @@
 # 정총무 UI 리디자인
 
-기존 `app/` 경로, API, 계정별 저장소, 지출 검증·분배·정산 계산을 유지한다. 참여자 기준 선택은 잔액을 보는 화면 상태만 바꾸며 서버 기록을 변경하지 않는다.
+기존 `frontend/app/` 경로, API, 계정별 저장소, 지출 검증·분배·정산 계산을 유지한다. 참여자 기준 선택은 잔액을 보는 화면 상태만 바꾸며 서버 기록을 변경하지 않는다.
 
 ## 단계별 변경 파일과 확인 방법
 
 | 단계 | 변경·생성 파일 | 실행 확인 |
 | --- | --- | --- |
-| 테마 | `src/shared/theme/tokens.ts`, `src/shared/theme/compat.js`, `app/_layout.tsx`, `assets/fonts/Pretendard-{Regular,SemiBold,Bold}.otf`, `assets/fonts/OFL.txt` | Pretendard, 흰 배경, 보더, 민트 컬러 |
-| 공통 컴포넌트 | `src/shared/components/ui/{Button,Avatar,AmountText,EmptyState,ScreenHeader}.tsx`, `src/features/expense/components/ExpenseRow.tsx`, `src/features/settlement/components/BalanceSummaryCard.tsx` | 버튼 눌림·비활성, 이니셜, 원화, 잔액 색상 |
-| 모임 목록 | `src/features/group/components/GroupsList.tsx`, `src/pages/group/GroupsScreen.js`, `src/pages/layouts/BottomTabs.js`, `src/features/account/components/Screen.js`, `app/(tabs)/index.tsx` | 진행 중 모임·당겨서 새로고침·지난 모임 관리 연결·빈 모임 삭제, 새 모임 진입, 탭 아이콘, FAB |
-| 모임 상세 | `src/features/group/components/GroupDetail.tsx`, `src/pages/group/GroupScreen.js`, `app/group/[id].tsx` | 참여자 기준, 잔액, 월별 지출, 기존 참여자 관리·수정·종료 |
-| 지출 추가 | `src/features/expense/components/expense-ui.js`, `src/shared/components/feedback.js`, `src/pages/expense/ExpenseScreen.js`, `src/shared/components/workspace-ui.js`, `src/shared/components/CalendarField.js` | 금액 → 결제자·참여자 → 분할 → 저장, 수정 취소 |
-| 나머지 화면 | `src/features/friend/components/{FriendsList,FriendDetail}.tsx`, `src/features/spending/components/SpendingView.tsx`, `src/features/settlement/components/SettlementView.tsx`, `src/pages/{friend,spending,settlement}/`, `app/(tabs)/{friends,spending}.tsx`, `app/{friend,settle}/[id].tsx` | 친구 잔액·월별 지출, 개인 소비 통계·필터·내역, 사람별 정산 |
-| 기존 스타일 연결 | `src/features/user/components/AuthScreen.js`, `app/sign-in.tsx`, `app/+not-found.tsx`, `package.json`, `package-lock.json`, `README.md` | 로그인·가입·계정·새 모임·날짜 선택 |
+| 테마 | `frontend/src/shared/theme/tokens.ts`, `frontend/src/shared/theme/compat.js`, `frontend/app/_layout.tsx`, `frontend/assets/fonts/Pretendard-{Regular,SemiBold,Bold}.otf`, `frontend/assets/fonts/OFL.txt` | Pretendard, 흰 배경, 보더, 민트 컬러 |
+| 공통 컴포넌트 | `frontend/src/shared/components/ui/{Button,Avatar,AmountText,EmptyState,ScreenHeader}.tsx`, `frontend/src/features/expense/components/ExpenseRow.tsx`, `frontend/src/features/settlement/components/BalanceSummaryCard.tsx` | 버튼 눌림·비활성, 이니셜, 원화, 잔액 색상 |
+| 모임 목록 | `frontend/src/features/group/components/GroupsList.tsx`, `frontend/src/pages/group/GroupsScreen.js`, `frontend/src/pages/layouts/BottomTabs.js`, `frontend/src/features/account/components/Screen.js`, `frontend/app/(tabs)/index.tsx` | 진행 중 모임·당겨서 새로고침·지난 모임 관리 연결·빈 모임 삭제, 새 모임 진입, 탭 아이콘, FAB |
+| 모임 상세 | `frontend/src/features/group/components/GroupDetail.tsx`, `frontend/src/pages/group/GroupScreen.js`, `frontend/app/group/[id].tsx` | 참여자 기준, 잔액, 월별 지출, 기존 참여자 관리·수정·종료 |
+| 지출 추가 | `frontend/src/features/expense/components/expense-ui.js`, `frontend/src/shared/components/feedback.js`, `frontend/src/pages/expense/ExpenseScreen.js`, `frontend/src/shared/components/workspace-ui.js`, `frontend/src/shared/components/CalendarField.js` | 금액 → 결제자·참여자 → 분할 → 저장, 수정 취소 |
+| 나머지 화면 | `frontend/src/features/friend/components/{FriendsList,FriendDetail}.tsx`, `frontend/src/features/spending/components/SpendingView.tsx`, `frontend/src/features/settlement/components/SettlementView.tsx`, `frontend/src/pages/{friend,spending,settlement}/`, `frontend/app/(tabs)/{friends,spending}.tsx`, `frontend/app/{friend,settle}/[id].tsx` | 친구 잔액·월별 지출, 개인 소비 통계·필터·내역, 사람별 정산 |
+| 기존 스타일 연결 | `frontend/src/features/user/components/AuthScreen.js`, `frontend/app/sign-in.tsx`, `frontend/app/+not-found.tsx`, `frontend/package.json`, `frontend/package-lock.json`, `README.md` | 로그인·가입·계정·새 모임·날짜 선택 |
 
-색상·간격 값은 `src/shared/theme/tokens.ts`에만 정의한다. `src/shared/theme/compat.js`는 기존 UI에서 같은 토큰을 사용하기 위한 호환 이름이다. 데이터 목록은 FlatList/SectionList, 지출은 월별 SectionList, 폼은 정적 헤더를 갖는 FlatList를 사용한다. SafeAreaView와 useSafeAreaInsets로 하단·탭바·FAB·선택 시트 여백을 반영하며 키보드가 나타나면 FAB를 숨긴다.
+색상·간격 값은 `frontend/src/shared/theme/tokens.ts`에만 정의한다. `frontend/src/shared/theme/compat.js`는 기존 UI에서 같은 토큰을 사용하기 위한 호환 이름이다. 데이터 목록은 FlatList/SectionList, 지출은 월별 SectionList, 폼은 정적 헤더를 갖는 FlatList를 사용한다. SafeAreaView와 useSafeAreaInsets로 하단·탭바·FAB·선택 시트 여백을 반영하며 키보드가 나타나면 FAB를 숨긴다.
 
 ## 실행·확인
 
 기존 API 서버를 켠 뒤 프로젝트 루트에서 실행한다.
 
 ```sh
+# 저장소 루트에서 시작
+cd frontend
 npx expo start --clear
 ```
 
@@ -52,7 +54,7 @@ UI 리디자인 시점에는 기존 테스트 20개, TypeScript 검사, Android�
 - 중간정산의 입금 확인은 현재 화면에서 계산된 송금 1건 전체를 실제 송금한 것으로 기록한다. 같은 송금의 중복 확인과 바뀐 금액을 거부하고, 이후 지출에도 기존 송금을 반영한다. 취소하면 이력은 남기고 잔액을 다시 계산한다.
 - 금액 분할에서 총 결제금액을 먼저 입력하지 않으면 모든 메뉴의 멤버별 부담액 합계로 자동 갱신한다. 총액을 먼저 입력했거나 기존 지출을 수정하는 경우 합계가 다르면 차액을 안내한다. ‘총 결제금액을 합계로 조정’을 누르거나 저장 시 조정을 확인하면 합계를 적용한다. 확인 전에는 임의로 덮어쓰지 않는다. 조정 후에는 자동 합산을 이어간다.
 - 계정 화면은 프로필 요약과 메뉴를 먼저 보여준다. ‘내 정보 수정’으로 폼을 열고 저장·취소하면 닫힌다. 다른 탭을 다녀와도 처음에는 수정 폼을 숨긴다.
-- 관련 파일: `src/features/settlement/utils/payment-records.js`, `src/features/expense/utils/expense-draft.js`, `src/features/account/hooks/AccountProvider.js`, `src/pages/expense/ExpenseScreen.js`, `src/pages/settlement/SettleScreen.js`, `src/features/settlement/components/SettlementView.tsx`, `src/features/settlement/components/BalanceSummaryCard.tsx`, `src/features/friend/components/FriendDetail.tsx`, `src/features/user/components/AuthScreen.js`, `src/features/expense/components/expense-ui.js`, `src/shared/components/feedback.js`, `src/features/group/components/EventForm.js`, `src/features/settlement/utils/settlement.js`(오류 문구), `src/features/settlement/utils/settlement-summary.js`, `app/_layout.tsx`, `tests/{expense-draft,payment-records}.test.js`.
+- 관련 파일: `frontend/src/features/settlement/utils/payment-records.js`, `frontend/src/features/expense/utils/expense-draft.js`, `frontend/src/features/account/hooks/AccountProvider.js`, `frontend/src/pages/expense/ExpenseScreen.js`, `frontend/src/pages/settlement/SettleScreen.js`, `frontend/src/features/settlement/components/SettlementView.tsx`, `frontend/src/features/settlement/components/BalanceSummaryCard.tsx`, `frontend/src/features/friend/components/FriendDetail.tsx`, `frontend/src/features/user/components/AuthScreen.js`, `frontend/src/features/expense/components/expense-ui.js`, `frontend/src/shared/components/feedback.js`, `frontend/src/features/group/components/EventForm.js`, `frontend/src/features/settlement/utils/settlement.js`(오류 문구), `frontend/src/features/settlement/utils/settlement-summary.js`, `frontend/app/_layout.tsx`, `frontend/tests/{expense-draft,payment-records}.test.js`.
 - 자동 테스트 27개와 TypeScript 검사, 테스트 API를 통한 계정 수정 폼·총액 자동 합산·차액 조정 저장·중간정산 확인 및 취소·이후 지출 계산을 검증했다.
 
 ## 결제자별 송금 경로 보정

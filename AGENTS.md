@@ -4,7 +4,9 @@
 
 ## 프론트엔드
 
-- 애플리케이션 소스는 `src/`에 둔다. 저장소 루트에 화면·폼·도메인 계산·상태 관리 파일을 새로 만들지 않는다.
+- Git 저장소 루트에는 `frontend/`, `backend/`, 공통 `docs/`, `deploy/`를 둔다. Git 저장소는 루트 하나를 사용하며 애플리케이션별 `.git`을 만들지 않는다.
+- 프론트 프로젝트 루트는 `frontend/`다. 이 절의 `src/`, `app/`, `assets/`, `tests/`, `scripts/`는 모두 `frontend/` 기준이다. Node/Expo/EAS 명령도 `frontend/`에서 실행한다.
+- 애플리케이션 소스는 `frontend/src/`에 둔다. 저장소 루트에 화면·폼·도메인 계산·상태 관리 파일이나 프론트 package/config 파일을 새로 만들지 않는다.
 - `src/features/<feature>/components`: 해당 기능의 UI·폼.
 - `src/features/<feature>/hooks`: 기능 상태·컨텍스트·React 훅.
 - `src/features/<feature>/api`: 해당 기능의 API 호출 및 기기 연동.
@@ -13,10 +15,11 @@
 - `src/shared/{components,hooks,utils,api,theme}`: 여러 기능에서 함께 쓰는 범용 코드. `features`, `pages`, 앱 조립 코드를 참조하지 않는다. 지출·정산 전용 UI는 사용 화면이 여러 개여도 해당 기능 안에 둔다.
 - `src/pages/<feature>`: 화면 구성, URL 매개변수와 기능 연결. feature 코드는 pages를 참조하지 않는다.
 - `src/App.tsx`: 전역 provider·폰트·인증 보호·루트 내비게이션 조립.
-- 이 프로젝트는 Expo Router를 사용한다. `package.json`의 `expo-router/entry`와 루트 `app/`의 경로 파일을 유지한다. `app/`에는 화면 연결과 경로별 레이아웃만 두며, 웹 전용 `main.tsx`나 중복 앱 진입점을 추가하지 않는다.
+- 이 프로젝트는 Expo Router를 사용한다. `frontend/package.json`의 `expo-router/entry`와 `frontend/app/`의 경로 파일을 유지한다. `app/`에는 화면 연결과 경로별 레이아웃만 두며, 웹 전용 `main.tsx`나 중복 앱 진입점을 추가하지 않는다.
 - 사용하는 하위 폴더만 만든다. 빈 폴더나 기존 경로를 유지하기 위한 재수출 파일을 쌓지 않는다. 공통 UI의 작은 barrel과 Expo 경로 연결 파일은 허용한다.
 - 파일을 옮기면 import/export/require, 타입 선언, 플랫폼 파일(`.native.js`), 테스트와 문서도 함께 수정한다. 기존 기능·API·URL은 구조 변경만을 위해 바꾸지 않는다.
-- 테스트는 `tests/`에 두고 실제 `src/` 경로를 참조한다. `npm test`, `npx tsc --noEmit`을 확인하고, 모듈 구조 변경 시 Expo의 웹·Android·iOS 번들을 확인한다. 브라우저 클릭 테스트는 사용자 요청이 있을 때만 수행한다.
+- 테스트는 `frontend/tests/`에 두고 실제 `frontend/src/` 경로를 참조한다. `frontend/`에서 `npm test`, `npx tsc --noEmit`을 확인하고, 모듈 구조 변경 시 Expo의 웹·Android·iOS 번들을 확인한다. 브라우저 클릭 테스트는 사용자 요청이 있을 때만 수행한다.
+- 앱의 `package.json`, `package-lock.json`, `app.json`, `eas.json`, `tsconfig.json`, 환경 파일·의존성·Expo 캐시는 `frontend/` 안에서 관리한다. 공용 문서·배포·백엔드를 참조할 때는 `__dirname` 기준 경로 등으로 프로젝트 경계를 명시한다.
 
 ## 백엔드
 
