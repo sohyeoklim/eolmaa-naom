@@ -2,11 +2,30 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { travelCurrencyOf, parseForeignAmount, formatForeignAmount, foreignMoney, convertToWon, savedTravelRate,
   travelExpenseSections, foreignDirectTotal, foreignDirectItems, seedForeignShares,
-  travelDisplayCurrencies, travelDisplayRate, travelAmountDisplay } = require('../src/features/expense/utils/travel-expenses');
+  travelDisplayCurrencies, travelDisplayRate, travelAmountDisplay, previousRateDate } = require('../src/features/expense/utils/travel-expenses');
 const { normalizeExpense, validateExpenseDraft } = require('../src/features/expense/utils/expense-draft');
 const { allocations } = require('../src/features/settlement/utils/settlement');
 const { describeExpense } = require('../src/features/settlement/utils/settlement-summary');
 const { loadTravelRate } = require('../src/features/expense/api/travel-rates');
+
+test('전날 환율 조회일은 연도·월 경계와 윤년을 UTC 날짜로 계산한다', () => {
+  assert.equal(previousRateDate('2026-01-01'), '2025-12-31');
+  assert.equal(previousRateDate('2024-03-01'), '2024-02-29');
+  assert.equal(previousRateDate('2025-03-01'), '2025-02-28');
+  assert.equal(previousRateDate('2026-12-04'), '2026-12-03');
+  assert.equal(previousRateDate('2025-02-29'), '');
+  assert.equal(previousRateDate(''), '');
+});
+
+test('전날이 휴일이면 그 이전 고시일 환율을 사용하고 이후 고시일은 거절한다', async () => {
+  const date=previousRateDate('2025-08-18');
+  const fetchRate=async url=>{
+    assert.equal(new URL(url).searchParams.get('date'),'2025-08-17');
+    return {ok:true,json:async()=>({base:'JPY',quote:'KRW',date:'2025-08-15',rate:9.45})};
+  };
+  assert.equal((await loadTravelRate('JPY',date,{fetchRate})).rateDate,'2025-08-15');
+  await assert.rejects(loadTravelRate('JPY',date,{fetchRate:async()=>({ok:true,json:async()=>({base:'JPY',quote:'KRW',date:'2025-08-18',rate:9.45})})}),/기준 환율/);
+});
 
 test('엔화 정수와 달러 센트를 정밀하게 환산해 원 단위로 반올림한다', () => {
   assert.equal(parseForeignAmount('6,000', 'JPY'), 6000);
@@ -41,7 +60,7 @@ test('엔화 금액별 분할은 멤버 순서로 나머지를 배분해 원화 
   assert.throws(() => foreignDirectItems(items, { ...payment, minorAmount: 3 }, order), /합계를 외화 결제 금액/);
 });
 
-test('달러 센트로 입력한 여러 항목은 영수증 전체에서 한 번만 원 단위 차이를 조정한다', () => {
+test('달러 센트로 입력한 여러 항목은 지출 전체에서 한 번만 원 단위 차이를 조정한다', () => {
   const payment = { currency: 'USD', minorAmount: 10, rate: '1310.1', rateDate: '2025-08-18' };
   const items = [{ id: 'drink', mode: 'direct', foreignShares: { b: '0.05' } }, { id: 'meal', mode: 'direct', foreignShares: { a: '0.05' } }];
   const order = ['a', 'b'];

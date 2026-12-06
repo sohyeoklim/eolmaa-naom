@@ -4,7 +4,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useAuth } from '../../user/hooks/AuthProvider';
 import { useAccount, useAccountRefreshBlock } from '../../account/hooks/AccountProvider';
 import { confirm } from '../../../shared/utils/workspace';
-import { ChoiceList, s } from './RoundControls';
+import { ChoiceList, s } from './MemberControls';
 import Button from '../../../shared/components/ui/Button';
 import Sheet from '../../../shared/components/ui/Sheet';
 
@@ -22,7 +22,7 @@ function webBase() {
   return base;
 }
 
-export default function ClosedGroupJoinLink({ event }: any) {
+export default function ClosedGroupJoinLink({ event, embedded = false }: any) {
   const { session } = useAuth();
   const { issueJoinLink, revokeJoinLink, sharingBusy, setToast } = useAccount();
   const [open, setOpen] = useState(false);
@@ -67,10 +67,7 @@ export default function ClosedGroupJoinLink({ event }: any) {
     });
   }
 
-  return <View style={s.box}>
-    <Button variant="ghost" onPress={() => setOpen(true)}>모임 공유</Button>
-    <Sheet visible={open} title="모임 공유" onClose={() => setOpen(false)}>
-      <ScrollView style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={s.box}>
+  const content = <ScrollView style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={s.box}>
         {!owner && <>
           <Text style={s.label}>기존 멤버 중 총무인 나를 선택하세요.</Text>
           <ChoiceList data={event.people} value={chosenOwner} onSelect={(id: string) => { setChosenOwner(id); setMemberIds([]); }}/>
@@ -91,7 +88,10 @@ export default function ClosedGroupJoinLink({ event }: any) {
         </>}
         {!!link && <><Text selectable style={s.label}>{link}</Text><Button variant="ghost" onPress={() => copy(link)}>다시 복사</Button></>}
         <Button variant="ghost" disabled={sharingBusy} onPress={revoke}>합류 링크 끄기</Button>
-      </ScrollView>
-    </Sheet>
+      </ScrollView>;
+  if (embedded) return content;
+  return <View style={s.box}>
+    <Button variant="ghost" onPress={() => setOpen(true)}>모임 합류 링크</Button>
+    <Sheet visible={open} title="모임 합류 링크" onClose={() => setOpen(false)}>{content}</Sheet>
   </View>;
 }

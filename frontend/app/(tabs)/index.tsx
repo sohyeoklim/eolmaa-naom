@@ -1,4 +1,4 @@
 import React from 'react';
-import Screen from '../../src/features/account/components/Screen';
-import GroupsScreen from '../../src/pages/group/GroupsScreen';
-export default function Route(){return <Screen scroll={false}><GroupsScreen/></Screen>;}
+import {Redirect} from 'expo-router';
+
+export default function Route(){return <Redirect href="/groups"/>;}

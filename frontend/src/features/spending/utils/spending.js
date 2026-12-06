@@ -26,8 +26,8 @@ function setSpendingMember(event, userId, memberId) {
   return { ...event, spendingMember: { userId, memberId } };
 }
 
-function spendingRecords(events, userId) {
-  const records = [], missingGroups = [], issues = [];
+function spendingRecords(events, userId,custom=[]) {
+  const records = [], groupRecords = [], missingGroups = [], issues = [];
   for (const event of events) {
     if (!event.expenses?.length) continue;
     const memberId = spendingMemberId(event, userId);
@@ -38,17 +38,18 @@ function spendingRecords(events, userId) {
         const shares = allocations(expense, event.people.map(person => person.id));
         const amount = shares[memberId], paid = expense.payer === memberId ? expense.amount : 0;
         if (!Number.isSafeInteger(amount) || amount < 0) throw Error('내 부담액을 확인해 주세요.');
-        if (!amount && !paid) continue;
-        const category = expenseCategory(expense.category);
-        records.push({ key: JSON.stringify([event.id, expense.id]), eventId: event.id, eventName: event.name,
+        const category = expenseCategory(expense.category,custom,expense.categoryLabel);
+        const record={ key: JSON.stringify([event.id, expense.id]), eventId: event.id, eventName: event.name,
           expenseId: expense.id, name: expense.name, date: expense.date, amount, paid, total: expense.amount,
           categoryId: category.id || 'uncategorized', categoryLabel: category.label, icon: category.icon,
-          editable: canEditGroup(event) && !event.closed });
+          editable: canEditGroup(event) && !event.closed };
+        groupRecords.push(record);
+        if(amount||paid)records.push(record);
       } catch (error) { issues.push({ eventId: event.id, expenseId: expense.id, eventName: event.name, reason: error.message }); }
     }
   }
   records.sort((a, b) => b.date.localeCompare(a.date) || a.key.localeCompare(b.key));
-  return { records, missingGroups, issues };
+  return { records, groupRecords, missingGroups, issues };
 }
 
 const dayKey = date => date.toISOString().slice(0, 10);
@@ -86,7 +87,7 @@ function addMoney(left, right) {
   return total;
 }
 
-function spendingSummary(records, range, filters = {}) {
+function spendingSummary(records, range, filters = {}, groupRecords) {
   const selected = filterSpending(records, range, filters);
   const categories = new Map(), groups = new Map();
   let amount = 0, paid = 0;
@@ -97,9 +98,22 @@ function spendingSummary(records, range, filters = {}) {
     const group = groups.get(record.eventId) || { id: record.eventId, label: record.eventName, amount: 0, count: 0 };
     group.amount = addMoney(group.amount, record.amount); group.count++; groups.set(group.id, group);
   }
+  if(groupRecords)for(const record of filterSpending(groupRecords,range,filters)) {
+    const group=groups.get(record.eventId)||{id:record.eventId,label:record.eventName,amount:0,count:0};
+    group.total=addMoney(group.total||0,record.total);
+    groups.set(group.id,group);
+  }
   const sorted = values => [...values].sort((a, b) => b.amount - a.amount || a.id.localeCompare(b.id));
   return { records: selected, amount, paid, count: selected.length, groupCount: groups.size,
     categories: sorted(categories.values()).map(category => ({ ...category, percentage: amount ? category.amount / amount * 100 : 0 })), groups: sorted(groups.values()) };
+}
+
+function groupSpendingBreakdowns(groups) {
+  const sorted=rows=>rows.sort((a,b)=>a.amount>b.amount?-1:a.amount<b.amount?1:a.id.localeCompare(b.id));
+  return {
+    personal:sorted(groups.map(group=>({id:group.id,label:group.label,amount:group.amount}))),
+    total:sorted(groups.map(group=>({id:group.id,label:group.label,amount:group.total??0}))),
+  };
 }
 
 function closedSpendingGroups(records, events) {
@@ -125,4 +139,4 @@ function spendingTrend(records, end, filters = {}, count = 6) {
   });
 }
 
-module.exports = { linkedSpendingMember, spendingMemberId, setSpendingMember, spendingRecords, spendingPeriod, filterSpending, spendingSummary, closedSpendingGroups, spendingTrend };
+module.exports = { linkedSpendingMember, spendingMemberId, setSpendingMember, spendingRecords, spendingPeriod, filterSpending, spendingSummary, closedSpendingGroups, spendingTrend, groupSpendingBreakdowns };

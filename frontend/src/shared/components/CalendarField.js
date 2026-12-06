@@ -7,7 +7,7 @@ const {dateKey,dateInRange,monthInRange,initialCalendarDate}=require('../utils/c
 const weekdays=['일','월','화','수','목','금','토'];
 const dateLabel=value=>{const [year,month,day]=value.split('-').map(Number);return `${year}년 ${month}월 ${day}일`;};
 
-export function CalendarField({label,value,minDate,maxDate,onChange,allowClear=false,yearSelection=false,error='',placeholder='날짜 선택'}) {
+export function CalendarField({label,value,minDate,maxDate,onChange,allowClear=false,yearSelection=false,error='',placeholder='날짜 선택',compact=false,disabled=false}) {
   const insets=useSafeAreaInsets();
   const [visible,setVisible]=useState(false),[month,setMonth]=useState(()=>new Date()),[picker,setPicker]=useState('days');
   const now=new Date(),today=dateKey(now.getFullYear(),now.getMonth(),now.getDate());
@@ -33,9 +33,9 @@ export function CalendarField({label,value,minDate,maxDate,onChange,allowClear=f
     ...Array.from({length:first},(_,index)=>({key:`blank-${index}`,type:'blank'})),
     ...Array.from({length:days},(_,index)=>({key:dateKey(year,monthIndex,index+1),type:'day',day:index+1}))];
   return <View style={s.field}>
-    <Text style={s.label}>{label}</Text>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${label} 선택${value?`, ${dateLabel(value)}`:''}`} accessibilityState={{expanded:visible}} onPress={open} style={[s.row,s.input,error&&s.invalid]}>
-      <Text style={s.value}>{value?dateLabel(value):placeholder}</Text><Text style={s.link}>달력 ›</Text>
+    {!compact&&<Text style={s.label}>{label}</Text>}
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${label} 선택${value?`, ${dateLabel(value)}`:''}`} accessibilityState={{expanded:visible,disabled}} disabled={disabled} onPress={open} style={[s.row,s.input,error&&s.invalid]}>
+      <Text style={s.value}>{value?(compact?value.replaceAll('-','.'):dateLabel(value)):placeholder}</Text><Text style={s.link}>{compact?'▾':'달력 ›'}</Text>
     </TouchableOpacity>
     <InlineError>{error}</InlineError>
     <Modal visible={visible} transparent animationType="none" onRequestClose={close}>

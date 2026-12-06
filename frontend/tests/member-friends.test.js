@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { selectableFriends, friendMemberships, friendBalance } = require('../src/features/friend/utils/member-friends');
+const { selectableFriends, friendMemberships, friendBalance, friendEmail, splitFriends } = require('../src/features/friend/utils/member-friends');
 const { eventPeople } = require('../src/features/group/utils/event-draft');
 const { accountView } = require('../src/features/group/utils/shared-groups');
 const { allocations } = require('../src/features/settlement/utils/settlement');
@@ -9,6 +9,26 @@ const friendshipId = 'friendship-a-b';
 const available = (id, name) => selectableFriends([], [{ id: friendshipId, userId: id, name }]);
 const expense = (payer, people) => ({ id: 'meal', amount: 10000, payer,
   items: [{ mode: 'equal', amount: 10000, people: people.map(person => person.id) }] });
+
+test('친구 요청 이메일은 가입과 동일하게 양끝 공백과 대소문자를 정리하고 부분 이름·코드는 거절한다',()=>{
+  assert.equal(friendEmail('  Friend@Example.COM  '),'friend@example.com');
+  for(const value of [null,'','민수','friend-id','friend@','@example.com','friend @example.com','a@b.com\nother@b.com',`${'a'.repeat(250)}@b.com`])assert.equal(friendEmail(value),null);
+});
+
+test('같은 이름의 회원 친구와 직접 등록한 친구를 나누어도 과거 모임과 친구 그룹의 ID를 보존한다',()=>{
+  const saved=[{id:'saved-minsu',name:'김민수'}];
+  const friends=selectableFriends(saved,[{id:friendshipId,userId:'minsu',name:'김민수'}]);
+  const before=JSON.stringify(friends),{members,saved:direct}=splitFriends(friends);
+  assert.deepEqual(direct,saved);
+  assert.equal(members[0].id,`member:${friendshipId}`);
+  const people=[{id:'me'},...friends];
+  const event={id:'old',people,expenses:[expense('me',people)],payments:[]};
+  assert.equal(friendMemberships([event],direct[0])[0].memberId,'saved-minsu');
+  assert.equal(friendMemberships([event],members[0])[0].memberId,`member:${friendshipId}`);
+  assert.equal(friendBalance(friendMemberships([event],direct[0])).payable,3333);
+  assert.equal(friendBalance(friendMemberships([event],members[0])).payable,3333);
+  assert.equal(JSON.stringify(friends),before);
+});
 
 test('친구가 총무인 공유 모임은 본인과 같은 친구 연결 ID 대신 실제 총무로 계산한다', () => {
   const ownerFriends = available('bob', '밥');

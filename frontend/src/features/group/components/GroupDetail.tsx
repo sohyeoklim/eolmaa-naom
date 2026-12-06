@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { FlatList, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import RoundControls from './RoundControls';
-import GroupMembers from './GroupMembers';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Banner, Loading } from '../../../shared/components/feedback';
 import { useToast } from '../../../shared/components/ui/ToastProvider';
 import { today } from '../../../shared/utils/workspace';
@@ -19,13 +18,15 @@ const {currencyInfo}=require('../../expense/utils/currencies');
 const {travelLabel}=require('../utils/travel-settings');
 const {validDateKey}=require('../../../shared/utils/calendar-dates');
 
-export default function GroupDetail({event,onAdd,onOpenExpense,onDeleteExpense,onDeleteGroup,onFinalize,onFinish,onResult,onSaveRound,onDeleteRound,onMemberChange,finishing=false,mutating=false,finishError='',refreshError='',onRefresh}:any) {
+export default function GroupDetail({event,onAdd,onOpenExpense,onDeleteExpense,onDeleteGroup,onFinalize,onFinish,onResult,onReport,finishing=false,mutating=false,finishError='',refreshError='',onRefresh}:any) {
   const showToast=useToast();
+  const insets=useSafeAreaInsets();
   const [perspective,setPerspective]=useState(event.sharing?.memberId||event.people[0]?.id);
   const [pickedCurrency,setPickedCurrency]=useState('KRW');
   const [rateAttempt,setRateAttempt]=useState(0);
   const [rateResult,setRateResult]=useState<{key:string;rate?:string;rateDate?:string;error?:boolean}|null>(null);
   const editable=canEditGroup(event);
+  const canAdd=editable&&!event.closed;
   const travel=event.type==='여행';
   const currencies:string[]=travelDisplayCurrencies(event);
   const currency=currencies.includes(pickedCurrency)?pickedCurrency:'KRW';
@@ -51,25 +52,22 @@ export default function GroupDetail({event,onAdd,onOpenExpense,onDeleteExpense,o
       .finally(()=>clearTimeout(timeout));
     return ()=>{active=false;clearTimeout(timeout);controller.abort();};
   },[rateKey,currency,queryDate,showToast,event.travelType,event.travelRateMode,event.travelManualRate]);
-  const [selection,setSelection]=useState<string|null>(null);
-  const selected=selection==='all'||event.rounds?.some((value:any)=>value.id===selection)?selection:travel?'all':event.activeRoundId||'all';
-  const round=event.rounds?.find((value:any)=>value.id===selected);
-  const visibleExpenses=round?event.expenses.filter((expense:any)=>expense.roundId===round.id):event.expenses;
-  const add=()=>onAdd(round?.id||event.activeRoundId);
+  const visibleExpenses=event.expenses;
+  const add=()=>{if(canAdd&&!mutating)onAdd();};
   const person=event.people.find((value:any)=>value.id===perspective)||event.people[0];
   const result=settle(event.people,event.expenses,event.payments);
   const balance=result.totals[person?.id]?.balance||0;
   const {receivable,payable}=transferAmounts(result.transfers,person?.id);
   const visibleTotal=visibleExpenses.reduce((sum:number,expense:any)=>sum+expense.amount,0);
   const byMonth=travel?{}:visibleExpenses.reduce((months:any,expense:any)=>{(months[expense.date.slice(0,7)]||=[]).push(expense);return months;},{});
-  const sections=travel?travelExpenseSections(event,visibleExpenses):event.rounds?.length&&!round?event.rounds.map((value:any)=>({title:value.name,data:visibleExpenses.filter((expense:any)=>expense.roundId===value.id)})).filter((section:any)=>section.data.length):Object.keys(byMonth).sort().reverse().map(month=>({title:`${month.slice(0,4)}년 ${Number(month.slice(5))}월`,data:[...byMonth[month]].sort((a:any,b:any)=>b.date.localeCompare(a.date))}));
-  return <SectionList sections={sections} keyExtractor={expense=>expense.id} stickySectionHeadersEnabled={false} contentContainerStyle={s.content}
+  const sections=travel?travelExpenseSections(event,visibleExpenses):Object.keys(byMonth).sort().reverse().map(month=>({title:`${month.slice(0,4)}년 ${Number(month.slice(5))}월`,data:[...byMonth[month]].sort((a:any,b:any)=>b.date.localeCompare(a.date))}));
+  return <View style={s.viewport}><SectionList style={s.list} sections={sections} keyExtractor={expense=>expense.id} stickySectionHeadersEnabled={false} contentContainerStyle={[s.content,{paddingBottom:insets.bottom+(canAdd?layout.fab+spacing.lg+spacing.xxl:spacing.xxl)}]}
     ListHeaderComponent={<View style={s.header}>
       <Banner message={finishError} onRetry={finishing||event.closed?undefined:onFinish}/>
       <Banner message={refreshError} onRetry={finishing?undefined:onRefresh}/>
       <View style={{gap:spacing.md}}>
         <View style={s.top}>
-          <View style={s.grow}><Text style={s.caption}>{travelLabel(event)} · {event.start.replaceAll('-','.')}{travel&&event.end&&event.end!==event.start?` ~ ${event.end.replaceAll('-','.')}`:''} · {event.settlementFinalized?'정산 완료':event.closed?'종료':'진행 중'}</Text><Text style={s.title}>{event.name}</Text></View>
+          <View style={s.grow}><Text style={s.caption}>{travelLabel(event)} · {event.start.replaceAll('-','.')}{travel&&event.end&&event.end!==event.start?` ~ ${event.end.replaceAll('-','.')}`:''} · {event.settlementFinalized?'정산 완료':event.closed?'정산 진행 중':'진행 중'}</Text><Text style={s.title}>{event.name}</Text></View>
           {showCurrencySwitch?<View accessibilityRole="radiogroup" accessibilityLabel="여행 상세 표시 통화" style={switchStyles.container}>
             {currencies.map(value=>{
               const checked=value===currency;
@@ -87,12 +85,12 @@ export default function GroupDetail({event,onAdd,onOpenExpense,onDeleteExpense,o
       {!!rateKey&&!manualRate&&!lookup&&<Loading variant="line" label="표시 통화의 환율을 불러오고 있어요"/>}
       {lookup?.error&&<Banner message="표시 통화의 환율을 불러오지 못했어요." onRetry={()=>setRateAttempt(current=>current+1)}/>}
       {!!lookup?.rateDate&&<Text style={s.caption}>{lookup.rateDate} 기준 환율로 환산해 보여요.</Text>}
-      <BalanceSummaryCard balance={balance} receivable={receivable} payable={payable} formatValue={display?.format} caption={`${person?.name||'멤버'} 기준 · 모임 전체 잔액`} onSettle={onResult} actionLabel={event.closed ? '최종 정산' : undefined}/>
-      <View style={s.perspective}><Text style={s.label}>누구 기준으로 볼까요?</Text><FlatList horizontal data={event.people} keyExtractor={item=>item.id} showsHorizontalScrollIndicator={false} contentContainerStyle={s.people} renderItem={({item})=><Pressable accessibilityRole="radio" accessibilityLabel={`${item.name} 기준`} accessibilityState={{checked:person?.id===item.id}} onPress={()=>setPerspective(item.id)} style={[s.person,person?.id===item.id&&s.selected]}><Avatar name={item.name} size={layout.avatarSmall}/><Text style={s.label}>{item.name}</Text></Pressable>}/></View>
-      <RoundControls event={event} selected={selected} onSelect={setSelection} onSave={onSaveRound} onDelete={onDeleteRound}/>
-      <GroupMembers event={event} onChange={onMemberChange}/>
+      <View style={s.summary}>
+        <View style={s.perspective}><Text style={s.label}>누구 기준으로 볼까요?</Text><FlatList horizontal accessibilityRole="radiogroup" accessibilityLabel="잔액 조회 기준" data={event.people} keyExtractor={item=>item.id} showsHorizontalScrollIndicator={false} contentContainerStyle={s.people} renderItem={({item})=><Pressable accessibilityRole="radio" accessibilityLabel={`${item.name} 기준`} accessibilityState={{checked:person?.id===item.id}} onPress={()=>setPerspective(item.id)} style={[s.person,person?.id===item.id&&s.selected]}><Avatar name={item.name} size={layout.avatarSmall}/><Text style={s.label}>{item.name}</Text></Pressable>}/></View>
+        <BalanceSummaryCard compact balance={balance} receivable={receivable} payable={payable} formatValue={display?.format} caption={`${person?.name||'멤버'} 기준 · 모임 전체 잔액`} onSettle={onResult} actionLabel={event.closed ? '최종 정산' : '중간정산 보기'}/>
+      </View>
       <Text style={s.label}>{travel?'여행 경비':'지출 내역'}</Text>
-      <View style={s.top}><Text style={[s.caption,s.grow]}>{round?`${round.name} · `:''}총 {visibleExpenses.length}건</Text><AmountText value={visibleTotal} formattedValue={display?.total(visibleExpenses)} tone="neutral"/></View>
+      <View style={s.top}><Text style={[s.caption,s.grow]}>총 {visibleExpenses.length}건</Text><AmountText value={visibleTotal} formattedValue={display?.total(visibleExpenses)} tone="neutral"/></View>
     </View>}
     renderSectionHeader={({section})=>{
       if(!display)return <Text style={s.month}>{section.title}</Text>;
@@ -102,12 +100,12 @@ export default function GroupDetail({event,onAdd,onOpenExpense,onDeleteExpense,o
     }}
     renderItem={({item})=><ExpenseRow expense={item} event={event} personId={person?.id} display={display} disabled={mutating} onPress={()=>onOpenExpense(item)} onLongPress={editable&&!event.closed&&!mutating?()=>onDeleteExpense(item):undefined}/>}
     ListEmptyComponent={<EmptyState title="아직 기록한 지출이 없어요" message={!editable?'총무가 기록한 지출이 여기에 표시돼요.':event.closed?'기록된 지출 없이 종료된 모임이에요.':'첫 지출을 기록하면 사람별 잔액을 확인할 수 있어요.'} action="첫 지출 추가" onAction={event.closed||!editable?undefined:add}/>}
-    ListFooterComponent={editable?<View style={s.footer}>
-      {!event.closed&&<>{visibleExpenses.length>0&&<Button disabled={mutating} onPress={add} icon={<Ionicons name="add-outline" size={layout.icon} color={colors.onPrimary}/>}>지출 추가</Button>}<Button variant="ghost" disabled={mutating&&!finishing} busy={finishing} onPress={onFinish}>{finishing?'종료 저장 중…':event.type==='여행'?'여행 끝내기':'모임 끝내기'}</Button><Text style={s.caption}>일정을 끝내면 지난 모임에서 정산 내역을 확인할 수 있어요.</Text></>}
-      {event.closed&&!event.settlementFinalized&&result.transfers.length===0&&<Button disabled={mutating} onPress={onFinalize}>정산 완료</Button>}
+    ListFooterComponent={<View style={s.footer}>
+      {editable&&event.closed&&!event.settlementFinalized&&result.transfers.length===0&&<Button disabled={mutating} onPress={onFinalize}>정산 완료</Button>}
       {canDeleteEmptyGroup(event)&&<Button variant="ghost" disabled={mutating} onPress={onDeleteGroup}>모임 삭제</Button>}
-    </View>:undefined}
-  />;
+      {event.sharing?.id&&<Button variant="ghost" disabled={mutating} onPress={onReport}>모임 내용 신고</Button>}
+    </View>}
+  />{canAdd&&<Button variant="accent" disabled={mutating} onPress={add} accessibilityLabel="지출 추가" style={[s.fab,{bottom:insets.bottom+spacing.lg}]} icon={<Ionicons name="add-outline" size={layout.iconLarge} color={colors.onAccent}/>}>지출 추가</Button>}</View>;
 }
 const switchStyles=StyleSheet.create({
   container:{flexDirection:'row',padding:spacing.xs,gap:spacing.xs,borderWidth:layout.border,borderColor:colors.border,borderRadius:radius.full,backgroundColor:colors.surface},
@@ -116,4 +114,4 @@ const switchStyles=StyleSheet.create({
   symbol:{...textStyles.label,color:colors.textSecondary},
   selectedSymbol:{color:colors.onPrimary},
 });
-const s=StyleSheet.create({content:{padding:spacing.xl,paddingBottom:spacing.xxl,maxWidth:layout.content,width:'100%',alignSelf:'center'},header:{gap:spacing.xl,marginBottom:spacing.lg},top:{flexDirection:'row',alignItems:'center',gap:spacing.md},grow:{flex:1,minWidth:0,gap:spacing.sm},title:{...textStyles.title,marginTop:spacing.sm},caption:{...textStyles.secondary},label:{...textStyles.label},perspective:{gap:spacing.md},people:{gap:spacing.sm},person:{padding:spacing.sm,borderWidth:layout.border,borderColor:colors.border,borderRadius:radius.full,flexDirection:'row',alignItems:'center',gap:spacing.sm},selected:{borderColor:colors.primary,backgroundColor:colors.primarySoft},closed:{gap:spacing.md},month:{fontFamily:typography.semibold,fontSize:typography.size.small,color:colors.textSecondary,backgroundColor:colors.surface,paddingHorizontal:spacing.md,paddingVertical:spacing.sm,borderRadius:radius.button,marginTop:spacing.lg},travelSection:{gap:spacing.xs,paddingVertical:spacing.md},footer:{gap:spacing.md,marginTop:spacing.xl}});
+const s=StyleSheet.create({viewport:{flex:1},list:{flex:1},summary:{gap:spacing.lg},fab:{position:'absolute',right:spacing.xl,minHeight:layout.fab,paddingHorizontal:spacing.xl,borderRadius:radius.full},content:{padding:spacing.xl,paddingBottom:spacing.xxl,maxWidth:layout.content,width:'100%',alignSelf:'center'},header:{gap:spacing.lg+spacing.xs,marginBottom:spacing.lg},top:{flexDirection:'row',alignItems:'center',gap:spacing.md},grow:{flex:1,minWidth:0,gap:spacing.sm},title:{...textStyles.title,marginTop:spacing.sm},caption:{...textStyles.secondary},label:{...textStyles.label},perspective:{gap:spacing.sm},people:{gap:spacing.sm},person:{padding:spacing.sm,borderWidth:layout.border,borderColor:colors.border,borderRadius:radius.full,flexDirection:'row',alignItems:'center',gap:spacing.sm},selected:{borderColor:colors.primary,backgroundColor:colors.primarySoft},closed:{gap:spacing.md},month:{fontFamily:typography.semibold,fontSize:typography.size.small,color:colors.textSecondary,backgroundColor:colors.surface,paddingHorizontal:spacing.md,paddingVertical:spacing.sm,borderRadius:radius.button,marginTop:spacing.lg},travelSection:{gap:spacing.xs,paddingVertical:spacing.md},footer:{gap:spacing.md,marginTop:spacing.xl}});

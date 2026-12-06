@@ -19,7 +19,7 @@ function describeExpense(expense, people) {
   const payer = people.find(person => person.id === expense.payer)?.name;
   const total = describe(allocations(expense, order));
   const items = expense.sponsored ? [] : expense.items;
-  const exemptionLabel = expense.splitMode === 'alcohol' ? '술값 제외' : '비용 빼주기';
+  const alcoholSplit = expense.splitMode === 'alcohol' || expense.alcoholSplit;
   return {
     payment: `${payer} 결제 ${expense.foreignPayment ? `${foreignMoney(expense.foreignPayment)} → ` : ''}${won(expense.amount)}`,
     split: expense.sponsored ? `${payer} 전액 부담 · 다른 사람에게 청구 없음` : `부담: ${total}`,
@@ -27,11 +27,13 @@ function describeExpense(expense, people) {
       .map((item, index) => ({ item, index }))
       .filter(({ item }) => items.length > 1 || !!item.name || !!item.foreignShares || item.mode === 'ratio')
       .map(({ item, index }) => {
+        const exemptionLabel=alcoholSplit&&index===items.length-1?'술값 제외':'비용 빼주기';
         const shares = describe(itemAllocations(item, order), item.foreignShares);
         const exempt = item.mode === 'direct' ? [] : people.filter(person => item.exempt?.includes(person.id));
         const ratios = item.mode === 'ratio' ? people.filter(person => (item.people || []).includes(person.id)).map(person => `${person.name} ${item.ratios[person.id]}%`).join(', ') : '';
         const details = [ratios && `비율 ${ratios}`, shares, ...exempt.map(person => `${person.name} ${exemptionLabel}`)].filter(Boolean);
-        return `${expenseItemLabel(expense, item, index)} ${won(item.amount)}${details.length ? ` · ${details.join(', ')}` : ''}`;
+        const original=expense.foreignPayment&&Number.isSafeInteger(item.foreignMinorAmount)?`${foreignMoney({currency:expense.foreignPayment.currency,minorAmount:item.foreignMinorAmount})} → `:'';
+        return `${expenseItemLabel(expense, item, index)} ${original}${won(item.amount)}${details.length ? ` · ${details.join(', ')}` : ''}`;
       }),
   };
 }

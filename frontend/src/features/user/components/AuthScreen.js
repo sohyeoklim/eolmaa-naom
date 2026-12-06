@@ -86,7 +86,7 @@ export default function AuthScreen({ onLoginComplete, disabled = false, initialM
     if (!password) return fail('비밀번호를 입력해 주세요.');
     if (register && !validSignupPassword(password)) return fail(PASSWORD_HINT);
     if (register && passwordConfirmationError(password,passwordConfirmation)) return fail(passwordConfirmationError(password,passwordConfirmation));
-    if (register && !validPersonName(fullName)) return fail('성명은 1~50자로 입력해 주세요.');
+    if (register && !validPersonName(fullName)) return fail('이름은 1~50자로 입력해 주세요.');
     if (register && !validBirthDate(birthDate)) return fail('올바른 생년월일을 선택해 주세요.');
     if(register&&!isAtLeastFourteen(birthDate))return fail('만 14세 이상만 가입할 수 있어요.');
     if(register&&!consent.ready)return fail('필수 약관 동의와 가입 안내를 확인해 주세요.');
@@ -96,7 +96,7 @@ export default function AuthScreen({ onLoginComplete, disabled = false, initialM
       const result = await (register ? registerAccount : loginAccount)(
         register ? { email, password, fullName:fullName.trim(), birthDate: birthDate || null, gender: gender || null,consents:consent.consents,ageConfirmed:consent.ageConfirmed } : { email, password });
       await finish(result);
-    } catch (error) { fail(error.status ? error.message : '연결을 확인하고 다시 시도해 주세요.');setRetryAction('localLogin'); }
+    } catch (error) { fail(error.status||error.code?.startsWith('API_') ? error.message : '로그인 처리에 실패했어요. 다시 시도해 주세요.');setRetryAction('localLogin'); }
     finally { setBusy(false); }
   }
   async function logout() {
@@ -108,7 +108,7 @@ export default function AuthScreen({ onLoginComplete, disabled = false, initialM
   }
   async function saveProfile() {
     if(busy)return;setSubmitted(true);setRetryAction(null);setBusyAction('profile');
-    if (!validPersonName(fullName)) return fail('성명은 1~50자로 입력해 주세요.');
+    if (!validPersonName(fullName)) return fail('이름은 1~50자로 입력해 주세요.');
     if (!validBirthDate(birthDate)) return fail('올바른 생년월일을 선택해 주세요.');
     if(!isAtLeastFourteen(birthDate))return fail('만 14세 미만의 생년월일은 저장할 수 없어요.');
     setBusy(true);
@@ -118,8 +118,8 @@ export default function AuthScreen({ onLoginComplete, disabled = false, initialM
   }
 
   return <View style={s.page}>
-    {!profileOnly&&<><Text style={s.hero}>{!session && register ? '딱 필요한 정보로,\n간편하게 가입해요' : '정총무 계정'}</Text>
-    <Text style={s.subtitle}>{!session && register ? '실명 · 이메일 · 비밀번호로 간편가입! 생년월일과 성별은 선택이에요.' : session ? '내 계정의 모임과 지출을 서버에 저장해요. 모임에서는 실명을 사용해요.' : '간편가입 후 로그인하면 나만의 모임·지출·정산을 사용할 수 있어요.'}</Text></>}
+    {!profileOnly&&<><Text style={s.hero}>{!session && register ? '딱 필요한 정보로,\n간편하게 가입해요' : session ? '정총무 계정' : '정총무 로그인'}</Text>
+    {session&&<Text style={s.subtitle}>내 계정의 모임과 지출을 서버에 저장해요. 모임에서는 실명을 사용해요.</Text>}</>}
     {!busy&&retryAction&&<Action quiet onPress={()=>({localLogin,logout,saveProfile}[retryAction]())}>다시 시도</Action>}
     {restoring ? <Loading label="로그인 상태를 확인하고 있어요…" variant="form"/> : session ? <>
       {!editingProfile&&<View style={s.card}>
@@ -128,8 +128,8 @@ export default function AuthScreen({ onLoginComplete, disabled = false, initialM
       </View>}
       {editingProfile&&<View style={s.card}>
         <Text style={s.title}>내 정보</Text>
-        <Field label="성명 (실명)" value={fullName} setValue={setFullName} error={submitted&&!validPersonName(fullName)?"성명은 1~50자로 입력해 주세요.":""}/>
-        <Text style={s.hint}>친구와 모임에 표시할 실명을 입력해 주세요.</Text>
+        <Field label="이름" value={fullName} setValue={setFullName} error={submitted&&!validPersonName(fullName)?"이름은 1~50자로 입력해 주세요.":""}/>
+        <Text style={s.hint}>친구와 모임에 표시할 이름을 입력해 주세요.</Text>
         <BirthDateField value={birthDate} onChange={setBirthDate} error={submitted&&!validBirthDate(birthDate)?'올바른 생년월일을 선택해 주세요.':''}/>
         <Text style={s.hint}>생년월일은 선택 항목이며, 저장한 후에도 수정하거나 지울 수 있어요.</Text>
         <GenderField value={gender} onChange={setGender}/>
@@ -141,7 +141,7 @@ export default function AuthScreen({ onLoginComplete, disabled = false, initialM
       <View style={s.card}>
         {register && <Text style={s.tag}>빠르고 간편한 가입</Text>}
         <Text style={s.title}>{register ? '이메일로 간편가입' : '이메일로 로그인'}</Text>
-        {register && <><Field label="성명 (실명)" value={fullName} setValue={setFullName} error={submitted&&!validPersonName(fullName)?"성명은 1~50자로 입력해 주세요.":""}/><Text style={s.hint}>친구와 모임에서 실명으로 활동해요.</Text></>}
+        {register && <><Field label="이름" value={fullName} setValue={setFullName} error={submitted&&!validPersonName(fullName)?"이름은 1~50자로 입력해 주세요.":""}/><Text style={s.hint}>친구와 모임에 표시할 이름을 입력해 주세요.</Text></>}
         <Field label="이메일" value={email} setValue={setEmail} email error={submitted&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())?"올바른 이메일 주소를 입력해 주세요.":""} />
         <Field label="비밀번호" value={password} setValue={setPassword} secret error={submitted&&(!password||(register&&!validSignupPassword(password)))?(register?PASSWORD_HINT:"비밀번호를 입력해 주세요."):""} />
         {register&&<><Field label="비밀번호 확인" value={passwordConfirmation} setValue={setPasswordConfirmation} secret error={submitted||passwordConfirmation?passwordConfirmationError(password,passwordConfirmation):''}/>{passwordConfirmation&&validSignupPassword(password)&&!passwordConfirmationError(password,passwordConfirmation)?<Text style={s.check}>비밀번호가 일치해요.</Text>:null}</>}

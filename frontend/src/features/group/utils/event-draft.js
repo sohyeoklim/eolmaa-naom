@@ -1,7 +1,3 @@
-function activeParticipantIds(event) {
-  return require('./rounds').expenseMemberIds(event);
-}
-
 function selfParticipant(user) {
   return user?.id ? { id: `self:${user.id}`, name: user.nickname?.trim() || '나', userId: user.id } : null;
 }
@@ -49,4 +45,4 @@ function closeEvent(event, revisionId, at) {
   return { ...event, closed: true, dirty: false, revisions: [...(event.revisions || []), revision] };
 }
 
-module.exports = { activeParticipantIds, eventPeople, selfParticipant, addEventFriends, addEventPerson, removeEventPerson, closeEvent };
+module.exports = { eventPeople, selfParticipant, addEventFriends, addEventPerson, removeEventPerson, closeEvent };

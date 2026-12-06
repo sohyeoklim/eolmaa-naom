@@ -1,9 +1,36 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { directItemTotal, directExpenseTotal, syncDirectTotal, normalizeExpense, directItems, validateExpenseDraft } = require('../src/features/expense/utils/expense-draft');
+const { directItemTotal, directExpenseTotal, syncDirectTotal, normalizeExpense, directItems, validateExpenseDraft, migrateAlcoholDraft, replaceBaseSplitItems, setAlcoholCondition, splitExpenseTotal, createExpenseDraft } = require('../src/features/expense/utils/expense-draft');
 const { allocations, settle } = require('../src/features/settlement/utils/settlement');
 const { describeExpense } = require('../src/features/settlement/utils/settlement-summary');
 const { applyTravelTotal, convertToWon, parseForeignAmount } = require('../src/features/expense/utils/travel-expenses');
+
+test('새 지출은 차수의 과거 참여 상태와 무관하게 모임 전체 멤버에서 선택을 시작한다',()=>{
+  const event={people:[{id:'a'},{id:'b'},{id:'c'}],activeRoundId:'old',rounds:[{id:'old',segments:[{id:'snapshot',memberIds:['a','b']}]}],expenses:[]};
+  const before=JSON.stringify(event);
+  const draft=createExpenseDraft(event,null,{id:'new',itemId:'item',date:'2026-12-04'});
+  assert.deepEqual(draft.items[0].people,['a','b','c']);
+  assert.equal(draft.roundId,'old');
+  const saved=normalizeExpense({...draft,name:'택시',category:'transport',amount:'12000',items:[{...draft.items[0],amount:'12000',people:['b','c']}]});
+  assert.deepEqual(allocations(saved,['a','b','c']),{a:0,b:6000,c:6000});
+  assert.equal(JSON.stringify(event),before);
+  const plain=createExpenseDraft({...event,rounds:undefined,activeRoundId:undefined},null,{id:'plain',itemId:'plain-item',date:'2026-12-04'});
+  assert.equal(plain.roundId,undefined);
+  assert.deepEqual(plain.items[0].people,['a','b','c']);
+});
+
+test('기존 차수·구간 지출을 다시 열어도 연결 정보·부담액·원본을 보존한다',()=>{
+  const original={id:'legacy',name:'저녁',payer:'a',amount:90000,roundId:'old',attendanceSegmentId:'joined',splitMode:'segments',items:[
+    {id:'first',mode:'equal',amount:60000,people:['a','b']},
+    {id:'last',mode:'equal',amount:30000,people:['a','b','c']}
+  ]};
+  const before=JSON.stringify(original);
+  const draft=createExpenseDraft({people:[{id:'a'},{id:'b'},{id:'c'}]},original);
+  assert.deepEqual(draft,original);
+  assert.deepEqual(allocations(normalizeExpense(draft),['a','b','c']),{a:40000,b:40000,c:10000});
+  draft.items[0].people=['a'];
+  assert.equal(JSON.stringify(original),before);
+});
 
 test('직접 입력한 부담액 합계가 항목 금액으로 저장되고 결제 총액 검증에 쓰인다', () => {
   const item = { mode: 'direct', amount: '18000', shares: { a: '6000', b: '4000', c: '' } };
@@ -98,6 +125,89 @@ test('지출 오류에 입력 위치를 전달해 술값과 제외 멤버를 각
   assert.throws(() => validateExpenseDraft(alcoholDraft({ members: [] }), ids), { field: 'alcoholPeople' });
   assert.throws(() => validateExpenseDraft({ ...alcoholDraft(), category: undefined }, ids), { field: 'category' });
   assert.throws(() => normalizeExpense(alcoholDraft({ alcohol: '100004' })), { field: 'alcoholAmount' });
+});
+
+test('술값 제외를 추가해도 비율과 원본 항목을 유지하고 공동 비용에만 비율을 적용한다',()=>{
+  const ids=['a','b','c'];
+  const original={name:'저녁',payer:'a',category:'drinks',amount:'90000',items:[{id:'food',mode:'ratio',people:ids,ratios:{a:'50',b:'30',c:'20'},amount:'90000'}]};
+  const before=JSON.stringify(original);
+  const enabled=setAlcoholCondition(original,true,{id:'alcohol',amount:'30000'});
+  enabled.items[1]={...enabled.items[1],exempt:['a']};
+  validateExpenseDraft(enabled,ids);
+  const saved=JSON.parse(JSON.stringify(normalizeExpense(enabled)));
+  assert.equal(saved.alcoholSplit,true);
+  assert.equal(saved.splitMode,undefined);
+  assert.equal(saved.items[0].mode,'ratio');
+  assert.equal(saved.items[0].amount,60000);
+  assert.deepEqual(saved.items[0].ratios,original.items[0].ratios);
+  assert.deepEqual(allocations(saved,ids),{a:30000,b:33000,c:27000});
+  assert.match(describeExpense(saved,ids.map(id=>({id,name:id}))).items[1],/a 술값 제외/);
+  assert.equal(JSON.stringify(original),before);
+  const disabled=setAlcoholCondition(saved,false);
+  assert.equal(disabled.items[0].mode,'ratio');
+  assert.deepEqual(allocations(normalizeExpense(disabled),ids),{a:45000,b:27000,c:18000});
+});
+
+test('술값 제외를 켠 상태에서 균등·비율·금액으로 바꿔도 술값과 제외 멤버를 유지한다',()=>{
+  const ids=['a','b','c'];
+  const original=migrateAlcoholDraft(alcoholDraft({total:'90000',alcohol:'30000',members:ids,exempt:['a']}));
+  assert.deepEqual(allocations(normalizeExpense(original),ids),{a:20000,b:35000,c:35000});
+  const ratio=replaceBaseSplitItems(original,[{id:'ratio',mode:'ratio',people:ids,ratios:{a:'50',b:'30',c:'20'}}]);
+  assert.equal(ratio.alcoholSplit,true);
+  assert.deepEqual(ratio.items.at(-1).exempt,['a']);
+  assert.deepEqual(allocations(normalizeExpense(ratio),ids),{a:30000,b:33000,c:27000});
+  const direct=replaceBaseSplitItems(ratio,directItems(normalizeExpense(ratio).items.slice(0,-1),ids));
+  assert.deepEqual(allocations(normalizeExpense(direct),ids),allocations(normalizeExpense(ratio),ids));
+  assert.equal(direct.items.at(-1).amount,'30000');
+  const equal=replaceBaseSplitItems(direct,[{id:'equal',mode:'equal',people:ids}]);
+  assert.deepEqual(allocations(normalizeExpense(equal),ids),{a:20000,b:35000,c:35000});
+});
+
+test('금액 분할의 공동 비용 합계에 술값을 한 번만 더하고 총액 불일치를 막는다',()=>{
+  const ids=['a','b','c'];
+  const draft={name:'저녁',category:'drinks',payer:'a',amount:'',alcoholSplit:true,items:[
+    {id:'food',mode:'direct',shares:{a:'10000',b:'20000',c:'30000'}},
+    {id:'alcohol',mode:'equal',amount:'30000',exempt:['a']}
+  ]};
+  const synced=syncDirectTotal(draft);
+  assert.equal(synced.amount,'90000');
+  validateExpenseDraft(synced,ids);
+  assert.deepEqual(allocations(normalizeExpense(synced),ids),{a:10000,b:35000,c:45000});
+  assert.throws(()=>validateExpenseDraft({...synced,amount:'100000'},ids),/공동 비용과 술값의 합계/);
+  assert.equal(directExpenseTotal({...synced,sponsored:true}),null);
+});
+
+test('구간별 공동 비용에도 술값을 추가하고 기존 구간·멤버 구성을 보존한다',()=>{
+  const draft={name:'회식',payer:'a',category:'drinks',amount:'90000',splitMode:'segments',alcoholSplit:true,items:[
+    {id:'early',name:'합류 전',mode:'equal',amount:'30000',people:['a','b']},
+    {id:'late',name:'합류 후',mode:'equal',amount:'30000',people:['a','b','c']},
+    {id:'alcohol',mode:'equal',amount:'30000',exempt:['a']}
+  ]};
+  validateExpenseDraft(draft,['a','b','c']);
+  assert.equal(splitExpenseTotal(draft),90000);
+  const saved=normalizeExpense(draft);
+  assert.deepEqual(saved.items.map(item=>item.id),['early','late','alcohol']);
+  assert.deepEqual(allocations(saved,['a','b','c']),{a:25000,b:40000,c:25000});
+});
+
+test('과거 술값 제외 기록을 새 조건으로 읽어도 정산 결과와 입력 원본을 바꾸지 않는다',()=>{
+  const legacy=JSON.parse(JSON.stringify(normalizeExpense(alcoholDraft()))),before=JSON.stringify(legacy);
+  const next=migrateAlcoholDraft(legacy),ids=['a','b','c','d'];
+  assert.equal(next.splitMode,undefined);
+  assert.equal(next.alcoholSplit,true);
+  assert.deepEqual(allocations(normalizeExpense(next),ids),allocations(legacy,ids));
+  assert.equal(JSON.stringify(legacy),before);
+});
+
+test('외화 원본 총액을 유지하고 환산된 공동 비용과 술값만 원화로 분담한다',()=>{
+  const ids=['a','b','c'];
+  const payment={currency:'USD',minorAmount:9000,rate:'1000',rateDate:'2026-12-01'};
+  const draft=applyTravelTotal({...migrateAlcoholDraft(alcoholDraft({total:'90000',alcohol:'30000',members:ids,exempt:['a']})),foreignPayment:payment},'90000');
+  const saved=normalizeExpense(draft);
+  assert.deepEqual(saved.foreignPayment,payment);
+  assert.deepEqual(allocations(saved,ids),{a:20000,b:35000,c:35000});
+  const invalid=replaceBaseSplitItems(draft,[{id:'food',mode:'ratio',people:ids,ratios:{a:'50',b:'30',c:'19'}}]);
+  assert.throws(()=>validateExpenseDraft(invalid,ids),{field:'ratio'});
 });
 
 test('외화 지출은 한 번 환산한 원화 총액으로 분배하며 외화 원본을 함께 보관한다', () => {

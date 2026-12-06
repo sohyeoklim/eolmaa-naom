@@ -44,8 +44,9 @@ export default function GroupsScreen() {
 
   return <>
     <Home events={db.events} header={<View><Banner message={accountRefreshError} onRetry={refreshing||accountRefreshing?undefined:refresh}/><InvitationInbox/></View>} onOpen={id => router.push({pathname:'/group/[id]',params:{id}})} onNew={() => setCreating(true)}
+      onSettle={id => router.push({pathname:'/settle/[id]',params:{id}})}
       refreshing={refreshing||accountRefreshing} onRefresh={refresh} refreshEnabled={ready&&pendingSaves===0&&!selection&&!sharingBusy} deleteDisabled={busy||pendingSaves>0||sharingBusy||refreshing}
-      onDeleteGroup={setSelection} onPastGroups={()=>router.push({pathname:'/account/groups',params:{filter:'closed'}})}/>
+      onDeleteGroup={setSelection} onPastGroups={()=>router.push({pathname:'/account/groups',params:{filter:'completed'}})}/>
     <CreateGroupSheet visible={creating} onClose={()=>setCreating(false)}/>
     <Sheet visible={!!selection} title="모임을 삭제하시겠습니까?" onClose={() => { if (!busy) setSelection(null); }}>
       <Text style={textStyles.label}>{selection?.name}</Text>

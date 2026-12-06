@@ -7,7 +7,7 @@ import { today } from '../../shared/utils/workspace';
 
 export default function NewGroupScreen() {
   useAccountRefreshBlock();
-  const { db, availableFriends, saveEvent, refreshMemberFriends, setToast } = useAccount();
+  const { db, visibleFriends, saveEvent, refreshMemberFriends, setToast } = useAccount();
   const { session } = useAuth();
   const router = useRouter();
   const { type } = useLocalSearchParams();
@@ -25,5 +25,5 @@ export default function NewGroupScreen() {
     } catch (failure) { setToast(failure.message||'모임을 만들지 못했어요.','error'); }
     finally { saveLock.current=false;setSaving(false); }
   }
-  return <><Stack.Screen options={{title:form.type==='여행'?'새 여행':'새 모임'}}/><EventForm form={form} setForm={setForm} friends={availableFriends} groups={db.groups} currentUser={session?.user} saving={saving} onSave={save}/></>;
+  return <><Stack.Screen options={{title:form.type==='여행'?'새 여행':'새 모임'}}/><EventForm form={form} setForm={setForm} friends={visibleFriends} groups={db.groups} currentUser={session?.user} saving={saving} onSave={save}/></>;
 }

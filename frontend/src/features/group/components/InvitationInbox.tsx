@@ -2,7 +2,7 @@ import React from 'react';
 import {FlatList,Text,View} from 'react-native';
 import { Banner, Loading } from '../../../shared/components/feedback';
 import Button from '../../../shared/components/ui/Button';
-import {s} from './RoundControls';
+import {s} from './MemberControls';
 import {useAccount} from '../../account/hooks/AccountProvider';
 
 export default function InvitationInbox(){

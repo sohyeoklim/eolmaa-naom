@@ -3,6 +3,7 @@ import { useAuth } from '../../user/hooks/AuthProvider';
 import { AppState } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import { useToast } from '../../../shared/components/ui/ToastProvider';
+import { memberFriendsApi } from '../../friend/api/member-friends';
 import { confirm, uid, validDate } from '../../../shared/utils/workspace';
 const { createAccountStore, emptyData } = require('../utils/account-store');
 const { eventPeople, closeEvent } = require('../../group/utils/event-draft');
@@ -10,6 +11,7 @@ const { settle } = require('../../settlement/utils/settlement');
 const { recordTransfer, voidTransfer, finalizeSettlement: finalize } = require('../../settlement/utils/payment-records');
 const {emptySharing,accountView}=require('../../group/utils/shared-groups');
 const { emptyMemberFriends, selectableFriends } = require('../../friend/utils/member-friends');
+const { partitionFriends } = require('../../friend/utils/friend-visibility');
 const { travelSettings } = require('../../group/utils/travel-settings');
 const {removeEmptyGroup,removeExpense}=require('../../group/utils/group-actions');
 
@@ -31,6 +33,7 @@ export default function AccountProvider({ children }) {
   const showToast = useToast();
   const [db, setDb] = useState(emptyData);
   const [sharing,setSharing]=useState(emptySharing);
+  const [sharingLoaded,setSharingLoaded]=useState(false);
   const [sharingError,setSharingError]=useState('');
   const [sharingBusy,setSharingBusy]=useState(false);
   const [sharingRefreshing,setSharingRefreshing]=useState(false);
@@ -89,7 +92,7 @@ export default function AccountProvider({ children }) {
     setSharingRefreshing(true);
     try {
       const next=await requestAccount('/api/shared-groups',null,session.token);
-      if(sharingMounted.current&&epoch===sharingEpoch.current){setSharing(next);setSharingError('');}
+      if(sharingMounted.current&&epoch===sharingEpoch.current){setSharing(next);setSharingLoaded(true);setSharingError('');}
       return true;
     } catch(failure) {
       if(sharingMounted.current&&epoch===sharingEpoch.current){
@@ -106,7 +109,7 @@ export default function AccountProvider({ children }) {
     if (!session) return false;
     const epoch = ++friendEpoch.current;
     try {
-      const next = await requestAccount('/api/member-friends', null, session.token);
+      const next = await memberFriendsApi(requestAccount, session.token).list();
       if (sharingMounted.current && epoch === friendEpoch.current) { setMemberFriends(next); setFriendError(''); }
       return true;
     } catch {
@@ -147,7 +150,14 @@ export default function AccountProvider({ children }) {
     friendActionBusy.current = true;
     setFriendBusy(true);
     try {
-      const next = await requestAccount(`/api/member-friends${path}`, body, session.token);
+      const api = memberFriendsApi(requestAccount, session.token);
+      if (path === '/block') {
+        await api.block(body.friendId);
+        ++friendEpoch.current;
+        if (sharingMounted.current) setMemberFriends(current => Object.fromEntries(['friends','incoming','outgoing'].map(key => [key,current[key].filter(friend => friend.id !== body.friendId)])));
+        await refreshSharing();
+      }
+      const next = path === '/block' ? await api.list() : await api.action(path, body);
       ++friendEpoch.current;
       if (sharingMounted.current) { setMemberFriends(next); setFriendError(''); }
       return next;
@@ -213,7 +223,7 @@ export default function AccountProvider({ children }) {
   const saveEvent = async form => {
     const latest = currentDb.current;
     if (!session?.user) throw Error('다시 로그인한 뒤 모임을 만들어 주세요.');
-    const friends = selectableFriends(latest.friends, memberFriends.friends);
+    const friends = partitionFriends(selectableFriends(latest.friends, memberFriends.friends),latest.hiddenFriendIds).visible;
     const selected = eventPeople(form, friends, session.user);
     const people = selected.map(({ friendshipId, ...person }) => person);
     if (!form.name.trim()) throw Error('모임 이름을 입력해 주세요.');
@@ -283,6 +293,7 @@ export default function AccountProvider({ children }) {
     return result;
   };
   const revokeInvitation=(groupId,id)=>sharingAction(`/${encodeURIComponent(groupId)}/invitations/${encodeURIComponent(id)}/revoke`);
+  const inviteGroupMember=options=>sharingAction('/invitations',options);
   const removeSharedMember=(groupId,userId)=>sharingAction(`/${encodeURIComponent(groupId)}/members/${encodeURIComponent(userId)}/remove`);
   const issueJoinLink = options => sharingAction('/join-links', options);
   const revokeJoinLink = eventId => sharingAction(`/join-links/${encodeURIComponent(eventId)}/revoke`);
@@ -290,9 +301,11 @@ export default function AccountProvider({ children }) {
     const result = await requestAccount('/api/shared-groups/join-links/claim', { token, memberId }, session?.token);
     return result.eventId;
   };
-  return <AccountContext.Provider value={{ db:accountView(db,sharing), sharing,sharingError,sharingBusy,sharingRefreshing,refreshSharing,respondInvitation,revokeInvitation,removeSharedMember,ready, error, pendingSaves, commitAccount, commitEvent, saveEvent, finishEvent, recordPayment, voidPayment, flush, loadData, retrySave, saveConflict, setToast,
-    memberFriends, friendError, friendBusy, refreshMemberFriends, memberFriendAction, availableFriends: selectableFriends(db.friends, memberFriends.friends),
-    issueJoinLink, revokeJoinLink, claimJoinLink, finalizeSettlement, requestInterimSettlement, deleteExpense, deleteEmptyGroup,
+  const availableFriends=selectableFriends(db.friends,memberFriends.friends);
+  const {visible:visibleFriends}=partitionFriends(availableFriends,db.hiddenFriendIds);
+  return <AccountContext.Provider value={{ db:accountView(db,sharing), sharing,sharingLoaded,sharingError,sharingBusy,sharingRefreshing,refreshSharing,respondInvitation,revokeInvitation,removeSharedMember,ready, error, pendingSaves, commitAccount, commitEvent, saveEvent, finishEvent, recordPayment, voidPayment, flush, loadData, retrySave, saveConflict, setToast,
+    memberFriends, friendError, friendBusy, refreshMemberFriends, memberFriendAction, availableFriends, visibleFriends,
+    inviteGroupMember, issueJoinLink, revokeJoinLink, claimJoinLink, finalizeSettlement, requestInterimSettlement, deleteExpense, deleteEmptyGroup,
     notifications, notificationsLoaded, notificationError, refreshNotifications, markNotificationsRead, configureDeviceNotifications,
     refreshAccount,accountRefreshing,accountRefreshError,blockAccountRefresh }}>
     {children}

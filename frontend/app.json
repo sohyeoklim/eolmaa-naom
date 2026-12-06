@@ -3,7 +3,7 @@
     "name": "정총무",
     "slug": "jeong-chongmu",
     "scheme": "jeongchongmu",
-    "icon": "./assets/jeongchongmu-logo.png",
+    "icon": "./assets/jeongchongmu-icon.png",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -20,7 +20,7 @@
     "web": {
       "bundler": "metro",
       "output": "single",
-      "favicon": "./assets/jeongchongmu-logo.png"
+      "favicon": "./assets/jeongchongmu-icon.png"
     },
     "experiments": { "typedRoutes": true },
     "plugins": [
@@ -30,7 +30,7 @@
       "expo-font",
       "expo-notifications",
       "expo-splash-screen",
-      ["expo-image-picker",{"photosPermission":"선택한 사진을 프로필 또는 문의에 첨부하기 위해 사용합니다.","cameraPermission":false,"microphonePermission":false}]
+      ["expo-image-picker",{"photosPermission":"선택한 사진을 문의에 첨부하기 위해 사용합니다.","cameraPermission":false,"microphonePermission":false}]
     ]
   }
 }

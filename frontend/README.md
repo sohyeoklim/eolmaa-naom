@@ -12,6 +12,10 @@ npm start
 
 이미 의존성이 설치되어 있으면 `frontend/`에서 `npm start`만 실행합니다. 웹은 `npm run web`입니다. 로컬 API 주소는 이 폴더의 `.env.local`에 `EXPO_PUBLIC_API_URL`로 설정합니다. 환경 파일은 Git에서 제외합니다.
 
+Expo Go에서 Wi-Fi가 바뀌면 PC의 IPv4 주소도 다시 확인합니다. `.env.local`의 API 주소가 이전 네트워크 주소를 가리키면 요청이 백엔드까지 도달하지 않아 서버 로그가 없을 수 있습니다. 현재 PC 주소로 수정한 뒤 Expo가 이전 주소를 계속 번들링하는 경우 개발 서버를 재시작하고 Expo Go를 Reload합니다. 휴대폰과 PC는 같은 네트워크에서 API의 `/health/ready`에 접속할 수 있어야 합니다.
+
+개발 모드의 API 연결 실패는 `[정총무 API 연결]` 경고에 오류 코드·서버 origin·요청 방식만 기록합니다. 비밀번호·토큰·본문·쿼리·원본 예외는 기록하지 않으며, 로그인 화면은 연결 실패/시간 초과/응답 형식 오류를 구분해 안내합니다.
+
 ```sh
 npm test
 npx tsc --noEmit

@@ -5,20 +5,20 @@ import { Link, Stack, useLocalSearchParams, usePreventRemove, useRouter } from '
 import { Action } from '../../shared/components/form-ui';
 import { ExpenseEditor, expensePreview } from '../../features/expense/components/expense-ui';
 import { Banner } from '../../shared/components/feedback';
-import ExpenseScheduleFields from '../../features/expense/components/ExpenseScheduleFields';
 import TravelExpenseCurrency from '../../features/expense/components/TravelExpenseCurrency';
 import { useAccount, useAccountRefreshBlock } from '../../features/account/hooks/AccountProvider';
 import Screen, { Missing } from '../../features/account/components/Screen';
-import { blankItem } from '../../features/expense/utils/blank-item';
 import { confirm, today, uid, validDate, won } from '../../shared/utils/workspace';
 import { s } from '../../shared/components/workspace-ui';
-const { directItems, splitExpenseTotal:directExpenseTotal, syncSplitTotal:syncDirectTotal, normalizeExpense, validateExpenseDraft, expenseError } = require('../../features/expense/utils/expense-draft');
-const {getRound,expenseMemberIds,validateExpenseRound}=require('../../features/group/utils/rounds');
+const { directItems, baseSplitItems, splitExpenseTotal:directExpenseTotal, syncSplitTotal:syncDirectTotal, normalizeExpense, validateExpenseDraft, expenseError, hasAlcoholSplit, migrateAlcoholDraft, createExpenseDraft } = require('../../features/expense/utils/expense-draft');
+const {seedForeignAlcoholDraft,foreignAlcoholTotal,foreignAlcoholDraft}=require('../../features/expense/utils/foreign-alcohol');
+const {getRound,validateExpenseRound}=require('../../features/group/utils/rounds');
+const {validateExpenseDate}=require('../../features/expense/utils/expense-dates');
 const { allocations } = require('../../features/settlement/utils/settlement');
 const {canEditGroup}=require('../../features/group/utils/shared-groups');
 const {removeExpense}=require('../../features/group/utils/group-actions');
 const { travelCurrencyOf, isForeignCurrency, parseForeignAmount, formatForeignAmount, foreignMoney, convertToWon,
-  savedTravelRate, manualTravelRate, applyTravelTotal, foreignDirectTotal, seedForeignShares, foreignDirectItems } = require('../../features/expense/utils/travel-expenses');
+  savedTravelRate, manualTravelRate, previousRateDate, applyTravelTotal, foreignDirectTotal, seedForeignShares, foreignDirectItems } = require('../../features/expense/utils/travel-expenses');
 const { loadTravelRate, travelRateProvider } = require('../../features/expense/api/travel-rates');
 const { currencyInfo } = require('../../features/expense/utils/currencies');
 
@@ -47,14 +47,15 @@ function ExpenseForm({event,expense,roundId,onSaved}) {
   const foreign=isForeignCurrency(currency);
   const order=event.people.map(person=>person.id);
   const [storedDraft,setDraftState]=useState(()=>{
-    const round=getRound(event,roundId||event.activeRoundId),members=expenseMemberIds(event,round?.id);
-    let next=expense?JSON.parse(JSON.stringify(expense)):{id:uid(),name:'',date:today(),payer:members[0]||event.people[0].id,amount:'',roundId:round?.id,attendanceSegmentId:round?.segments.at(-1).id,items:[{...blankItem(),people:members}]};
+    let next=createExpenseDraft(event,expense,{id:uid(),itemId:uid(),date:today(),roundId});
     if(next.game) {
       const {game,...expenseData}=next;
       next={...expenseData,items:next.items.map(item=>({...item,name:''}))};
     }
-    if(!next.sponsored&&!['segments','alcohol'].includes(next.splitMode)&&!next.items.some(item=>item.mode==='ratio')&&(next.items.length>1||next.items.some(item=>item.name||item.mode==='direct')))next={...next,items:directItems(next.items,order)};
-    if(foreign&&next.items.some(item=>item.mode==='direct'))next={...next,items:seedForeignShares(next.items,currency,expense?.foreignPayment?.minorAmount)};
+    next=migrateAlcoholDraft(next);
+    if(!next.sponsored&&!hasAlcoholSplit(next)&&next.splitMode!=='segments'&&!next.items.some(item=>item.mode==='ratio')&&(next.items.length>1||next.items.some(item=>item.name||item.mode==='direct')))next={...next,items:directItems(next.items,order)};
+    if(foreign&&hasAlcoholSplit(next))next=seedForeignAlcoholDraft(next,currency,expense?.foreignPayment?.minorAmount);
+    else if(foreign&&next.items.some(item=>item.mode==='direct'))next={...next,items:seedForeignShares(next.items,currency,expense?.foreignPayment?.minorAmount)};
     return next;
   });
   const [foreignAmount,setForeignAmount]=useState(()=>foreign&&Number.isSafeInteger(expense?.foreignPayment?.minorAmount)
@@ -62,14 +63,20 @@ function ExpenseForm({event,expense,roundId,onSaved}) {
   const [rateAttempt,setRateAttempt]=useState(0);
   const [rateResponse,setRateResponse]=useState(null);
   const date=storedDraft.date;
-  const storedRate=useMemo(()=>foreign ? savedTravelRate(event.expenses,expense,currency,date) || manualTravelRate(event,currency,date) : null,
+  const storedRate=useMemo(()=>{
+    if(!foreign)return null;
+    const saved=savedTravelRate(event.expenses,expense,currency,date);
+    return saved&&(expense?.date===date||saved.source==='manual'||saved.rateDate<date) ? saved : manualTravelRate(event,currency,date);
+  },
     [foreign,event.expenses,expense,currency,date,event.travelRateMode,event.travelCurrency,event.travelManualRate]);
   const futureDate=validDate(date)&&date>today();
+  const rateDate=previousRateDate(date);
   const requestKey=foreign&&!storedRate&&validDate(date)&&!futureDate ? `${currency}:${date}:${rateAttempt}` : '';
   const response=rateResponse?.key===requestKey ? rateResponse : null;
   const quote=storedRate||response?.quote;
-  const foreignDirect=foreign&&!storedDraft.sponsored&&storedDraft.items.length>0&&storedDraft.items.every(item=>item.mode==='direct');
-  const minorSum=foreignDirect?foreignDirectTotal(storedDraft.items,currency):null;
+  const baseItems=baseSplitItems(storedDraft);
+  const foreignDirect=foreign&&!storedDraft.sponsored&&storedDraft.splitMode!=='segments'&&baseItems.length>0&&baseItems.every(item=>item.mode==='direct');
+  const minorSum=foreignDirect?(hasAlcoholSplit(storedDraft)?foreignAlcoholTotal(storedDraft,currency):foreignDirectTotal(baseItems,currency)):null;
   const enteredForeignAmount=foreignAmount.trim()||!(minorSum>0) ? foreignAmount : formatForeignAmount(currency,minorSum,false);
   const minorAmount=parseForeignAmount(enteredForeignAmount,currency);
   const converted=quote ? convertToWon(currency,minorAmount,quote.rate) : null;
@@ -85,15 +92,15 @@ function ExpenseForm({event,expense,roundId,onSaved}) {
     const controller=new AbortController();
     let active=true;
     const timeout=setTimeout(()=>controller.abort(),10000);
-    loadTravelRate(currency,date,{signal:controller.signal,provider:travelRateProvider(event)})
+    loadTravelRate(currency,rateDate,{signal:controller.signal,provider:travelRateProvider(event)})
       .then(value=>{if(active)setRateResponse({key:requestKey,quote:value});})
       .catch(()=>{if(active){setRateResponse({key:requestKey,error:'환율을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.'});setToast('환율을 불러오지 못했어요.','error');}})
       .finally(()=>clearTimeout(timeout));
     return ()=>{active=false;clearTimeout(timeout);controller.abort();};
-  },[requestKey,currency,date,setToast,event.travelType]);
+  },[requestKey,currency,rateDate,setToast,event.travelType]);
   const enteredTotal=useRef(expense ? String(expense.amount) : null);
   const setDraft=next=>{
-    if(foreignDirect&&!foreignAmount.trim()&&minorAmount&&(next.sponsored||!next.items.every(item=>item.mode==='direct')))
+    if(foreignDirect&&!foreignAmount.trim()&&minorAmount&&(next.sponsored||!baseSplitItems(next).every(item=>item.mode==='direct')))
       setForeignAmount(enteredForeignAmount);
     setDraftState(foreign?next:syncDirectTotal(next,enteredTotal.current!==null));
   };
@@ -107,15 +114,18 @@ function ExpenseForm({event,expense,roundId,onSaved}) {
   const fields=useRef({});
   const [leaving,setLeaving]=useState(false);
   const [discarded,setDiscarded]=useState(false);
-  const directTotal=foreignDirect?null:directExpenseTotal(draft);
+  const directTotal=foreignDirect||(foreign&&hasAlcoholSplit(draft))?null:directExpenseTotal(draft);
   const validTotal=Number.isSafeInteger(directTotal)&&directTotal>0;
   const totalMismatch=validTotal&&(!foreign||!!converted)&&Number(draft.amount)!==directTotal;
   const totalDifference=Number.isSafeInteger(Number(draft.amount))?Math.abs(Number(draft.amount)-directTotal):null;
   const foreignPayment=foreign&&converted?{currency,minorAmount,rate:quote.rate,rateDate:quote.rateDate,...(quote.source?{source:quote.source}:{})}:undefined;
   function withForeignShares(value) {
-    if(!foreignDirect||!foreignPayment)return value;
-    try { return {...value,items:foreignDirectItems(value.items,foreignPayment,order,expense)}; }
-    catch(failure) { throw expenseError('split',failure.message); }
+    if(!foreignPayment||value.sponsored)return value;
+    try {
+      if(hasAlcoholSplit(value))return foreignAlcoholDraft(value,foreignPayment,order,expense);
+      return foreignDirect?{...value,items:foreignDirectItems(value.items,foreignPayment,order,expense)}:value;
+    }
+    catch(failure) { throw expenseError(failure.field||'split',failure.message); }
   }
   let preview;
   try { preview=expensePreview(withForeignShares(!foreign&&validTotal?{...draft,amount:String(directTotal)}:draft),event.people); }
@@ -142,7 +152,7 @@ function ExpenseForm({event,expense,roundId,onSaved}) {
   };
   const checkDraft=candidate=>{
     validateExpenseDraft(candidate,order);
-    if(!validDate(candidate.date))throw expenseError('date','지출 날짜를 선택해 주세요.');
+    validateExpenseDate(event,candidate,expense);
     const checked=expensePreview(candidate,event.people);
     if(!checked.shares)throw expenseError(checked.field||'split',checked.error||'부담액을 확인해 주세요.');
   };
@@ -158,17 +168,17 @@ function ExpenseForm({event,expense,roundId,onSaved}) {
   const persistExpense=candidate=>{
     try {
       const normalized=normalizeExpense(candidate);
-      if(normalized.sponsored){normalized.splitMode=undefined;normalized.items=[{id:uid(),name:'이건 내가 살게',mode:'equal',amount:normalized.amount,people:[normalized.payer],shares:{}}];}
+      if(normalized.sponsored){normalized.splitMode=undefined;normalized.alcoholSplit=undefined;normalized.items=[{id:uid(),name:'이건 내가 살게',mode:'equal',amount:normalized.amount,people:[normalized.payer],shares:{}}];}
       saveChange(current=>{
         validateExpenseRound(current,normalized);
         allocations(normalized,current.people.map(person=>person.id));
         const existing=current.expenses.find(value=>value.id===candidate.id);
+        validateExpenseDate(current,normalized,existing);
         if(travelCurrencyOf(current,existing)!==currency)throw Error('여행의 결제 통화를 확인해 주세요.');
         return {...current,expenses:existing?current.expenses.map(value=>value.id===candidate.id?normalized:value):[...current.expenses,normalized]};
       },'save',expense?'지출 변경을 저장했어요.':'지출을 추가했어요.');
     }catch(failure){handleError(failure);}
   };
-  const selectSchedule=(roundId,attendanceSegmentId)=>setDraft({...draft,roundId,attendanceSegmentId,splitMode:undefined,items:[{...blankItem(),amount:draft.amount,people:expenseMemberIds(event,roundId,attendanceSegmentId)}]});
   const saveExpense=()=>{
     if(saveLock.current)return;
     setSubmitted(true);
@@ -191,11 +201,9 @@ function ExpenseForm({event,expense,roundId,onSaved}) {
       foreign={foreign} currency={currency} minorAmount={minorAmount} currencyControls={travel?<TravelExpenseCurrency currency={currency} amount={enteredForeignAmount} onAmount={setForeignAmount}
         quote={quote} date={date} wonAmount={converted} status={rateStatus} message={rateMessage} onRetry={()=>setRateAttempt(current=>current+1)}
         error={issue?.field==='amount'?issue.message:submitted&&foreign?foreignInputError:''}/>:null}
-      scheduleControls={<ExpenseScheduleFields event={event} draft={draft} onSelect={selectSchedule}/>}
-      attendanceControls={<ExpenseScheduleFields event={event} draft={draft} mode="attendance" onSelect={selectSchedule}/>}
       onAmountChange={amount=>{enteredTotal.current=amount.trim()?amount:null;}}
       totalNotice={foreignDirect? <>
-        <Text style={s.muted}>{Number.isSafeInteger(minorSum)?`멤버별 합계 ${foreignMoney({currency,minorAmount:minorSum})}`:'멤버별 부담액을 확인해 주세요.'}</Text>
+        <Text style={s.muted}>{Number.isSafeInteger(minorSum)?`${hasAlcoholSplit(draft)?'공동 비용 + 술값 합계':'멤버별 합계'} ${foreignMoney({currency,minorAmount:minorSum})}`:'멤버별 부담액과 술값을 확인해 주세요.'}</Text>
         {Number.isSafeInteger(minorSum)&&minorSum>0&&!!minorAmount&&minorSum!==minorAmount&&<>
           <Banner message={`결제 금액 ${foreignMoney({currency,minorAmount})}과 멤버별 합계가 달라요.`}/>
           <Action quiet onPress={()=>setForeignAmount(formatForeignAmount(currency,minorSum,false))}>결제 금액을 합계로 조정</Action>

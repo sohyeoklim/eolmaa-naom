@@ -9,4 +9,11 @@ function formatWonDigits(value) {
   return String(value ?? '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
-module.exports = { wonDigits, formatWonDigits };
+function formatWonAmount(value) {
+  try {
+    if(typeof value==='number'&&!Number.isSafeInteger(value))throw Error();
+    return `${formatWonDigits(BigInt(value||0).toString())}원`;
+  } catch { return '금액 확인 필요'; }
+}
+
+module.exports = { wonDigits, formatWonDigits, formatWonAmount };

@@ -11,8 +11,19 @@ const expenseCategories = [
   { id: 'groceries', label: '장보기', icon: 'basket-outline', description: '마트·편의점, 함께 먹을 식재료' },
   { id: 'shopping', label: '쇼핑', icon: 'bag-outline', description: '공동 물품·여행용품·기념품' },
   { id: 'leisure', label: '문화·여가', icon: 'ticket-outline', description: '영화·공연·입장권·체험·스포츠' },
+  { id: 'housing', label: '주거·생활', icon: 'home-outline', description: '주거비·생활용품·공과금' },
+  { id: 'health', label: '건강·의료', icon: 'medkit-outline', description: '병원·약국·건강 관리' },
+  { id: 'education', label: '교육', icon: 'book-outline', description: '수업·도서·교육비' },
+  { id: 'communication', label: '통신', icon: 'phone-portrait-outline', description: '휴대전화·인터넷 등 통신비' },
   { id: 'other', label: '기타', icon: 'ellipsis-horizontal-outline', description: '다른 항목에 해당하지 않는 지출' },
 ];
 const uncategorized = { id: null, label: '미분류', icon: 'receipt-outline', description: '' };
-const expenseCategory = id => expenseCategories.find(category => category.id === id) || uncategorized;
-module.exports = { expenseCategories, expenseCategory, alcoholCategoryId };
+const customCategory = (id,custom=[],snapshotLabel='') => {
+  if(typeof id!=='string'||!/^c_[A-Za-z0-9_-]{1,30}$/.test(id))return null;
+  const own=custom.find(category=>category.id===id&&category.kind==='expense');
+  const label=own?.label||(typeof snapshotLabel==='string'?snapshotLabel.trim().slice(0,24):'');
+  return label?{id,label,icon:'pricetag-outline',description:'직접 만든 카테고리',archived:!!own?.archived}:null;
+};
+const expenseCategory = (id,custom=[],snapshotLabel='') => expenseCategories.find(category => category.id === id) || customCategory(id,custom,snapshotLabel) || uncategorized;
+const selectableExpenseCategories = (custom=[],current='') => [...expenseCategories,...custom.filter(category=>category.kind==='expense'&&(!category.archived||category.id===current)).map(category=>customCategory(category.id,custom))];
+module.exports = { expenseCategories, expenseCategory, alcoholCategoryId,selectableExpenseCategories };

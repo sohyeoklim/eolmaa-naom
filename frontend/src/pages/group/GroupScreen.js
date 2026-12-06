@@ -4,14 +4,15 @@ import Sheet from '../../shared/components/ui/Sheet';
 import Button from '../../shared/components/ui/Button';
 import {Loading} from '../../shared/components/feedback';
 import {textStyles} from '../../shared/theme/tokens';
-import { useFocusEffect,useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
+import { Stack,useFocusEffect,useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import EventOverview from '../../features/group/components/GroupDetail';
+import GroupMembers from '../../features/group/components/GroupMembers';
 import { useAccount, useAccountRefreshBlock } from '../../features/account/hooks/AccountProvider';
 import { Missing } from '../../features/account/components/Screen';
 import { confirm, uid, won } from '../../shared/utils/workspace';
 import { useSharedGroupUpdates } from '../../features/group/hooks/useSharedGroupUpdates';
 import SharedGroupUpdateNotice from '../../features/group/components/SharedGroupUpdateNotice';
-const {enableRounds,addRound,deleteRound,changeMember}=require('../../features/group/utils/rounds');
+const {changeMember}=require('../../features/group/utils/rounds');
 
 export default function GroupScreen() {
   const {id}=useLocalSearchParams();
@@ -25,14 +26,14 @@ export default function GroupScreen() {
   const finishLock=React.useRef(false);
   useFocusEffect(React.useCallback(()=>{refreshSharing();refreshAccount();},[refreshSharing,refreshAccount]));
   usePreventRemove(finishing||deleting||finalizing,()=>setToast('변경 내용을 저장하고 있어요. 잠시 기다려 주세요.','info'));
-  React.useEffect(()=>{if(finished)router.dismissTo('/');},[finished,router]);
+  React.useEffect(()=>{if(finished)router.dismissTo('/groups');},[finished,router]);
   const updates=useSharedGroupUpdates(db.events.find(value=>value.id===id),id);
   const event=updates.event;
   if(!event)return deleting||finished?<Loading label="모임 목록으로 돌아가고 있어요…"/>:<Missing/>;
   const openResult=()=>{if(updates.canUseCurrent())router.push({pathname:'/settle/[id]',params:{id:event.id}});};
   const finish=()=>{
     if(finishLock.current)return;
-    confirm(event.type==='여행'?'여행을 끝낼까요?':'모임을 끝낼까요?','일정이 모두 끝났나요? 종료한 모임은 모임 목록 하단의 ‘지난 모임도 보기’에서 다시 열 수 있어요.',async()=>{
+    confirm(event.type==='여행'?'여행을 끝낼까요?':'모임을 끝낼까요?','종료하면 지출을 추가하거나 수정할 수 없어요. 모임 목록의 ‘정산 진행 중’에 남아 입금 확인과 정산 완료를 진행할 수 있어요.',async()=>{
       if(finishLock.current)return;
       finishLock.current=true;setFinishing(true);setFinishError('');
       try {
@@ -66,15 +67,15 @@ export default function GroupScreen() {
     });
   };
   return <>
+    <Stack.Screen options={{headerRight:()=> <GroupMembers key={event.id} event={event} disabled={updates.blocked||finishing||deleting||finalizing} finishing={finishing} onFinish={finish}
+      onChange={options=>commitEvent(event.id,false,current=>changeMember(current,{...options,id:uid(),personId:uid()},new Date().toISOString()))}/>}}/>
     <SharedGroupUpdateNotice updates={updates}/>
     <View style={{flex:1}} pointerEvents={updates.blocked?'none':'auto'} accessibilityElementsHidden={!!(updates.changed||updates.unavailable)} importantForAccessibility={updates.changed||updates.unavailable?'no-hide-descendants':'auto'}>
     <EventOverview key={event.id} event={event} finishing={finishing} mutating={finishing||deleting||finalizing} finishError={finishError} refreshError={accountRefreshError} onRefresh={()=>refreshAccount()}
       onDeleteExpense={expense=>{if(!finishLock.current)setSelection({kind:'expense',expense});}}
       onDeleteGroup={()=>{if(!finishLock.current)setSelection({kind:'group'});}} onFinalize={finalize}
-      onAdd={roundId=>router.push({pathname:'/expense/new',params:{groupId:event.id,...(roundId?{roundId}:{})}})}
-      onSaveRound={async options=>{const id=uid();await commitEvent(event.id,false,current=>(current.rounds?.length?addRound:enableRounds)(current,{...options,id,segmentId:uid()},new Date().toISOString()));return id;}}
-      onDeleteRound={roundId=>commitEvent(event.id,false,current=>deleteRound(current,roundId))}
-      onMemberChange={options=>commitEvent(event.id,false,current=>changeMember(current,{...options,id:uid(),personId:uid()},new Date().toISOString()))}
+      onAdd={()=>router.push({pathname:'/expense/new',params:{groupId:event.id}})}
+      onReport={()=>{if(updates.canUseCurrent())router.push({pathname:'/account/[section]',params:{section:'report',groupId:event.sharing.id}});}}
       onOpenExpense={expense=>{if(updates.canUseCurrent())router.push(event.closed||event.readOnly ? {pathname:'/expense/[id]',params:{id:expense.id,groupId:event.id}} : {pathname:'/expense/new',params:{groupId:event.id,expenseId:expense.id}});}}
       onFinish={finish}
       onResult={openResult}/>

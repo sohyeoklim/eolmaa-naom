@@ -1,5 +1,14 @@
 const emptyMemberFriends = () => ({ friends: [], incoming: [], outgoing: [] });
 
+function friendEmail(value) {
+  const email=String(value ?? '').trim().toLowerCase();
+  return email.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?email:null;
+}
+
+function splitFriends(friends) {
+  return { members:friends.filter(friend=>!!friend.friendshipId), saved:friends.filter(friend=>!friend.friendshipId) };
+}
+
 function selectableFriends(savedFriends, memberFriends) {
   return [...savedFriends, ...memberFriends.map(friend => ({
     id: `member:${friend.id}`,
@@ -26,4 +35,4 @@ function friendBalance(memberships) {
   }, { receivable: 0, payable: 0 });
 }
 
-module.exports = { emptyMemberFriends, selectableFriends, friendMemberships, friendBalance };
+module.exports = { emptyMemberFriends, selectableFriends, friendMemberships, friendBalance, friendEmail, splitFriends };

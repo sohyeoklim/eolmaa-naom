@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { linkedSpendingMember, spendingMemberId, setSpendingMember, spendingRecords, spendingPeriod, filterSpending, spendingSummary, closedSpendingGroups, spendingTrend } = require('../src/features/spending/utils/spending');
+const { linkedSpendingMember, spendingMemberId, setSpendingMember, spendingRecords, spendingPeriod, filterSpending, spendingSummary, closedSpendingGroups, spendingTrend, groupSpendingBreakdowns } = require('../src/features/spending/utils/spending');
 const userId = 'user-a', self = { id: 'self:user-a', name: '나', userId };
 const members = [self, { id: 'b', name: '친구' }, { id: 'c', name: '다른 친구' }];
 const receipt = (id, amount, date = '2026-12-02', extra = {}) => ({ id, name: id, amount, date, payer: self.id,
@@ -51,6 +51,69 @@ test('내가 살게는 결제자 부담만 집계하고 내 부담도 결제도 
   const { records } = spendingRecords([group('one', [receipt('my-gift', 10000, '2026-12-01', { sponsored: true }), receipt('their-gift', 20000, '2026-12-01', { sponsored: true, payer: 'b' }), receipt('not-involved', 5000, '2026-12-01', { payer: 'b', items: [{ amount: 5000, people: ['b', 'c'] }] })])], userId);
   assert.equal(records.length, 1);
   assert.equal(records[0].amount, 10000); assert.equal(records[0].paid, 10000);
+});
+
+test('모임 총지출은 내 부담이 없는 지출도 포함하고 결제·정산 사본을 중복 합산하지 않는다',()=>{
+  const shared=receipt('shared',10000);
+  const event=group('one',[shared,
+    receipt('gift',20000,'2026-12-02',{payer:'b',sponsored:true}),
+    receipt('their-taxi',5000,'2026-12-02',{payer:'b',items:[{mode:'equal',amount:5000,people:['b','c']}]}),
+    receipt('paid-only',6000,'2026-12-02',{items:[{mode:'direct',amount:6000,shares:{b:6000}}]})
+  ],{payments:[{from:'b',to:self.id,amount:5000}],revisions:[{expenses:[shared]}],closed:true});
+  const before=JSON.stringify(event),source=spendingRecords([event],userId);
+  const summary=spendingSummary(source.records,spendingPeriod('month','2026-12-02'),{},source.groupRecords);
+  assert.equal(source.records.length,2);
+  assert.equal(source.groupRecords.length,4);
+  assert.equal(summary.amount,5000);
+  assert.equal(summary.paid,16000);
+  assert.equal(summary.groups[0].total,41000);
+  assert.equal(summary.groups[0].amount,5000);
+  assert.equal(JSON.stringify(event),before);
+});
+
+test('모임 총지출에도 동일한 기간·카테고리·모임 필터를 적용하고 내 사용이 0원인 모임도 표시한다',()=>{
+  const events=[group('one',[
+    receipt('older',10000,'2026-11-30'),
+    receipt('meal',20000,'2026-12-01'),
+    receipt('their-cafe',6000,'2026-12-02',{category:'cafe',payer:'b',sponsored:true}),
+    receipt('future-cafe',9000,'2026-12-03',{category:'cafe'})
+  ]),group('two',[receipt('other',4000,'2026-12-02',{category:'cafe'})])];
+  const source=spendingRecords(events,userId),range=spendingPeriod('month','2026-12-02');
+  const summary=spendingSummary(source.records,range,{eventId:'one',categoryId:'cafe'},source.groupRecords);
+  assert.equal(summary.amount,0);
+  assert.equal(summary.records.length,0);
+  assert.deepEqual(summary.groups.map(row=>[row.id,row.amount,row.total]),[['one',0,6000]]);
+  const full=spendingSummary(source.records,range,{eventId:'one'},source.groupRecords);
+  assert.equal(full.amount,10000);
+  assert.equal(full.groups[0].total,26000);
+});
+
+test('개인 사용금액과 모임 총지출은 서로 다른 금액과 순서의 독립 통계로 만든다',()=>{
+  const source=spendingRecords([
+    group('personal-high',[receipt('my-gift',30000,'2026-12-02',{sponsored:true})]),
+    group('group-high',[receipt('their-gift',100000,'2026-12-02',{payer:'b',sponsored:true}),receipt('shared',10000)])
+  ],userId);
+  const summary=spendingSummary(source.records,spendingPeriod('month','2026-12-02'),{},source.groupRecords);
+  const before=JSON.stringify(summary.groups);
+  const charts=groupSpendingBreakdowns(summary.groups);
+  assert.deepEqual(charts.personal.map(row=>[row.id,row.amount]),[['personal-high',30000],['group-high',5000]]);
+  assert.deepEqual(charts.total.map(row=>[row.id,row.amount]),[['group-high',110000],['personal-high',30000]]);
+  assert.equal(JSON.stringify(summary.groups),before);
+  charts.personal[0].amount=0;
+  assert.equal(charts.total.find(row=>row.id==='personal-high').amount,30000);
+});
+
+test('잘못된 지출과 미연결 모임을 모임 총지출에서도 제외하고 합계 범위 초과를 막는다',()=>{
+  const invalid=receipt('bad',9999);invalid.items[0].amount=10000;
+  const source=spendingRecords([group('one',[invalid,receipt('good',10000)]),group('unknown',[receipt('hidden',20000)],{people:members.slice(1)})],userId);
+  const range=spendingPeriod('all','2026-12-02');
+  const summary=spendingSummary(source.records,range,{},source.groupRecords);
+  assert.equal(summary.groups.length,1);
+  assert.equal(summary.groups[0].total,10000);
+  assert.equal(source.issues.length,1);
+  assert.equal(source.missingGroups.length,1);
+  const huge=spendingRecords([group('huge',[1,2].map(id=>receipt(String(id),Number.MAX_SAFE_INTEGER,'2026-12-02',{payer:'b',sponsored:true})))],userId);
+  assert.throws(()=>spendingSummary(huge.records,range,{},huge.groupRecords),/너무 커/);
 });
 
 test('내 부담은 0원이지만 대신 결제한 지출은 결제액으로 별도 집계한다', () => {

@@ -2,7 +2,21 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { settle } = require('../src/features/settlement/utils/settlement');
 const { settlementSummary } = require('../src/features/settlement/utils/settlement-summary');
-const { wonDigits, formatWonDigits } = require('../src/shared/utils/won');
+const { wonDigits, formatWonDigits, formatWonAmount } = require('../src/shared/utils/won');
+
+test('정산 API의 정수 문자열은 BigInt 로케일 지원 없이도 쉼표와 정확한 큰 금액을 표시한다',()=>{
+  const original=BigInt.prototype.toLocaleString;
+  try{
+    BigInt.prototype.toLocaleString=function(){return this.toString();};
+    assert.equal(formatWonAmount('10000'),'10,000원');
+    assert.equal(formatWonAmount('900719925474099312345'),'900,719,925,474,099,312,345원');
+    assert.equal(formatWonAmount(0),'0원');
+    assert.equal(formatWonAmount('-10000'),'-10,000원');
+    assert.equal(formatWonAmount('not-money'),'금액 확인 필요');
+    assert.equal(formatWonAmount(1.5),'금액 확인 필요');
+    assert.equal(formatWonAmount(Number.MAX_SAFE_INTEGER+1),'금액 확인 필요');
+  }finally{BigInt.prototype.toLocaleString=original;}
+});
 
 test('공유문은 지출별 분담과 남은 송금만 표시한다', () => {
   const people = [{ id: 'a', name: '민지' }, { id: 'b', name: '현우' }, { id: 'c', name: '소라' }];

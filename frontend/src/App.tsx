@@ -11,6 +11,7 @@ import AccountProvider from './features/account/hooks/AccountProvider';
 import { Loading } from './shared/components/feedback';
 import ToastProvider from './shared/components/ui/ToastProvider';
 import AppVersionNotice from './features/user/components/AppVersionNotice';
+import CategoryProvider from './features/expense/hooks/CategoryProvider';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 export const unstable_settings = { anchor: '(tabs)' };
@@ -19,6 +20,7 @@ function RootStack() {
   const { session, restoring } = useAuth();
   if (restoring) return <SafeAreaView style={{flex:1,backgroundColor:colors.background}}><Loading label="로그인 상태를 확인하고 있어요"/></SafeAreaView>;
   return <AccountProvider key={session?.token ?? 'signed-out'}>
+    <CategoryProvider>
     <AppVersionNotice/>
     <Stack screenOptions={{headerTitleStyle:{fontFamily:typography.semibold},headerTintColor:colors.textPrimary,headerStyle:{backgroundColor:colors.background},headerShadowVisible:false,contentStyle:{backgroundColor:colors.background}}}>
       <Stack.Protected guard={!session} redirectTo="/">
@@ -35,11 +37,14 @@ function RootStack() {
         <Stack.Screen name="settle/[id]" options={{ title: '중간정산' }}/>
         <Stack.Screen name="expense/new" options={{ title: '지출 추가', presentation: 'modal' }}/>
         <Stack.Screen name="expense/[id]" options={{ title: '지출 상세' }}/>
+        <Stack.Screen name="ledger/new" options={{ title: '가계부 기록' }}/>
+        <Stack.Screen name="ledger/[id]" options={{ title: '가계부 내역' }}/>
       </Stack.Protected>
       <Stack.Screen name="join/[token]" options={{ title: '지난 모임 합류' }}/>
       <Stack.Screen name="legal/[type]" options={{ title: '서비스 정보' }}/>
       <Stack.Screen name="+not-found" options={{ title: '페이지를 찾을 수 없어요' }}/>
     </Stack>
+    </CategoryProvider>
   </AccountProvider>;
 }
 

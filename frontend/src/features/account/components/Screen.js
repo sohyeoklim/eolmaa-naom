@@ -30,5 +30,5 @@ export default function Screen({ children, footer = null, scroll = true, scrollR
 }
 
 export function Missing({ message = '현재 계정에서 해당 기록을 찾을 수 없어요.' }) {
-  return <View><Text style={s.title}>기록을 찾을 수 없어요</Text><Text style={s.sub}>{message}</Text><Link href="/" style={s.link}>모임 목록으로</Link></View>;
+  return <View><Text style={s.title}>기록을 찾을 수 없어요</Text><Text style={s.sub}>{message}</Text><Link href="/groups" style={s.link}>모임 목록으로</Link></View>;
 }

@@ -9,7 +9,7 @@ import { useAccount } from '../../features/account/hooks/AccountProvider';
 import { AccountReady } from '../../features/account/components/Screen';
 import { getDeviceNotificationToken, supportsDeviceNotifications } from '../../features/notification/api/device-notifications';
 
-const groupKinds = new Set(['member_joined', 'ready_to_finalize', 'owner_transferred']);
+const groupKinds = new Set(['member_joined', 'ready_to_finalize', 'owner_transferred', 'disconnect_requested', 'disconnect_resolved']);
 
 export default function NotificationsScreen() {
   const router = useRouter();
@@ -27,7 +27,7 @@ export default function NotificationsScreen() {
       try { if (!item.read) await markNotificationsRead(item.id); }
       catch { setToast('읽음 상태를 저장하지 못했어요.', 'error'); return; }
       if(item.kind==='service_notice'){router.push({pathname:'/account/notices',params:{articleId:(item.eventId||'').replace(/^notice:/,'')}});return;}
-      if (!item.eventId) { router.navigate('/'); return; }
+      if (!item.eventId) { router.navigate('/groups'); return; }
       if (item.kind === 'owner_transferred' && (!await refreshAccount({manual:true}) || !await refreshSharing())) {
         setToast('인계받은 모임을 불러오지 못했어요. 저장 상태와 연결을 확인한 뒤 다시 열어 주세요.', 'error');
         return;

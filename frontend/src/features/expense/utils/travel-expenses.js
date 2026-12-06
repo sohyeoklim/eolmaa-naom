@@ -13,6 +13,12 @@ const maxAmount = BigInt(Number.MAX_SAFE_INTEGER);
 const day = 86400000;
 const utcDay = date => Date.parse(`${date}T00:00:00Z`);
 
+function previousRateDate(date) {
+  if (!validDateKey(date)) return '';
+  const previous = new Date(utcDay(date) - day).toISOString().slice(0, 10);
+  return validDateKey(previous) ? previous : '';
+}
+
 function parseForeignAmount(input, currency) {
   if (!isForeignCurrency(currency)) return null;
   const text = String(input ?? '').trim().replace(/,/g, '');
@@ -164,10 +170,10 @@ function seedForeignShares(items, currency, minorAmount) {
     (item.foreignShares ? Object.entries(item.foreignShares) : totals[index]).map(([id, amount]) => [id, formatForeignAmount(currency, amount, false)])) }));
 }
 
-function foreignDirectItems(items, payment, order, previous) {
+function foreignDirectItems(items, payment, order, previous, targetWon) {
   const { currency, minorAmount, rate } = payment;
-  const won = convertToWon(currency, minorAmount, rate);
-  if (!won) throw Error('외화 결제 금액과 환율을 확인해 주세요.');
+  const won = targetWon ?? convertToWon(currency, minorAmount, rate);
+  if (!Number.isSafeInteger(won) || won < 0 || (targetWon === undefined && !won) || !rateParts(rate)) throw Error('외화 결제 금액과 환율을 확인해 주세요.');
   const position = new Map(order.map((id, index) => [id, index]));
   const shares = items.map(item => readForeignShares(item, currency));
   if (shares.some(values => !values.length)) throw Error('각 항목에서 멤버별 부담액을 입력해 주세요.');
@@ -250,5 +256,5 @@ function travelExpenseSections(event, expenses) {
 }
 
 module.exports = { travelCurrencies, isForeignCurrency, travelCurrencyOf, parseForeignAmount, formatForeignAmount, foreignMoney, convertToWon,
-  savedTravelRate, manualTravelRate, rateDescription, usableRate, rateParts, applyTravelTotal, travelExpenseSections, foreignDirectTotal, seedForeignShares, foreignDirectItems,
-  travelDisplayCurrencies, travelDisplayRate, travelAmountDisplay };
+  savedTravelRate, manualTravelRate, previousRateDate, rateDescription, usableRate, rateParts, applyTravelTotal, travelExpenseSections, foreignDirectTotal, seedForeignShares, foreignDirectItems,
+  travelDisplayCurrencies, travelDisplayRate, travelAmountDisplay, allocateRemainders };

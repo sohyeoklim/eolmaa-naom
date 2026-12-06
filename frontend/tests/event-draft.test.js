@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { eventPeople, activeParticipantIds, selfParticipant, addEventFriends, addEventPerson, removeEventPerson } = require('../src/features/group/utils/event-draft');
+const { eventPeople, selfParticipant, addEventFriends, addEventPerson, removeEventPerson } = require('../src/features/group/utils/event-draft');
 const { settle } = require('../src/features/settlement/utils/settlement');
 const { selectableFriends } = require('../src/features/friend/utils/member-friends');
 
@@ -91,8 +91,7 @@ test('본인과 친구의 새 모임을 저장하면 두 멤버 모두 실제 �
 test('지출에서 멤버를 제외해도 다른 지출의 기본 멤버와 이전 부담은 유지한다', () => {
   const event = { people: ['a', 'b', 'c'].map(id => ({ id })), inactive: ['c'] };
   const old = { payer: 'a', amount: 30000, items: [{ amount: 30000, people: ['a', 'b', 'c'] }] };
-  assert.deepEqual(activeParticipantIds(event),['a','b','c']);
-  const next = { payer: 'a', amount: 20000, items: [{ amount: 20000, people: activeParticipantIds(event).filter(id=>id!=='c') }] };
+  const next = { payer: 'a', amount: 20000, items: [{ amount: 20000, people: event.people.map(person=>person.id).filter(id=>id!=='c') }] };
   const result = settle(event.people, [old, next]);
   assert.equal(result.totals.c.owed, 10000);
   assert.equal(result.totals.b.owed, 20000);
