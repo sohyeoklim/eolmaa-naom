@@ -33,7 +33,7 @@ class LaunchReadinessMySqlTest {
  HttpResponse<String> call(String path,Object body,String token)throws Exception{var b=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path)).timeout(java.time.Duration.ofSeconds(20));if(token!=null)b.header("Authorization","Bearer "+token);if(body!=null)b.header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(body)));return client.send(b.build(),HttpResponse.BodyHandlers.ofString());}
  JsonNode json(HttpResponse<String> r){return mapper.readTree(r.body());}
  void status(int expected,HttpResponse<String> r){assertEquals(expected,r.statusCode(),r.body());}
- @BeforeAll void prepare(){assertEquals(25,jdbc.queryForObject("SELECT MAX(CAST(version AS UNSIGNED)) FROM flyway_schema_history WHERE success=TRUE",Integer.class));assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM legal_document WHERE published=TRUE AND version NOT LIKE 'test-only%'",Integer.class));
+ @BeforeAll void prepare(){assertEquals(34,jdbc.queryForObject("SELECT MAX(CAST(version AS UNSIGNED)) FROM flyway_schema_history WHERE success=TRUE",Integer.class));assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM legal_document WHERE published=TRUE AND version NOT LIKE 'test-only%'",Integer.class));
   for(var pair:List.of(List.of(terms,"terms"),List.of(privacy,"privacy"),List.of(optional,"optional_profile")))jdbc.update("INSERT INTO legal_document(id,document_type,version,title,body,effective_at,published,consent_required,reconfirm,created_at,updated_at) VALUES (?,?,?,'테스트 전용 문서','법적 효력 없는 테스트 fixture',UTC_TIMESTAMP(6)-INTERVAL 1 DAY,TRUE,?,FALSE,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",pair.get(0),pair.get(1),"test-only-"+terms.substring(0,8),!pair.get(1).equals("optional_profile"));
   jdbc.update("INSERT INTO service_configuration(config_key,payload,updated_at) VALUES ('operator',?,UTC_TIMESTAMP(6)) ON DUPLICATE KEY UPDATE payload=VALUES(payload)","{\"minimumAge\":14}");
  }
@@ -54,9 +54,9 @@ class LaunchReadinessMySqlTest {
   jdbc.update("UPDATE legal_document SET published=FALSE WHERE document_type IN (?,?)","terms","privacy");
   try{status(503,call("/api/auth/register",registration(),null));assertFalse(json(call("/api/service/legal",null,null)).path("registrationReady").asBoolean());var draft=call("/public/terms",null,null);status(200,draft);assertTrue(draft.body().contains("미시행"));}finally{jdbc.update("UPDATE legal_document SET published=TRUE WHERE id IN (?,?)",terms,privacy);}
  }
- @Test @Order(4) void profileBelongsToSessionAndImagesAreValidatedAndStored()throws Exception{
+ @Test @Order(4) void profileBelongsToSessionAndPhotoUploadsAreRetired()throws Exception{
   var a=account();var b=account();var r=new HashMap<String,Object>();r.put("nickname","무시할 별명");r.put("userId",b.id());r.put("fullName","내 이름");status(200,call("/api/auth/me",r,a.token()));assertEquals("내 이름",jdbc.queryForObject("SELECT nickname FROM `user` WHERE id=?",String.class,a.id()));assertEquals("테스트 성명",jdbc.queryForObject("SELECT nickname FROM `user` WHERE id=?",String.class,b.id()));
-  var image=new java.awt.image.BufferedImage(2,2,java.awt.image.BufferedImage.TYPE_INT_RGB);var bytes=new java.io.ByteArrayOutputStream();javax.imageio.ImageIO.write(image,"png",bytes);String encoded=Base64.getEncoder().encodeToString(bytes.toByteArray());status(200,call("/api/service/profile/image",Map.of("image",encoded,"userId",b.id()),a.token()));assertTrue(jdbc.queryForObject("SELECT OCTET_LENGTH(image_data) FROM user_profile_image WHERE user_id=?",Integer.class,a.id())>0);assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM user_profile_image WHERE user_id=?",Integer.class,b.id()));status(400,call("/api/service/profile/image",Map.of("image",Base64.getEncoder().encodeToString("<svg/>".getBytes())),a.token()));status(200,call("/api/service/profile/image",Collections.singletonMap("image",null),a.token()));assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM user_profile_image WHERE user_id=?",Integer.class,a.id()));
+  status(404,call("/api/service/profile/image",Map.of("image","retired upload"),a.token()));assertFalse(json(call("/api/service/profile",null,a.token())).has("image"));assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='user_profile_image'",Integer.class));
  }
  @Test @Order(5) void optionalConsentWithdrawalDeletesProfileFieldsAndRetainsRealHistory()throws Exception{
   var a=account();var profile=Map.of("nickname","선택 회원","birthDate","2000-01-01","gender","female");status(400,call("/api/auth/me",profile,a.token()));
@@ -82,7 +82,7 @@ class LaunchReadinessMySqlTest {
  Shared shared()throws Exception{var a=account();var b=account();status(200,call("/api/service/consents",Map.of("consents",required()),a.token()));String eventId=UUID.randomUUID().toString();var event=Map.of("id",eventId,"name","저녁","people",List.of(Map.of("id","a","name","총무"),Map.of("id","b","name","모임원")),"expenses",List.of(Map.of("id","meal","name","저녁 식사","date","2026-12-01","payer","a","amount",90000,"items",List.of(Map.of("mode","equal","amount",90000,"people",List.of("a","b"))))),"payments",List.of());status(200,call("/api/account-data",Map.of("expectedRevision",0,"data",Map.of("friends",List.of(),"groups",List.of(),"events",List.of(event))),a.token()));var invite=call("/api/shared-groups/invitations",Map.of("eventId",eventId,"ownerMemberId","a","memberId","b","recipientId",b.id()),a.token());status(200,invite);String id=json(invite).path("groupId").asText();status(200,call("/api/shared-groups/invitations/"+json(invite).path("id").asText()+"/accept",Map.of(),b.token()));return new Shared(a,b,id,eventId);}
  @Test @Order(9) void reportAndBlockDoNotChangeMoneyAndRejectOutsiders()throws Exception{
   var s=shared();var outsider=account();String before=jdbc.queryForObject("SELECT payload FROM account_data WHERE user_id=? ORDER BY revision DESC LIMIT 1",String.class,s.owner().id());
-  var report=Map.of("groupId",s.id(),"memberId","a","reason","inappropriate","detail","표시 내용 검토 요청","requestId",UUID.randomUUID().toString());status(404,call("/api/service/reports",report,outsider.token()));String rid=json(call("/api/service/reports",report,s.member().token())).path("id").asText();assertEquals(rid,json(call("/api/service/reports",report,s.member().token())).path("id").asText());status(200,call("/api/service/blocks",Map.of("groupId",s.id(),"memberId","a"),s.member().token()));assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM user_block WHERE user_id=? AND target_user_id=?",Integer.class,s.member().id(),s.owner().id()));assertEquals(before,jdbc.queryForObject("SELECT payload FROM account_data WHERE user_id=? ORDER BY revision DESC LIMIT 1",String.class,s.owner().id()));status(403,call("/api/member-friends/requests",Map.of("memberCode",s.owner().id()),s.member().token()));status(200,call("/api/shared-groups/"+s.id(),null,s.member().token()));
+  var report=Map.of("groupId",s.id(),"memberId","a","reason","inappropriate","detail","표시 내용 검토 요청","requestId",UUID.randomUUID().toString());status(404,call("/api/service/reports",report,outsider.token()));String rid=json(call("/api/service/reports",report,s.member().token())).path("id").asText();assertEquals(rid,json(call("/api/service/reports",report,s.member().token())).path("id").asText());status(200,call("/api/service/blocks",Map.of("groupId",s.id(),"memberId","a"),s.member().token()));assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM user_block WHERE user_id=? AND target_user_id=?",Integer.class,s.member().id(),s.owner().id()));assertEquals(before,jdbc.queryForObject("SELECT payload FROM account_data WHERE user_id=? ORDER BY revision DESC LIMIT 1",String.class,s.owner().id()));status(403,call("/api/member-friends/requests",Map.of("email",jdbc.queryForObject("SELECT email FROM local_account WHERE user_id=?",String.class,s.owner().id())),s.member().token()));status(200,call("/api/shared-groups/"+s.id(),null,s.member().token()));
   assertEquals("45000",json(call("/api/service/settlements",null,s.member().token())).path("pay").asText());assertEquals("45000",json(call("/api/service/settlements",null,s.owner().token())).path("receive").asText());
   var operator=account();jdbc.update("INSERT INTO admin_user VALUES (?,UTC_TIMESTAMP(6))",operator.id());status(200,call("/api/service/admin/reports/"+rid+"/redact",Map.of(),operator.token()));var after=json(call("/api/shared-groups/"+s.id(),null,s.owner().token()));assertEquals("표시 제한된 이름",after.path("people").get(0).path("name").asText());assertEquals(mapper.readTree(before).path("events").get(0).path("expenses"),after.path("expenses"));assertEquals("45000",json(call("/api/service/settlements",null,s.member().token())).path("pay").asText());
  }
@@ -166,6 +166,68 @@ class LaunchReadinessMySqlTest {
    if(origin.startsWith("http://localhost")){status(200,response);assertEquals(origin,response.headers().firstValue("Access-Control-Allow-Origin").orElse(""));}
    else{status(403,response);assertTrue(response.headers().firstValue("Access-Control-Allow-Origin").isEmpty());}
   }
+ }
+ @Test @Order(24) void personalLedgerCrudIsPrivateIdempotentAndPreservesSharedDocuments()throws Exception{
+  var s=shared();String original=jdbc.queryForObject("SELECT payload FROM account_data WHERE user_id=? ORDER BY revision DESC LIMIT 1",String.class,s.owner().id());
+  String id=UUID.randomUUID().toString();String day=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).toString();
+  var entry=new HashMap<String,Object>(Map.of("id",id,"expectedRevision",0,"kind","expense","amount",12000,"category","meal","date",day,"title","개인 점심 검증","memo","PRIVATE-LEDGER-ONLY"));
+  status(200,call("/api/ledger/entries",entry,s.owner().token()));status(200,call("/api/ledger/entries",entry,s.owner().token()));
+  assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM personal_ledger_entry WHERE user_id=? AND id=?",Integer.class,s.owner().id(),id));
+  status(404,call("/api/ledger/entries/"+id,null,s.member().token()));status(401,call("/api/ledger/entries?month="+day.substring(0,7),null,null));
+  assertFalse(call("/api/shared-groups/"+s.id(),null,s.member().token()).body().contains("PRIVATE-LEDGER-ONLY"));
+  assertEquals(original,jdbc.queryForObject("SELECT payload FROM account_data WHERE user_id=? ORDER BY revision DESC LIMIT 1",String.class,s.owner().id()));
+  entry.put("expectedRevision",1);entry.put("amount",15000);entry.put("date","2026-01-01");
+  status(200,call("/api/ledger/entries/"+id,entry,s.owner().token()));status(409,call("/api/ledger/entries/"+id,entry,s.owner().token()));
+  assertEquals(15000,jdbc.queryForObject("SELECT amount FROM personal_ledger_entry WHERE user_id=? AND id=?",Long.class,s.owner().id(),id));
+  assertTrue(json(call("/api/ledger/entries?month=2026-01",null,s.owner().token())).path("items").toString().contains(id));
+  status(409,call("/api/ledger/entries/"+id+"/delete",Map.of("expectedRevision",1),s.owner().token()));
+  status(200,call("/api/ledger/entries/"+id+"/delete",Map.of("expectedRevision",2),s.owner().token()));
+  status(404,call("/api/ledger/entries/"+id,null,s.owner().token()));
+  assertEquals("",jdbc.queryForObject("SELECT memo FROM personal_ledger_entry WHERE user_id=? AND id=?",String.class,s.owner().id(),id));
+ }
+ @Test @Order(25) void liveSnapshotsVerifyPersonalAndGroupConsumptionWithoutDuplicatedSettlementIncome()throws Exception{
+  var a=account();status(200,call("/api/service/consents",Map.of("consents",required()),a.token()));
+  String day=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).toString(),self="self:"+a.id();
+  var people=List.of(Map.of("id",self,"name","나"),Map.of("id","b","name","친구 나"),Map.of("id","c","name","친구 다"),Map.of("id","d","name","친구 라"));
+  var expense=mapper.valueToTree(Map.of("id","meal","name","네 명의 저녁","date",day,"payer",self,"amount",120000,"category","meal","items",List.of(Map.of("mode","equal","amount",120000,"people",List.of(self,"b","c","d")))));
+  var event=mapper.createObjectNode().put("id","ledger-live-group").put("name","가계부 연동 검증").put("closed",false);
+  event.set("people",mapper.valueToTree(people));event.putArray("expenses").add(expense);event.putArray("payments");
+  var data=mapper.createObjectNode();data.putArray("friends");data.putArray("groups");data.putArray("events").add(event);
+  status(200,call("/api/account-data",Map.of("expectedRevision",0,"data",data),a.token()));
+  status(200,call("/api/ledger/entries",Map.of("id","live-personal","expectedRevision",0,"kind","expense","amount",5000,"category","cafe","date",day,"title","나만의 커피","memo","개인 메모"),a.token()));
+  var snapshots=new ArrayList<Map<String,Object>>();
+  captureLedgerSnapshot(snapshots,a,day,35000,90000);
+  for(String from:List.of("b","c","d"))event.withArray("payments").addObject().put("id",from).put("from",from).put("to",self).put("amount",30000).put("kind","interim").put("at",day+"T01:00:00Z");
+  status(200,call("/api/account-data",Map.of("expectedRevision",1,"data",data),a.token()));captureLedgerSnapshot(snapshots,a,day,35000,0);
+  for(var payment:event.path("payments"))((tools.jackson.databind.node.ObjectNode)payment).put("voided",true);
+  status(200,call("/api/account-data",Map.of("expectedRevision",2,"data",data),a.token()));captureLedgerSnapshot(snapshots,a,day,35000,90000);
+  event.putArray("expenses");
+  status(200,call("/api/account-data",Map.of("expectedRevision",3,"data",data),a.token()));captureLedgerSnapshot(snapshots,a,day,5000,0);
+  java.nio.file.Files.writeString(java.nio.file.Path.of("build/integrated-ledger-live.json"),mapper.writeValueAsString(snapshots));
+ }
+ void captureLedgerSnapshot(List<Map<String,Object>> output,Account a,String day,long expense,long receive)throws Exception{
+  var account=json(call("/api/account-data",null,a.token())).path("data");
+  assertEquals(account,mapper.readTree(jdbc.queryForObject("SELECT payload FROM account_data WHERE user_id=? ORDER BY revision DESC LIMIT 1",String.class,a.id())));
+  var personal=json(call("/api/ledger/entries?month="+day.substring(0,7),null,a.token())).path("items");
+  assertEquals(5000,jdbc.queryForObject("SELECT amount FROM personal_ledger_entry WHERE user_id=? AND id='live-personal'",Long.class,a.id()));
+  assertEquals(Long.toString(receive),json(call("/api/service/settlements",null,a.token())).path("receive").asText());
+  output.add(Map.of("userId",a.id(),"month",day.substring(0,7),"today",day,"personalEntries",personal,"events",account.path("events"),"expectedExpense",expense,"expectedReceive",receive));
+ }
+ @Test @Order(26) void userCategoriesArePrivateAndHiddenCategoriesPreserveLedgerHistoryUntilAccountDeletion()throws Exception{
+  var a=account();var other=account();String id="c_"+UUID.randomUUID().toString().replace("-","").substring(0,30),entryId=UUID.randomUUID().toString();
+  var category=new HashMap<String,Object>(Map.of("id",id,"kind","expense","label","반려동물","expectedRevision",0,"archived",false));
+  status(200,call("/api/expense-categories",category,a.token()));status(200,call("/api/expense-categories",category,a.token()));
+  assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM expense_category WHERE user_id=?",Integer.class,a.id()));
+  assertEquals(0,json(call("/api/expense-categories",null,other.token())).path("items").size());
+  var expense=new HashMap<String,Object>(Map.of("id",entryId,"expectedRevision",0,"kind","expense","amount",5000,"category",id,"date","2026-01-01","title","사료","memo","개인 분류"));
+  status(400,call("/api/ledger/entries",expense,other.token()));status(200,call("/api/ledger/entries",expense,a.token()));
+  category.put("expectedRevision",1);category.put("label","반려동물 생활");status(200,call("/api/expense-categories/"+id,category,a.token()));
+  category.put("expectedRevision",2);category.put("archived",true);status(200,call("/api/expense-categories/"+id,category,a.token()));
+  assertEquals(id,json(call("/api/ledger/entries/"+entryId,null,a.token())).path("category").asText());
+  expense.put("id",UUID.randomUUID().toString());status(400,call("/api/ledger/entries",expense,a.token()));
+  status(200,call("/api/service/deletion",Map.of("password","password1234","confirmed",true,"successors",Map.of()),a.token()));
+  assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM expense_category WHERE user_id=?",Integer.class,a.id()));
+  assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM personal_ledger_entry WHERE user_id=?",Integer.class,a.id()));
  }
  @Test @Order(19) void reportedExpenseCanBeRedactedWithoutChangingMoneyOrParticipants()throws Exception{
   var s=shared();var before=json(call("/api/shared-groups/"+s.id(),null,s.owner().token()));var operator=account();jdbc.update("INSERT INTO admin_user VALUES (?,UTC_TIMESTAMP(6))",operator.id());var report=Map.of("groupId",s.id(),"expenseId","meal","reason","privacy","detail","지출 제목 검토 요청","requestId",UUID.randomUUID().toString());String id=json(call("/api/service/reports",report,s.member().token())).path("id").asText();status(200,call("/api/service/admin/reports/"+id+"/redact",Map.of(),operator.token()));var after=json(call("/api/shared-groups/"+s.id(),null,s.member().token()));assertEquals("표시 제한된 지출",after.path("expenses").get(0).path("name").asText());assertEquals(before.path("people"),after.path("people"));assertEquals(before.path("payments"),after.path("payments"));assertEquals(SettlementCalculation.transfers(before),SettlementCalculation.transfers(after));

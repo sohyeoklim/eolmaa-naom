@@ -8,9 +8,7 @@ import kr.jeongchongmu.auth.service.AuthService;
 import kr.jeongchongmu.global.security.ServiceAccess;
 import kr.jeongchongmu.legal.service.LegalService;
 import kr.jeongchongmu.user.dto.ProfileRequest;
-import kr.jeongchongmu.user.repository.UserRepository;
 import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.ObjectMapper;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -18,7 +16,17 @@ import static org.mockito.Mockito.*;
 class RealNameProfileTest {
     final AuthService auth = mock(AuthService.class);
     final LegalService legal = mock(LegalService.class);
-    final UserProfileService profiles = new UserProfileService(mock(JdbcTemplate.class), mock(UserRepository.class), mock(ServiceAccess.class), auth, legal);
+    final UserProfileService profiles = new UserProfileService(mock(ServiceAccess.class), auth, legal);
+
+    @Test void profileContainsAccountAndAdminDetailsWithoutPhotoData() {
+        var access=mock(ServiceAccess.class);
+        when(access.user("token")).thenReturn("member");
+        when(access.profile("token")).thenReturn(Map.of("id","member","nickname","홍길동","email","name@example.test"));
+        when(access.isAdmin("member")).thenReturn(true);
+        var profile=new UserProfileService(access,auth,legal).profile("token");
+        assertEquals("홍길동",profile.get("nickname"));assertEquals(true,profile.get("admin"));
+        assertFalse(profile.containsKey("image"));
+    }
 
     @Test void registrationAcceptsNoNicknameAndChecksTheDisplayedRealName() {
         var request = new ObjectMapper().readValue("{\"email\":\"name@example.test\",\"password\":\"password123\",\"fullName\":\"홍길동\",\"consents\":[],\"ageConfirmed\":true}", RegisterRequest.class);

@@ -6,6 +6,8 @@ import kr.jeongchongmu.auth.service.AuthService;
 import kr.jeongchongmu.global.util.ServiceValues;
 import kr.jeongchongmu.group.controller.SharedGroupController;
 import kr.jeongchongmu.group.controller.GroupChangesController;
+import kr.jeongchongmu.group.controller.GroupDisconnectController;
+import kr.jeongchongmu.group.repository.GroupDisconnectRepository;
 import kr.jeongchongmu.notification.controller.GroupNotificationsController;
 import kr.jeongchongmu.notification.service.GroupNotifications;
 import kr.jeongchongmu.notification.service.NotificationPush;
@@ -40,6 +42,7 @@ class SharedGroupAccessTest {
     JdbcTemplate jdbc;
     SharedGroupService service;
     GroupNotifications notifications;
+    GroupDisconnectService disconnects;
     DataSourceTransactionManager transactions;
     MockMvc mvc;
     ObjectMapper mapper=new ObjectMapper();
@@ -55,7 +58,7 @@ class SharedGroupAccessTest {
         jdbc.execute("CREATE TABLE auth_session(token_hash CHAR(64) PRIMARY KEY,user_id CHAR(36),expires_at DATETIME(6))");
         jdbc.execute("CREATE TABLE account_data_head(user_id CHAR(36) PRIMARY KEY,revision BIGINT)");
         jdbc.execute("CREATE TABLE account_data(user_id CHAR(36),revision BIGINT,payload LONGTEXT,created_at DATETIME(6),PRIMARY KEY(user_id,revision))");
-        for (String file : List.of("V9__shared_group.sql", "V11__member_friendship.sql", "V12__closed_group_join_links.sql", "V13__group_notifications.sql", "V16__account_support_and_release.sql")) {
+        for (String file : List.of("V9__shared_group.sql", "V11__member_friendship.sql", "V12__closed_group_join_links.sql", "V13__group_notifications.sql", "V16__account_support_and_release.sql", "V26__group_disconnect_requests.sql")) {
             String migration = Files.readString(Path.of("src/main/resources/db/migration/mysql", file)).replaceAll("(?m)--.*$", "").replace(" CHARACTER SET ascii COLLATE ascii_bin", "");
             for (String statement : migration.split(";")) if (!statement.isBlank()) jdbc.execute(statement);
         }
@@ -71,9 +74,10 @@ class SharedGroupAccessTest {
         var push = new NotificationPush(jdbc, mapper, false, "");
         notifications = transactional(new GroupNotifications(jdbc, mapper, push));
         service = transactional(new SharedGroupService(jdbc, mapper, notifications));
+        disconnects=transactional(new GroupDisconnectService(new GroupDisconnectRepository(jdbc),service,notifications));
         var auth=mock(AuthService.class);
         when(auth.me(any())).thenAnswer(invocation->{String header=invocation.getArgument(0);for(String id:List.of(owner,member,outsider))if(("Bearer "+id).equals(header))return Map.of("id",id);throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);});
-        mvc=MockMvcBuilders.standaloneSetup(new SharedGroupController(auth,service), transactional(new AccountDataController(transactional(new AccountDataService(jdbc,mapper,auth,service,new AccountDataRepository(jdbc,mapper,event -> {}))))),
+        mvc=MockMvcBuilders.standaloneSetup(new SharedGroupController(auth,service),new GroupDisconnectController(auth,disconnects), transactional(new AccountDataController(transactional(new AccountDataService(jdbc,mapper,auth,service,new AccountDataRepository(jdbc,mapper,event -> {}))))),
             new GroupNotificationsController(auth, notifications, push)).build();
     }
 
@@ -94,6 +98,113 @@ class SharedGroupAccessTest {
     Map<String,Object> invite() { return service.invite(owner,"dinner","a","b",member); }
     String gid(Map<String,Object> invitation) { return (String)invitation.get("groupId"); }
     String iid(Map<String,Object> invitation) { return (String)invitation.get("id"); }
+
+    String joinedGroup() { var invitation=invite();service.respond(member,iid(invitation),true);return gid(invitation); }
+    String disconnectRequest(String group) { return (String)disconnects.request(member,group).get("id"); }
+
+    @Test void memberCanRequestOnlyTheirCurrentBindingAndOtherMembersCannotSeeIt() throws Exception {
+        String id=joinedGroup();
+        mvc.perform(post("/api/shared-groups/"+id+"/disconnect-requests")).andExpect(status().isUnauthorized());
+        assertThrows(ResponseStatusException.class,()->disconnects.request(outsider,id));
+        assertThrows(ResponseStatusException.class,()->disconnects.request(owner,id));
+        var response=mvc.perform(post("/api/shared-groups/"+id+"/disconnect-requests").header("Authorization","Bearer member")
+            .contentType("application/json").content("{\"userId\":\"outsider\",\"memberId\":\"c\"}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("pending")).andReturn();
+        String request=mapper.readTree(response.getResponse().getContentAsByteArray()).path("id").asText();
+        assertEquals(member,jdbc.queryForObject("SELECT user_id FROM group_disconnect_request WHERE id=?",String.class,request));
+        assertEquals("b",jdbc.queryForObject("SELECT member_id FROM group_disconnect_request WHERE id=?",String.class,request));
+        assertEquals("b",service.detail(member,id).path("sharing").path("memberId").asText());
+        mvc.perform(get("/api/shared-groups/"+id+"/disconnect-requests").header("Authorization","Bearer member"))
+            .andExpect(jsonPath("$.role").value("member")).andExpect(jsonPath("$.requests[0].id").value(request))
+            .andExpect(jsonPath("$.requests[0].requesterName").doesNotExist()).andExpect(jsonPath("$.requests[0].userId").doesNotExist());
+        var other=service.invite(owner,"dinner","a","c",outsider);service.respond(outsider,(String)other.get("id"),true);
+        mvc.perform(get("/api/shared-groups/"+id+"/disconnect-requests").header("Authorization","Bearer outsider"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.requests.length()").value(0));
+        mvc.perform(get("/api/shared-groups/"+id+"/disconnect-requests").header("Authorization","Bearer owner"))
+            .andExpect(jsonPath("$.requests.length()").value(1)).andExpect(jsonPath("$.requests[0].memberId").value("b"));
+    }
+
+    @Test void approvingDisconnectRemovesOnlyAccessAndPreservesTheEntireLedger() throws Exception {
+        String id=joinedGroup(),request=disconnectRequest(id);
+        String original=jdbc.queryForObject("SELECT payload FROM account_data WHERE user_id=? AND revision=0",String.class,owner);
+        assertEquals("pending",disconnects.request(member,id).get("status"));
+        mvc.perform(post("/api/shared-groups/"+id+"/disconnect-requests/"+request+"/decision").header("Authorization","Bearer member")
+            .contentType("application/json").content("{\"approve\":true}")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/shared-groups/"+id+"/disconnect-requests/"+request+"/decision").header("Authorization","Bearer owner")
+            .contentType("application/json").content("{}")).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/shared-groups/"+id+"/disconnect-requests/"+request+"/decision").header("Authorization","Bearer owner")
+            .contentType("application/json").content("{\"approve\":true}")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("approved"));
+        assertThrows(ResponseStatusException.class,()->service.detail(member,id));
+        assertEquals(original,jdbc.queryForObject("SELECT payload FROM account_data WHERE user_id=? AND revision=0",String.class,owner));
+        assertEquals(0,jdbc.queryForObject("SELECT revision FROM account_data_head WHERE user_id=?",Integer.class,owner));
+        assertEquals("approved",disconnects.decide(owner,id,request,false).get("status"));
+        assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM account_notification WHERE user_id=? AND kind='disconnect_requested'",Integer.class,owner));
+        assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM account_notification WHERE user_id=? AND kind='disconnect_resolved'",Integer.class,member));
+        assertNull(jdbc.queryForObject("SELECT event_id FROM account_notification WHERE user_id=? AND kind='disconnect_resolved'",String.class,member));
+    }
+
+    @Test void rejectionPreservesMembershipAndANewRequestHasANewDecisionIdentity() {
+        String id=joinedGroup(),first=disconnectRequest(id);
+        assertEquals("rejected",disconnects.decide(owner,id,first,false).get("status"));
+        assertNotNull(service.detail(member,id));
+        String second=disconnectRequest(id);assertNotEquals(first,second);
+        assertEquals("rejected",disconnects.decide(owner,id,first,true).get("status"));
+        assertEquals("pending",jdbc.queryForObject("SELECT status FROM group_disconnect_request WHERE id=?",String.class,second));
+        assertNotNull(service.detail(member,id));
+    }
+
+    @Test void finalizedGroupsCanDisconnectWithoutChangingLockedAmountsAndRequestsAreGroupScoped() {
+        String id=joinedGroup();
+        var data=document("private-friend","dinner",90000);
+        var event=(tools.jackson.databind.node.ObjectNode)data.path("events").get(0);
+        event.put("closed",true);event.put("settlementFinalized",true);saveRaw(owner,1,data);
+        String request=disconnectRequest(id);
+        jdbc.update("INSERT INTO shared_group(id,owner_user_id,event_id,owner_member_id,created_at) VALUES ('other-group',?,'secret','a',CURRENT_TIMESTAMP)",owner);
+        assertThrows(ResponseStatusException.class,()->disconnects.decide(owner,"other-group",request,true));
+        String before=jdbc.queryForObject("SELECT payload FROM account_data WHERE user_id=? AND revision=1",String.class,owner);
+        assertEquals("approved",disconnects.decide(owner,id,request,true).get("status"));
+        assertEquals(before,jdbc.queryForObject("SELECT payload FROM account_data WHERE user_id=? AND revision=1",String.class,owner));
+        assertEquals(1,jdbc.queryForObject("SELECT revision FROM account_data_head WHERE user_id=?",Integer.class,owner));
+    }
+
+    @Test void oldRequestCannotDisconnectARelinkedAccountAndCurrentOwnerMustApprove() {
+        String id=joinedGroup(),old=disconnectRequest(id);
+        service.removeMember(owner,id,member);
+        var invitation=invite();service.respond(member,iid(invitation),true);
+        assertEquals("cancelled",disconnects.decide(owner,id,old,true).get("status"));
+        assertNotNull(service.detail(member,id));
+        String request=disconnectRequest(id);
+        saveRaw(outsider,0,document("other","dinner",90000));
+        jdbc.update("UPDATE shared_group SET owner_user_id=? WHERE id=?",outsider,id);
+        assertThrows(ResponseStatusException.class,()->disconnects.decide(owner,id,request,true));
+        assertEquals("approved",disconnects.decide(outsider,id,request,true).get("status"));
+    }
+
+    @Test void concurrentDisconnectRequestsAndDecisionsAreIdempotent() throws Exception {
+        String id=joinedGroup();
+        try(var pool=java.util.concurrent.Executors.newFixedThreadPool(4)) {
+            var start=new java.util.concurrent.CountDownLatch(1);
+            var jobs=new ArrayList<java.util.concurrent.Future<String>>();
+            for(int i=0;i<4;i++)jobs.add(pool.submit(()->{start.await();return disconnectRequest(id);}));
+            start.countDown();var ids=new HashSet<String>();for(var job:jobs)ids.add(job.get());assertEquals(1,ids.size());
+            String request=ids.iterator().next();
+            var approve=pool.submit(()->disconnects.decide(owner,id,request,true));
+            var reject=pool.submit(()->disconnects.decide(owner,id,request,false));
+            assertEquals(approve.get().get("status"),reject.get().get("status"));
+            assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM group_disconnect_request WHERE group_id=?",Integer.class,id));
+            assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM account_notification WHERE user_id=? AND kind='disconnect_resolved'",Integer.class,member));
+        }
+    }
+
+    @Test void failedApprovalRollsBackMembershipAndRequestState() {
+        String id=joinedGroup(),request=disconnectRequest(id);
+        var failed=mock(GroupNotifications.class);
+        doThrow(new IllegalStateException("test failure")).when(failed).disconnectResolved(eq(member),eq(id),any(),eq(true));
+        var serviceWithFailure=transactional(new GroupDisconnectService(new GroupDisconnectRepository(jdbc),service,failed));
+        assertThrows(IllegalStateException.class,()->serviceWithFailure.decide(owner,id,request,true));
+        assertNotNull(service.detail(member,id));
+        assertEquals("pending",jdbc.queryForObject("SELECT status FROM group_disconnect_request WHERE id=?",String.class,request));
+    }
 
     @Test void ownerHttpSaveImmediatelyNotifiesMemberStreamAndConflictDoesNotNotify() throws Exception {
         var invitation=invite();String id=gid(invitation);service.respond(member,iid(invitation),true);

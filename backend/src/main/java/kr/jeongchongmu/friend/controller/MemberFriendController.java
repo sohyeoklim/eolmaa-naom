@@ -3,11 +3,13 @@ package kr.jeongchongmu.friend.controller;
 import java.util.List;
 import java.util.Map;
 import kr.jeongchongmu.auth.service.AuthService;
+import kr.jeongchongmu.global.config.ServiceApi;
 import kr.jeongchongmu.friend.dto.FriendRequest;
 import kr.jeongchongmu.friend.service.MemberFriendService;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+@ServiceApi
 @RequestMapping("/api/member-friends")
 public class MemberFriendController {
     private final AuthService auth;
@@ -24,10 +26,12 @@ public class MemberFriendController {
     }
 
     @PostMapping("/requests")
-    public Map<String, List<Map<String, String>>> request(@RequestHeader(value="Authorization", required=false) String authorization, @RequestBody FriendRequest request) {
+    public Map<String, Object> request(@RequestHeader(value="Authorization", required=false) String authorization, @RequestBody FriendRequest request) {
         String userId = user(authorization);
-        friends.request(userId, request.memberCode());
-        return friends.list(userId);
+        String outcome = friends.request(userId, request.email());
+        var result = new java.util.LinkedHashMap<String, Object>(friends.list(userId));
+        result.put("requestStatus", outcome);
+        return result;
     }
 
     @PostMapping("/requests/{id}/{action:accept|decline|remove}")

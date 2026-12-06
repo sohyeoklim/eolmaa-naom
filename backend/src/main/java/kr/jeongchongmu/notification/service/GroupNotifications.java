@@ -34,6 +34,14 @@ public class GroupNotifications {
 
     private static String sharedId(String groupId) { return "shared:" + groupId; }
 
+    public void disconnectRequested(String owner,String memberId,JsonNode event) {
+        add(owner,"disconnect_requested","회원 연결 해제 요청",personName(event,memberId)+"님이 "+groupName(event)+" 모임의 연결 해제를 요청했어요. 멤버 관리에서 승인하거나 거절해 주세요.",event.path("id").asText(),false);
+    }
+    public void disconnectResolved(String user,String groupId,JsonNode event,boolean approved) {
+        add(user,"disconnect_resolved",approved?"회원 연결 해제 승인":"회원 연결 해제 요청 거절",
+            groupName(event)+(approved?" 모임의 회원 연결이 해제됐어요. 기존 지출·부담액·정산 기록은 유지돼요.":" 모임의 연결 해제 요청이 거절됐어요. 현재 연결은 유지돼요."),approved?null:sharedId(groupId),false);
+    }
+
     public void ownerTransferred(String groupId, String owner, JsonNode event) {
         add(owner, "owner_transferred", "총무 권한 인계", groupName(event) + " 모임의 새 총무로 지정됐어요. 지출과 정산 내역을 확인해 주세요.", event.path("id").asText(), true);
         if (!event.path("closed").asBoolean() || event.path("settlementFinalized").asBoolean()) return;

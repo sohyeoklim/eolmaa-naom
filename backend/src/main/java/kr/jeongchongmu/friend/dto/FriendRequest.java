@@ -1,3 +1,3 @@
 package kr.jeongchongmu.friend.dto;
 
-public record FriendRequest(String memberCode) {}
+public record FriendRequest(String email) {}

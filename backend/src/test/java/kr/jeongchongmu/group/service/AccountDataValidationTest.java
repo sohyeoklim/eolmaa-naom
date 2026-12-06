@@ -124,6 +124,24 @@ class AccountDataValidationTest {
         save(2, trip).andExpect(status().isOk());
     }
 
+    @Test void alcoholConditionKeepsRatioOrDirectBaseAndServerCalculatesTheStoredItemsOnce() throws Exception {
+        var ratio=data();
+        expense(ratio).put("alcoholSplit",true).put("category","drinks");
+        item(ratio).put("amount",60000).put("mode","ratio").putObject("ratios").put("a","60").put("b","40");
+        var alcohol=expense(ratio).withArray("items").addObject().put("id","alcohol").put("name","술값").put("mode","equal").put("amount",30000);
+        alcohol.putArray("people").add("a").add("b");alcohol.putArray("exempt").add("a");
+        save(0,ratio).andExpect(status().isOk());
+        assertEquals(54000L,SettlementCalculation.transfers(event(ratio)).getFirst().amount());
+        var direct=ratio.deepCopy();
+        item(direct).put("mode","direct").putObject("shares").put("a",20000).put("b",40000);
+        save(1,direct).andExpect(status().isOk());
+        assertEquals(70000L,SettlementCalculation.transfers(event(direct)).getFirst().amount());
+        var stored=fixture.mapper.readTree(fixture.jdbc.queryForObject("SELECT payload FROM account_data WHERE user_id='owner' ORDER BY revision DESC LIMIT 1",String.class));
+        assertTrue(expense(stored).path("alcoholSplit").asBoolean());
+        assertEquals("direct",item(stored).path("mode").asText());
+        assertEquals(2,expense(stored).path("items").size());
+    }
+
     @Test void anUnchangedLegacyEventDoesNotBlockAnUnrelatedAccountEdit() throws Exception {
         var legacy = data(); expense(legacy).remove("date");
         fixture.saveRaw("owner", 1, legacy);

@@ -39,15 +39,7 @@ spring:
       mode: never
   flyway:
     enabled: true
-    locations: classpath:db/migration/mysql
-  jpa:
-    hibernate:
-      ddl-auto: validate
-    open-in-view: false
-    properties:
-      hibernate:
-        jdbc:
-          time_zone: UTC
+    locations: classpath:db/migration/mysql,classpath:kr/jeongchongmu/global/config/migration
 
 server:
   forward-headers-strategy: ${JEONGCHONGMU_FORWARD_HEADERS_STRATEGY:none}

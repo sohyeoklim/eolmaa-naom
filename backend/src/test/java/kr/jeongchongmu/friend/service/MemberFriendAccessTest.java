@@ -5,6 +5,9 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import kr.jeongchongmu.friend.repository.MemberFriendRepository;
+import kr.jeongchongmu.global.exception.ServiceApiErrors;
+import kr.jeongchongmu.global.util.ServiceValues;
 import kr.jeongchongmu.auth.service.AuthService;
 import kr.jeongchongmu.friend.controller.MemberFriendController;
 import kr.jeongchongmu.group.controller.SharedGroupController;
@@ -43,6 +46,7 @@ class MemberFriendAccessTest {
     private final ObjectMapper mapper = new ObjectMapper();
     private JdbcTemplate jdbc;
     private MockMvc mvc;
+    private MemberFriendService friends;
 
     @BeforeEach
     void setup() throws Exception {
@@ -50,9 +54,13 @@ class MemberFriendAccessTest {
         var transactions = new DataSourceTransactionManager(ds);
         jdbc = new JdbcTemplate(ds);
         jdbc.execute("CREATE TABLE `user`(id CHAR(36) PRIMARY KEY,nickname VARCHAR(50),deleted_at DATETIME(6))");
+        jdbc.execute("CREATE TABLE local_account(user_id CHAR(36) PRIMARY KEY,email VARCHAR(254) UNIQUE)");
         jdbc.execute("CREATE TABLE auth_session(token_hash CHAR(64) PRIMARY KEY,user_id CHAR(36),expires_at DATETIME(6))");
-        for (String id : List.of(A, B, C)) jdbc.update("INSERT INTO `user`(id,nickname) VALUES (?,?)", id, id);
-        for (String migration : List.of("V8__account_data.sql", "V9__shared_group.sql", "V11__member_friendship.sql", "V13__group_notifications.sql", "V16__account_support_and_release.sql")) {
+        for (String id : List.of(A, B, C)) {
+            jdbc.update("INSERT INTO `user`(id,nickname) VALUES (?,?)", id, id);
+            jdbc.update("INSERT INTO local_account(user_id,email) VALUES (?,?)",id,email(id));
+        }
+        for (String migration : List.of("V8__account_data.sql", "V9__shared_group.sql", "V11__member_friendship.sql", "V13__group_notifications.sql", "V16__account_support_and_release.sql", "V27__friend_request_limits.sql")) {
             String sql = Files.readString(Path.of("src/main/resources/db/migration/mysql", migration)).replaceAll("(?m)--.*$", "").replace(" CHARACTER SET ascii COLLATE ascii_bin", "");
             for (String statement : sql.split(";")) {
                 if (statement.stripLeading().startsWith("CREATE TABLE")) jdbc.execute(statement);
@@ -67,10 +75,11 @@ class MemberFriendAccessTest {
         });
         var notifications = new GroupNotifications(jdbc, mapper, new NotificationPush(jdbc, mapper, false, ""));
         var sharing = transactional(new SharedGroupService(jdbc, mapper, notifications), transactions);
-        var friends = transactional(new MemberFriendService(jdbc), transactions);
+        var repository = new MemberFriendRepository(jdbc);
+        friends = transactional(new MemberFriendService(repository,transactional(new FriendRequestLimits(repository),transactions)), transactions);
         var account = transactional(new AccountDataController(transactional(new AccountDataService(jdbc,mapper,auth,sharing,new AccountDataRepository(jdbc,mapper,event -> {})),transactions)), transactions);
         mvc = MockMvcBuilders.standaloneSetup(new MemberFriendController(auth, friends),
-            new SharedGroupController(auth, sharing), account).build();
+            new SharedGroupController(auth, sharing), account).setControllerAdvice(new ServiceApiErrors()).build();
     }
 
     @SuppressWarnings("unchecked")
@@ -95,17 +104,23 @@ class MemberFriendAccessTest {
     }
 
     private String friendRequest(String from, String to) throws Exception {
-        return json(postAs(from, FRIENDS + "/requests", Map.of("memberCode", to)))
+        return json(postAs(from, FRIENDS + "/requests", Map.of("email", email(to))))
             .path("outgoing").get(0).path("id").asText();
+    }
+
+    private static String email(String id) { return id+"@example.com"; }
+    private void expireCooldowns() {
+        jdbc.update("UPDATE friend_request_cooldown SET available_at=?",ServiceValues.now().minusSeconds(1));
+        jdbc.update("UPDATE friend_request_attempt SET attempted_at=?",ServiceValues.now().minusDays(2));
     }
 
     @Test
     void onlyRecipientCanAcceptAndBothAccountsSeeTheFriend() throws Exception {
         mvc.perform(get(FRIENDS)).andExpect(status().isUnauthorized());
-        postAs(A, FRIENDS + "/requests", Map.of("memberCode", A)).andExpect(status().isBadRequest());
+        postAs(A, FRIENDS + "/requests", Map.of("email", email(A))).andExpect(status().isBadRequest());
         String id = friendRequest(A, B);
         assertEquals(id, friendRequest(A, B));
-        assertEquals(id, json(postAs(B, FRIENDS + "/requests", Map.of("memberCode", A))).path("incoming").get(0).path("id").asText());
+        assertEquals(id, json(postAs(B, FRIENDS + "/requests", Map.of("email", email(A)))).path("incoming").get(0).path("id").asText());
         assertTrue(getAs(C, FRIENDS).path("incoming").isEmpty());
         postAs(C, FRIENDS + "/requests/" + id + "/accept", Map.of()).andExpect(status().isNotFound());
         postAs(A, FRIENDS + "/requests/" + id + "/accept", Map.of()).andExpect(status().isNotFound());
@@ -115,13 +130,114 @@ class MemberFriendAccessTest {
         assertEquals(B, getAs(A, FRIENDS).path("friends").get(0).path("userId").asText());
         postAs(B, FRIENDS + "/requests/" + id + "/remove", Map.of()).andExpect(status().isOk());
         assertTrue(getAs(A, FRIENDS).path("friends").isEmpty());
+        expireCooldowns();
         String nextId = friendRequest(A, B);
         assertNotEquals(id, nextId);
         postAs(A, FRIENDS + "/requests/" + nextId + "/remove", Map.of()).andExpect(status().isOk());
         assertTrue(getAs(B, FRIENDS).path("incoming").isEmpty());
+        expireCooldowns();
         String declinedId = friendRequest(A, B);
         postAs(B, FRIENDS + "/requests/" + declinedId + "/decline", Map.of()).andExpect(status().isOk());
         assertTrue(getAs(A, FRIENDS).path("outgoing").isEmpty());
+    }
+
+    @Test void emailLookupUsesExactAddressAndKeepsTheAccountAfterEmailChanges() throws Exception {
+        jdbc.update("UPDATE `user` SET nickname='같은 이름'");
+        var sent=json(postAs(A,FRIENDS+"/requests",Map.of("email","  "+email(B).toUpperCase(java.util.Locale.ROOT)+"  ")));
+        assertEquals("sent",sent.path("requestStatus").asText());
+        String id=sent.path("outgoing").get(0).path("id").asText();
+        assertEquals("outgoing",json(postAs(A,FRIENDS+"/requests",Map.of("email",email(B)))).path("requestStatus").asText());
+        assertEquals("incoming",json(postAs(B,FRIENDS+"/requests",Map.of("email",email(A)))).path("requestStatus").asText());
+        assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM member_friendship",Integer.class));
+        assertTrue(getAs(A,FRIENDS).path("friends").isEmpty());
+        assertTrue(getAs(C,FRIENDS).path("incoming").isEmpty());
+        postAs(B,FRIENDS+"/requests/"+id+"/accept",Map.of()).andExpect(status().isOk());
+        assertEquals("friends",json(postAs(A,FRIENDS+"/requests",Map.of("email",email(B)))).path("requestStatus").asText());
+        assertFalse(getAs(A,FRIENDS).toString().contains("@"));
+        jdbc.update("UPDATE local_account SET email='new@example.com' WHERE user_id=?",B);
+        assertEquals(B,getAs(A,FRIENDS).path("friends").get(0).path("userId").asText());
+        postAs(C,FRIENDS+"/requests",Map.of("memberCode",B)).andExpect(status().isBadRequest());
+        postAs(C,FRIENDS+"/requests",Map.of("email","같은 이름")).andExpect(status().isBadRequest());
+    }
+
+    @Test void failedLookupsConsumeMinuteQuotaEvenWhenFriendshipTransactionsRollBack() throws Exception {
+        jdbc.update("UPDATE `user` SET deleted_at=? WHERE id=?",ServiceValues.now(),C);
+        for(String address:List.of("missing@example.com",email(C),email(A),B,"@bad"))
+            postAs(A,FRIENDS+"/requests",Map.of("email",address)).andExpect(status().isBadRequest());
+        postAs(A,FRIENDS+"/requests",Map.of("email",email(B))).andExpect(status().isTooManyRequests())
+            .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("1분")));
+        assertEquals(5,jdbc.queryForObject("SELECT COUNT(*) FROM friend_request_attempt WHERE user_id=?",Integer.class,A));
+        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM member_friendship",Integer.class));
+        friendRequest(B,A);
+    }
+
+    @Test void rollingDailyQuotaSurvivesMinuteWindowsAndExpires() throws Exception {
+        for(int batch=0;batch<4;batch++) {
+            for(int i=0;i<5;i++)postAs(A,FRIENDS+"/requests",Map.of("email","missing@example.com")).andExpect(status().isBadRequest());
+            jdbc.update("UPDATE friend_request_attempt SET attempted_at=? WHERE user_id=?",ServiceValues.now().minusMinutes(2+batch),A);
+        }
+        postAs(A,FRIENDS+"/requests",Map.of("email",email(B))).andExpect(status().isTooManyRequests())
+            .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("24시간")));
+        jdbc.update("UPDATE friend_request_attempt SET attempted_at=? WHERE user_id=?",ServiceValues.now().minusDays(2),A);
+        friendRequest(A,B);
+        assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM friend_request_attempt WHERE user_id=?",Integer.class,A));
+    }
+
+    @Test void rejectionCancellationAndDisconnectionRequireCooldownInBothDirections() throws Exception {
+        String id=friendRequest(A,B);
+        postAs(B,FRIENDS+"/requests/"+id+"/decline",Map.of()).andExpect(status().isOk());
+        postAs(A,FRIENDS+"/requests",Map.of("email",email(B))).andExpect(status().isTooManyRequests());
+        postAs(B,FRIENDS+"/requests",Map.of("email",email(A))).andExpect(status().isTooManyRequests());
+        expireCooldowns();id=friendRequest(A,B);
+        postAs(A,FRIENDS+"/requests/"+id+"/remove",Map.of()).andExpect(status().isOk());
+        postAs(A,FRIENDS+"/requests",Map.of("email",email(B))).andExpect(status().isTooManyRequests());
+        expireCooldowns();id=friendRequest(A,B);
+        postAs(B,FRIENDS+"/requests/"+id+"/accept",Map.of()).andExpect(status().isOk());
+        postAs(B,FRIENDS+"/requests/"+id+"/remove",Map.of()).andExpect(status().isOk());
+        postAs(A,FRIENDS+"/requests",Map.of("email",email(B))).andExpect(status().isTooManyRequests());
+        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM member_friendship",Integer.class));
+    }
+
+    @Test void eitherDirectionOfBlockPreventsSendingAndAcceptingEvenAStaleRequest() throws Exception {
+        String id=friendRequest(A,B);
+        jdbc.update("INSERT INTO user_block(user_id,target_user_id,created_at) VALUES (?,?,?)",B,A,ServiceValues.now());
+        postAs(A,FRIENDS+"/requests",Map.of("email",email(B))).andExpect(status().isForbidden());
+        postAs(B,FRIENDS+"/requests",Map.of("email",email(A))).andExpect(status().isForbidden());
+        postAs(B,FRIENDS+"/requests/"+id+"/accept",Map.of()).andExpect(status().isForbidden());
+        assertTrue(getAs(A,FRIENDS).path("outgoing").isEmpty());
+        assertTrue(getAs(B,FRIENDS).path("incoming").isEmpty());
+        assertEquals("pending",jdbc.queryForObject("SELECT status FROM member_friendship WHERE id=?",String.class,id));
+    }
+
+    @Test void concurrentAttemptsCannotExceedQuotaOrDuplicateThePair() throws Exception {
+        try(var executor=java.util.concurrent.Executors.newFixedThreadPool(12)) {
+            var start=new java.util.concurrent.CountDownLatch(1);
+            var tasks=java.util.stream.IntStream.range(0,12).mapToObj(i->executor.submit(()->{
+                start.await();
+                try { friends.request(A,email(B));return 200; }
+                catch(ResponseStatusException e) { return e.getStatusCode().value(); }
+            })).toList();
+            start.countDown();int sent=0,limited=0;
+            for(var task:tasks) {
+                int result=task.get(20,java.util.concurrent.TimeUnit.SECONDS);
+                if(result==200)sent++;else if(result==429)limited++;else fail("Unexpected status "+result);
+            }
+            assertEquals(5,sent);assertEquals(7,limited);
+        }
+        assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM member_friendship",Integer.class));
+        assertEquals(5,jdbc.queryForObject("SELECT COUNT(*) FROM friend_request_attempt",Integer.class));
+    }
+
+    @Test void simultaneousReverseRequestsStillRequireExplicitAcceptance() throws Exception {
+        try(var executor=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var start=new java.util.concurrent.CountDownLatch(1);
+            var first=executor.submit(()->{start.await();return friends.request(A,email(B));});
+            var second=executor.submit(()->{start.await();return friends.request(B,email(A));});
+            start.countDown();var outcomes=java.util.Set.of(first.get(20,java.util.concurrent.TimeUnit.SECONDS),second.get(20,java.util.concurrent.TimeUnit.SECONDS));
+            assertEquals(java.util.Set.of("sent","incoming"),outcomes);
+        }
+        assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM member_friendship WHERE status='pending'",Integer.class));
+        assertTrue(getAs(A,FRIENDS).path("friends").isEmpty());
     }
 
     private Map<String, Object> event(String id, String linked, String pending) {

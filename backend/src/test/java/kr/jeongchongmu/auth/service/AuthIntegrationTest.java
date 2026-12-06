@@ -100,10 +100,11 @@ class AuthIntegrationTest {
 
     @Test void applicationTablesUseSingularNames() {
         var tables=jdbc.queryForList("SELECT table_name FROM information_schema.tables WHERE table_schema=DATABASE()",String.class);
-        assertTrue(tables.containsAll(List.of("user","friend","friend_group","friend_group_member",
-            "event","event_member","event_participant","expense","expense_item","expense_share",
-            "transfer","settlement_snapshot","local_account","auth_session","account_backup_head","account_backup",
-            "backup_history","flyway_schema_history")));
+        assertTrue(tables.containsAll(List.of("user","local_account","auth_session","account_data_head","account_data",
+            "shared_group","shared_group_member","member_friendship","flyway_schema_history")));
+        for(String retired:List.of("friend","friend_group","friend_group_member","event","event_member",
+                "event_participant","expense","expense_item","expense_share","transfer","settlement_snapshot",
+                "account_backup_head","account_backup","backup_history"))assertFalse(tables.contains(retired),retired);
         for (String plural : List.of("users","friends","friend_groups","friend_group_members","events",
                 "event_members","event_participants","expenses","expense_items","expense_shares","transfers",
                 "settlement_snapshots","local_accounts","auth_sessions","account_backup_heads","account_backups"))

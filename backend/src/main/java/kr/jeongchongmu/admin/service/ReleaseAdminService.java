@@ -36,7 +36,7 @@ public class ReleaseAdminService {
    case "tickets"->{table="support_ticket";columns="id,ticket_type,title,status,created_at,updated_at";date="created_at";searchColumns="title,id,contact";statusColumn="status";statuses=Set.of("received","processing","answered");}
    case "reports"->{table="moderation_report";columns="id,group_id,member_id,expense_id,reason,detail,context_json,status,resolution,created_at";date="created_at";searchColumns="id,group_id,detail";statusColumn="status";statuses=Set.of("received","processing","resolved");}
    case "deletions"->{table="account_deletion_request";columns="id,status,requested_at,result_message";date="requested_at";searchColumns="id,result_message";statusColumn="status";statuses=Set.of("received","processing","completed");}
-   case "audit"->{table="admin_audit";columns="id,action,target_id,created_at";date="created_at";searchColumns="action,target_id";}
+   case "audit"->{table="admin_audit";columns="id,admin_id,action,target_id,created_at";date="created_at";searchColumns="action,target_id,admin_id";}
    default->throw ServiceValues.error(HttpStatus.BAD_REQUEST,"운영 목록 종류를 확인해 주세요.");
   }
   String sql="SELECT "+columns+" FROM "+table+" WHERE 1=1";var args=new ArrayList<Object>();
@@ -77,8 +77,13 @@ public class ReleaseAdminService {
   String version=ServiceValues.text(r.version(),40,"버전"),title=ServiceValues.text(r.title(),160,"제목"),body=ServiceValues.text(r.body(),100000,"본문");LocalDateTime effective=null;
   if(r.effectiveAt()!=null&&!r.effectiveAt().isBlank())try{effective=OffsetDateTime.parse(r.effectiveAt()).withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime();}catch(Exception e){throw ServiceValues.error(HttpStatus.BAD_REQUEST,"시행일은 시간대를 포함한 ISO 날짜로 입력해 주세요.");}
   if(r.published()){
+   if(body.contains("{{")||title.contains("{{")||version.startsWith("draft-")||title.contains("검토 초안")||body.contains("미시행 초안"))
+    throw ServiceValues.error(HttpStatus.CONFLICT,"문서의 미확정 항목을 채우고 게시용 버전·제목·본문을 확인해 주세요.");
    var settings=operator();if(!settings.path("legalReviewed").asBoolean()||settings.path("name").asText().isBlank()||settings.path("contactEmail").asText().isBlank()||settings.path("privacyOfficer").asText().isBlank()||settings.path("retentionDetails").asText().isBlank()||!settings.has("minimumAge")||effective==null)
     throw ServiceValues.error(HttpStatus.CONFLICT,"운영자·연락처·보유 기간·연령 정책·법률 검토·시행일을 먼저 확정해 주세요.");
+   for(String field:List.of("processors","overseasTransfers","thirdParties"))if(settings.path(field).asText().isBlank())
+    throw ServiceValues.error(HttpStatus.CONFLICT,"처리 위탁·국외 이전·제3자 제공의 실제 현황을 먼저 확정해 주세요. 해당되지 않으면 없음으로 작성해 주세요.");
+   if(r.type().equals("optional_profile")&&settings.path("optionalProfilePurpose").asText().isBlank())throw ServiceValues.error(HttpStatus.CONFLICT,"선택 프로필 정보의 실제 이용 목적을 먼저 확정해 주세요.");
   }
   if(id==null){id=ServiceValues.id();jdbc.update("INSERT INTO legal_document(id,document_type,version,title,body,effective_at,published,consent_required,reconfirm,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",id,r.type(),version,title,body,effective,r.published(),r.required(),r.reconfirm(),ServiceValues.now(),ServiceValues.now());}
   else {
@@ -88,14 +93,24 @@ public class ReleaseAdminService {
   }access.audit(admin,"legal.save",id);return id;
  }
  public tools.jackson.databind.JsonNode operator(){var values=jdbc.queryForList("SELECT payload FROM service_configuration WHERE config_key='operator'",String.class);return values.isEmpty()?mapper.createObjectNode():mapper.readTree(values.getFirst());}
+ public tools.jackson.databind.JsonNode configuration(String admin,String key){
+  if(!Set.of("operator","moderation").contains(key))throw ServiceValues.error(HttpStatus.BAD_REQUEST,"설정 종류를 확인해 주세요.");
+  var values=jdbc.queryForList("SELECT payload FROM service_configuration WHERE config_key=?",String.class,key);
+  access.audit(admin,"config.read",key);
+  return values.isEmpty()?mapper.valueToTree(key.equals("moderation")?Map.of("blockedWords",List.of()):Map.of()):mapper.readTree(values.getFirst());
+ }
  @Transactional public void configuration(String admin,String key,Map<String,Object> values){
   if(!Set.of("operator","moderation").contains(key)||values==null)throw ServiceValues.error(HttpStatus.BAD_REQUEST,"설정 종류를 확인해 주세요.");
   if(key.equals("operator")){
-   Set<String> allowed=Set.of("name","contactEmail","privacyOfficer","retentionDetails","processors","overseasTransfers","thirdParties","minimumAge","legalReviewed","deletionPolicyReviewed","deletionPolicyVersion","deletionMode");
+   Set<String> allowed=Set.of("name","operatorType","contactEmail","privacyOfficer","retentionDetails","processors","overseasTransfers","thirdParties","optionalProfilePurpose","minimumAge","legalReviewed");
    if(!allowed.containsAll(values.keySet()))throw ServiceValues.error(HttpStatus.BAD_REQUEST,"지원하지 않는 운영 설정이에요.");
    if(values.containsKey("contactEmail")&&!String.valueOf(values.get("contactEmail")).matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"))throw ServiceValues.error(HttpStatus.BAD_REQUEST,"공개 연락처 이메일을 확인해 주세요.");
    if(values.containsKey("minimumAge")&&!Integer.valueOf(14).equals(values.get("minimumAge")))throw ServiceValues.error(HttpStatus.BAD_REQUEST,"현재 가입 정책은 만 14세 이상(14)이에요.");
-   if(values.containsKey("deletionMode")&&!Set.of("review","transfer").contains(values.get("deletionMode")))throw ServiceValues.error(HttpStatus.BAD_REQUEST,"탈퇴 정책을 확인해 주세요.");
+   for(String field:List.of("name","operatorType","contactEmail","privacyOfficer","retentionDetails","processors","overseasTransfers","thirdParties","optionalProfilePurpose"))
+    if(values.containsKey(field)&&!(values.get(field) instanceof String))throw ServiceValues.error(HttpStatus.BAD_REQUEST,"운영 정보는 항목별 텍스트로 입력해 주세요.");
+   if(values.containsKey("legalReviewed")&&!(values.get("legalReviewed") instanceof Boolean))throw ServiceValues.error(HttpStatus.BAD_REQUEST,"검토 여부를 확인해 주세요.");
+   if(Boolean.TRUE.equals(values.get("legalReviewed")))for(String field:List.of("name","contactEmail","privacyOfficer","retentionDetails","processors","overseasTransfers","thirdParties"))
+    if(!(values.get(field) instanceof String text)||text.isBlank()||text.contains("{{")||text.equals("미정"))throw ServiceValues.error(HttpStatus.BAD_REQUEST,"검토 완료로 저장하려면 운영 정보와 보유·파기·외부 제공 현황을 모두 확정해 주세요.");
   }else {Object terms=values.get("blockedWords");if(!(terms instanceof List<?> list)||list.size()>200||list.stream().anyMatch(v->!(v instanceof String s)||s.isBlank()||s.length()>50))throw ServiceValues.error(HttpStatus.BAD_REQUEST,"차단 단어는 50자 이내 200개까지 등록할 수 있어요.");}
   String payload=mapper.writeValueAsString(values);if(payload.length()>20000)throw ServiceValues.error(HttpStatus.BAD_REQUEST,"설정 내용이 너무 길어요.");
   jdbc.update("INSERT INTO service_configuration(config_key,payload,updated_at) VALUES (?,?,?) ON DUPLICATE KEY UPDATE payload=VALUES(payload),updated_at=VALUES(updated_at)",key,payload,ServiceValues.now());access.audit(admin,"config.save",key);

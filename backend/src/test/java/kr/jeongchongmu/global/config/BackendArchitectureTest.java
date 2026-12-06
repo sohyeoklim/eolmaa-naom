@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class BackendArchitectureTest {
     private static final Path ROOT=Path.of("src/main/java/kr/jeongchongmu");
-    private static final Set<String> DOMAINS=Set.of("auth","user","group","friend","expense","settlement","notification","legal","support","moderation","admin","global");
+    private static final Set<String> DOMAINS=Set.of("auth","user","group","friend","expense","settlement","ledger","notification","legal","support","moderation","admin","global");
     private List<Path> sources() throws Exception {
         try(var files=Files.walk(ROOT)) { return files.filter(p->p.toString().endsWith(".java")).toList(); }
     }
