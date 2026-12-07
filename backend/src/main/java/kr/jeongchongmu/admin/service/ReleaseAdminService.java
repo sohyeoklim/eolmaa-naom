@@ -7,6 +7,7 @@ import kr.jeongchongmu.admin.dto.LegalDocumentRequest;
 import kr.jeongchongmu.admin.dto.VersionPolicyRequest;
 import kr.jeongchongmu.global.security.ServiceAccess;
 import kr.jeongchongmu.global.util.ServiceValues;
+import kr.jeongchongmu.legal.service.TestLegalDocuments;
 import kr.jeongchongmu.notification.service.NotificationPush;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -75,6 +76,8 @@ public class ReleaseAdminService {
  @Transactional public String document(String admin,String id,LegalDocumentRequest r){
   if(r==null||r.type()==null||!Set.of("terms","privacy","optional_profile").contains(r.type()))throw ServiceValues.error(HttpStatus.BAD_REQUEST,"약관 종류를 확인해 주세요.");
   String version=ServiceValues.text(r.version(),40,"버전"),title=ServiceValues.text(r.title(),160,"제목"),body=ServiceValues.text(r.body(),100000,"본문");LocalDateTime effective=null;
+  if(TestLegalDocuments.VERSION.equals(version)||id!=null&&jdbc.queryForObject("SELECT COUNT(*) FROM legal_document WHERE id=? AND version=?",Integer.class,id,TestLegalDocuments.VERSION)>0)
+   throw ServiceValues.error(HttpStatus.CONFLICT,"테스트 전용 문서는 변경·게시할 수 없어요. 정식 정책은 새 문서로 등록해 주세요.");
   if(r.effectiveAt()!=null&&!r.effectiveAt().isBlank())try{effective=OffsetDateTime.parse(r.effectiveAt()).withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime();}catch(Exception e){throw ServiceValues.error(HttpStatus.BAD_REQUEST,"시행일은 시간대를 포함한 ISO 날짜로 입력해 주세요.");}
   if(r.published()){
    if(body.contains("{{")||title.contains("{{")||version.startsWith("draft-")||title.contains("검토 초안")||body.contains("미시행 초안"))

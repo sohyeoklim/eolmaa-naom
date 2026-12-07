@@ -25,3 +25,9 @@ tasks.named('test') {
     // 전용 MySQL 또는 Redis가 지정되면 실제 통합 테스트를 매번 실행한다.
     outputs.upToDateWhen { !System.getenv('JEONGCHONGMU_TEST_DB_URL') && !System.getenv('JEONGCHONGMU_TEST_REDIS_PORT') && !System.getenv('JEONGCHONGMU_TEST_UPGRADE_DB_URL') }
 }
+
+// Local development can exercise signup before production policies are published.
+// Packaged JARs and Docker deployments keep the application default (disabled).
+tasks.named('bootRun') {
+    environment 'JEONGCHONGMU_TEST_LEGAL_DOCUMENTS', System.getenv('JEONGCHONGMU_TEST_LEGAL_DOCUMENTS') ?: 'true'
+}
