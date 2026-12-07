@@ -28,6 +28,7 @@ export default function BottomTabs() {
     return()=>{show.remove();hide.remove();};
   },[]);
   useEffect(()=>subscribeNotificationOpens(()=>{refreshNotifications();router.navigate('/notifications');}),[router,refreshNotifications]);
+  useEffect(()=>setCreating(false),[pathname]);
   const bell=<Pressable accessibilityRole="button" accessibilityLabel={`알림, 읽지 않은 알림 ${notifications.unread}개`} onPress={()=>router.push('/notifications')} style={s.bell}>
     <Ionicons name="notifications-outline" size={layout.iconLarge} color={colors.textPrimary}/>
     {notifications.unread>0&&<View style={s.bellCount}><Text style={s.bellNumber}>{notifications.unread>99?'99+':notifications.unread}</Text></View>}
@@ -49,7 +50,7 @@ export default function BottomTabs() {
       <Tabs.Screen name="index" options={{...secondaryTabOptions,title:'모임'}}/>
       <Tabs.Screen name="activity" options={secondaryTabOptions}/>
     </Tabs>
-    {pathname==='/groups'&&!keyboardVisible&&<Pressable accessibilityRole="button" accessibilityLabel="모임 생성" onPress={()=>setCreating(true)} onPressIn={()=>setPressed(true)} onPressOut={()=>setPressed(false)} style={StyleSheet.flatten([s.fab,{bottom:layout.tabBar+insets.bottom+spacing.lg,backgroundColor:pressed?colors.accentPressed:colors.negative}])}><Ionicons name="add-outline" size={layout.iconLarge} color={colors.onAccent}/><Text style={s.fabLabel}>모임 만들기</Text></Pressable>}
+    {pathname==='/groups'&&!keyboardVisible&&<Pressable accessibilityRole="button" accessibilityLabel="모임 또는 여행 만들기" accessibilityState={{expanded:creating}} onPress={()=>setCreating(true)} onPressIn={()=>setPressed(true)} onPressOut={()=>setPressed(false)} style={StyleSheet.flatten([s.fab,{bottom:layout.tabBar+insets.bottom+spacing.lg,backgroundColor:pressed?colors.accentPressed:colors.negative}])}><Ionicons name="add-outline" size={layout.iconLarge} color={colors.onAccent}/><Text style={s.fabLabel}>만들기</Text></Pressable>}
     <CreateGroupSheet visible={creating} onClose={()=>setCreating(false)}/>
   </View>;
 }

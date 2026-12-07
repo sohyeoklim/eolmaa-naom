@@ -12,6 +12,7 @@ export default function SignupConsent({onChange,disabled=false}){
  function check(label,checked,onPress){return <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{checked,disabled}} disabled={disabled} onPress={onPress} style={s.row}><Text style={s.body}>{checked?'☑':'☐'} {label}</Text></TouchableOpacity>;}
  return <View style={{marginVertical:12}}>
   <Text style={s.section}>약관 동의</Text>
+  {docs.some(d=>d.testDocument)&&<Text style={s.warning}>개발 테스트용 문서로 가입할 수 있어요. 정식 운영 정책은 준비 중이며, 테스트용 이메일과 가명을 사용해 주세요.</Text>}
   {error?<><Text accessibilityRole="alert" style={s.warning}>{error}</Text><Button secondary onPress={()=>setAttempt(n=>n+1)}>약관 다시 불러오기</Button></>:!policy?<Text style={s.muted}>약관을 불러오고 있어요…</Text>:!policy.registrationReady?<Text style={s.warning}>운영자 정보와 약관을 확인 중이에요. 신규 가입은 준비가 끝나면 이용할 수 있어요. 기존 계정은 로그인할 수 있어요.</Text>:<>
   {check('전체 동의 (선택 항목 포함)',all,()=>{setSelected(Object.fromEntries(docs.map(d=>[d.id,!all])));setAge(!all);})}
   {docs.map(d=><View key={d.id}>{check(`${d.required?'[필수]':'[선택]'} ${d.title}`,!!selected[d.id],()=>setSelected({...selected,[d.id]:!selected[d.id]}))}<Link href={{pathname:'/legal/[type]',params:{type:d.type,version:d.version}}} style={s.link}>내용 보기 · {d.version}</Link></View>)}
