@@ -31,7 +31,7 @@ public class PrivacyDraftCleanupMigrationTest {
   var flyway=Flyway.configure().dataSource(ds).locations("classpath:db/migration/mysql")
       .baselineOnMigrate(true).baselineVersion("33").target("34").load();
   assertEquals(1,flyway.migrate().migrationsExecuted);
-  String expected=Files.readString(Path.of("../docs/legal/PRIVACY.md")).trim();
+  String expected=Files.readString(Path.of("../docs/legal/archive/PRIVACY-2026-12-04.1.md")).trim();
   assertEquals(expected,body(jdbc,candidate));
   assertEquals(expected+"\n운영자가 추가한 안내",body(jdbc,"custom"));
   for(String id:new String[]{"published","scheduled","terms"})assertEquals(original,body(jdbc,id));

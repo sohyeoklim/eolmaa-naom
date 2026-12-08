@@ -47,3 +47,7 @@ server:
   port: ${SERVER_PORT:8080}
   error:
     include-message: never
+
+jeongchongmu:
+  retention:
+    audit-years: ${JEONGCHONGMU_RETENTION_AUDIT_YEARS:1}

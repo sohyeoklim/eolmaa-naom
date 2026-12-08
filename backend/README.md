@@ -91,3 +91,5 @@ src/main/java/kr/jeongchongmu/
 V29는 초기 정규화·수동 백업용 테이블 14개 중 비어 있고 외래키 참조가 없는 테이블만 삭제했다. 이후 V31은 남아 있는 회원별 구형 `account_backup`·`account_backup_head`를 구형 수동 백업 데이터와 함께 삭제한다. 실제 앱 원장의 `account_data`·`account_data_head`는 유지하며 탈퇴에서 구형 백업을 참조하던 코드는 제거했다. 과거 마이그레이션은 수정하지 않았다. 대상과 검증 범위는 [폐기 기능 정리](../docs/LEGACY-CLEANUP.md)를 참고한다.
 
 프로필 사진 수집 기능은 제거했다. V30은 전용 `user_profile_image` 테이블과 기존 사진을 삭제하고, 개인정보 처리방침의 새 게시 대기 후보를 추가한다. 회원 프로필의 이름·선택 정보와 문의 첨부·정산 기록은 유지한다. [프로필 이미지 제거](../docs/PROFILE-IMAGES.md)를 참고한다.
+
+V37은 신고 완료 시각·관리자 요청 정보와 파기 실행 결과를 추가한다. `user/service/DataRetentionScheduler`가 시작 30초 후와 이후 매일 문의·완료 신고·탈퇴 보관본·관리자 기록의 만료 자료를 배치 삭제한다. V38은 운영자가 승인한 정식 약관·처리방침 `2026-12-08.1`을 게시하여 필수 동의 후 가입이 가능하게 한다. 전문 법률 검토 완료로 표시하지 않는다. [가입 문서 배포](../docs/legal/PUBLISHING.md), [보관·파기 운영](../docs/legal/RETENTION.md)을 참고한다.

@@ -48,6 +48,31 @@ public class TestLegalDocumentsTest {
    .setControllerAdvice(new ServiceApiErrors(),new ServiceJsonNames()).build();
  }
  List<Map<String,Object>> decisions(LegalService legal,boolean optional){return legal.current().stream().map(d->Map.<String,Object>of("documentId",d.get("id"),"accepted",Boolean.TRUE.equals(d.get("required"))||optional)).toList();}
+ @Test void publishedReleaseEnablesRealSignupWithoutDocumentReadingTracking()throws Exception {
+  try(var connection=jdbc.getDataSource().getConnection()){
+   var context=mock(org.flywaydb.core.api.migration.Context.class);when(context.getConnection()).thenReturn(connection);
+   new kr.jeongchongmu.global.config.migration.V36__formal_registration_documents().migrate(context);
+   var migration=new kr.jeongchongmu.global.config.migration.V38__publish_registration_policy();migration.migrate(context);
+   assertNotNull(migration.getChecksum());
+  }
+  var legal=legal(false);var mvc=mvc(legal);
+  mvc.perform(get("/api/service/legal")).andExpect(status().isOk()).andExpect(jsonPath("$.registrationReady").value(true)).andExpect(jsonPath("$.documents.length()").value(2));
+  for(var document:legal.current()){
+   assertEquals("2026-12-08.1",document.get("version"));assertEquals(true,document.get("published"));assertEquals(false,document.get("testDocument"));
+   String body=(String)document.get("body");assertFalse(body.contains("{{"));
+   String file="terms".equals(document.get("type"))?"TERMS.md":"PRIVACY.md";
+   assertEquals(Files.readString(Path.of("../docs/legal",file)).trim(),body);
+  }
+  assertFalse(legal.operator().path("legalReviewed").asBoolean());assertTrue(legal.operator().path("publicationApproved").asBoolean());
+  var request=registration(legal);String registeredEmail=(String)request.get("email");
+  var response=mvc.perform(post("/api/auth/register").contentType("application/json").content(mapper.writeValueAsString(request))).andExpect(status().isOk()).andExpect(jsonPath("$.accessToken").isNotEmpty()).andReturn();
+  String user=mapper.readTree(response.getResponse().getContentAsString()).path("user").path("id").asText();
+  assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM user_consent WHERE user_id=?",Integer.class,user));
+  assertEquals(14,jdbc.queryForObject("SELECT minimum_age FROM registration_age_confirmation WHERE user_id=?",Integer.class,user));
+  request=registration(legal);request.put("consents",List.of());reject(mvc,request);
+  request=registration(legal);request.put("ageConfirmed",false);reject(mvc,request);
+  mvc.perform(post("/api/auth/login").contentType("application/json").content(mapper.writeValueAsString(Map.of("email",registeredEmail,"password","testpass1234")))).andExpect(status().isOk());
+ }
  Map<String,Object> registration(LegalService legal){return new LinkedHashMap<>(Map.of("email",UUID.randomUUID()+"@example.test","password","testpass1234","fullName","테스트회원","ageConfirmed",true,"consents",decisions(legal,false)));}
 
  @Test void initializationIsOptInAndDoesNotClaimPublication(){

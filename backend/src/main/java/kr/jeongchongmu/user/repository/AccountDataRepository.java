@@ -45,6 +45,17 @@ public class AccountDataRepository {
     }
 
     public void save(String user, long revision, String payload) {
+        // A deleted/transferred event must not survive in the former owner's older snapshots.
+        var before=document(user);var after=mapper.readTree(payload);var removed=new HashSet<String>();
+        for(var event:before.path("events"))removed.add(event.path("id").asText());
+        for(var event:after.path("events"))removed.remove(event.path("id").asText());
+        if(!removed.isEmpty())for(var row:jdbc.queryForList("SELECT revision,payload FROM account_data WHERE user_id=?",user)){
+            var previous=mapper.readTree((String)row.get("payload"));var kept=mapper.createArrayNode();boolean changed=false;
+            for(var event:previous.path("events"))if(removed.contains(event.path("id").asText()))changed=true;else kept.add(event);
+            if(changed&&previous instanceof tools.jackson.databind.node.ObjectNode object){
+                object.set("events",kept);jdbc.update("UPDATE account_data SET payload=? WHERE user_id=? AND revision=?",mapper.writeValueAsString(object),user,row.get("revision"));
+            }
+        }
         jdbc.update("INSERT INTO account_data(user_id,revision,payload,created_at) VALUES (?,?,?,?)",user,revision,payload,ServiceValues.now());
         jdbc.update("UPDATE account_data_head SET revision=? WHERE user_id=?",revision,user);
         events.publishEvent(new AccountDataChanged(user));

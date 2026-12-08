@@ -70,7 +70,7 @@ class LegacyCleanupMigrationTest {
  @Test void flywayDiscoversAndAppliesVersion29FromConfiguredJavaPackage()throws Exception{
   jdbc.execute("CREATE TABLE backup_history(id INT PRIMARY KEY)");
   jdbc.execute("CREATE TABLE active_record(id INT PRIMARY KEY)");jdbc.update("INSERT INTO active_record VALUES (7)");
-  var flyway=Flyway.configure().dataSource(dataSource).locations("classpath:kr/jeongchongmu/global/config/migration").baselineOnMigrate(true).baselineVersion("28").load();
+  var flyway=Flyway.configure().dataSource(dataSource).locations("classpath:kr/jeongchongmu/global/config/migration").baselineOnMigrate(true).baselineVersion("28").target("29").load();
   assertEquals(1,flyway.migrate().migrationsExecuted);
   assertEquals("29",flyway.info().current().getVersion().toString());
   assertFalse(exists("backup_history"));assertEquals(7,jdbc.queryForObject("SELECT id FROM active_record",Integer.class));

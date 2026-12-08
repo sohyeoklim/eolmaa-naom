@@ -70,7 +70,7 @@ public class ModerationService {
  public void unblock(String user,String target){jdbc.update("DELETE FROM user_block WHERE user_id=? AND target_user_id=?",user,target);}
  @Transactional public void resolve(String admin,String id,String status,String resolution){
   if(status==null||!Set.of("received","processing","resolved").contains(status))throw ServiceValues.error(HttpStatus.BAD_REQUEST,"처리 상태를 확인해 주세요.");
-  String text=ServiceValues.text(resolution,3000,"처리 내용");if(jdbc.update("UPDATE moderation_report SET status=?,resolution=?,updated_at=? WHERE id=?",status,text,ServiceValues.now(),id)==0)throw ServiceValues.error(HttpStatus.NOT_FOUND,"신고를 찾을 수 없어요.");access.audit(admin,"report.resolve",id);
+  String text=ServiceValues.text(resolution,3000,"처리 내용");var now=ServiceValues.now();if(jdbc.update("UPDATE moderation_report SET status=?,resolution=?,updated_at=?,resolved_at=CASE WHEN ?='resolved' THEN COALESCE(resolved_at,?) ELSE NULL END WHERE id=?",status,text,now,status,now,id)==0)throw ServiceValues.error(HttpStatus.NOT_FOUND,"신고를 찾을 수 없어요.");access.audit(admin,"report.resolve",id);
  }
  public static void filter(JdbcTemplate jdbc,ObjectMapper mapper,JsonNode data,String user){
   var settings=jdbc.queryForList("SELECT payload FROM service_configuration WHERE config_key='moderation'",String.class);if(settings.isEmpty())return;

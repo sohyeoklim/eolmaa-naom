@@ -82,8 +82,8 @@ public class ReleaseAdminService {
   if(r.published()){
    if(body.contains("{{")||title.contains("{{")||version.startsWith("draft-")||title.contains("검토 초안")||body.contains("미시행 초안"))
     throw ServiceValues.error(HttpStatus.CONFLICT,"문서의 미확정 항목을 채우고 게시용 버전·제목·본문을 확인해 주세요.");
-   var settings=operator();if(!settings.path("legalReviewed").asBoolean()||settings.path("name").asText().isBlank()||settings.path("contactEmail").asText().isBlank()||settings.path("privacyOfficer").asText().isBlank()||settings.path("retentionDetails").asText().isBlank()||!settings.has("minimumAge")||effective==null)
-    throw ServiceValues.error(HttpStatus.CONFLICT,"운영자·연락처·보유 기간·연령 정책·법률 검토·시행일을 먼저 확정해 주세요.");
+   var settings=operator();if(!(settings.path("publicationApproved").asBoolean()||settings.path("legalReviewed").asBoolean())||settings.path("name").asText().isBlank()||settings.path("contactEmail").asText().isBlank()||settings.path("privacyOfficer").asText().isBlank()||settings.path("retentionDetails").asText().isBlank()||!settings.has("minimumAge")||effective==null)
+    throw ServiceValues.error(HttpStatus.CONFLICT,"운영자·연락처·보유 기간·연령 정책·게시 승인·시행일을 먼저 확정해 주세요.");
    for(String field:List.of("processors","overseasTransfers","thirdParties"))if(settings.path(field).asText().isBlank())
     throw ServiceValues.error(HttpStatus.CONFLICT,"처리 위탁·국외 이전·제3자 제공의 실제 현황을 먼저 확정해 주세요. 해당되지 않으면 없음으로 작성해 주세요.");
    if(r.type().equals("optional_profile")&&settings.path("optionalProfilePurpose").asText().isBlank())throw ServiceValues.error(HttpStatus.CONFLICT,"선택 프로필 정보의 실제 이용 목적을 먼저 확정해 주세요.");
@@ -105,14 +105,15 @@ public class ReleaseAdminService {
  @Transactional public void configuration(String admin,String key,Map<String,Object> values){
   if(!Set.of("operator","moderation").contains(key)||values==null)throw ServiceValues.error(HttpStatus.BAD_REQUEST,"설정 종류를 확인해 주세요.");
   if(key.equals("operator")){
-   Set<String> allowed=Set.of("name","operatorType","contactEmail","privacyOfficer","retentionDetails","processors","overseasTransfers","thirdParties","optionalProfilePurpose","minimumAge","legalReviewed");
+   Set<String> allowed=Set.of("name","operatorType","contactEmail","privacyOfficer","retentionDetails","processors","overseasTransfers","thirdParties","optionalProfilePurpose","minimumAge","legalReviewed","publicationApproved");
    if(!allowed.containsAll(values.keySet()))throw ServiceValues.error(HttpStatus.BAD_REQUEST,"지원하지 않는 운영 설정이에요.");
    if(values.containsKey("contactEmail")&&!String.valueOf(values.get("contactEmail")).matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"))throw ServiceValues.error(HttpStatus.BAD_REQUEST,"공개 연락처 이메일을 확인해 주세요.");
    if(values.containsKey("minimumAge")&&!Integer.valueOf(14).equals(values.get("minimumAge")))throw ServiceValues.error(HttpStatus.BAD_REQUEST,"현재 가입 정책은 만 14세 이상(14)이에요.");
    for(String field:List.of("name","operatorType","contactEmail","privacyOfficer","retentionDetails","processors","overseasTransfers","thirdParties","optionalProfilePurpose"))
     if(values.containsKey(field)&&!(values.get(field) instanceof String))throw ServiceValues.error(HttpStatus.BAD_REQUEST,"운영 정보는 항목별 텍스트로 입력해 주세요.");
+   if(values.containsKey("publicationApproved")&&!(values.get("publicationApproved") instanceof Boolean))throw ServiceValues.error(HttpStatus.BAD_REQUEST,"게시 승인 여부를 확인해 주세요.");
    if(values.containsKey("legalReviewed")&&!(values.get("legalReviewed") instanceof Boolean))throw ServiceValues.error(HttpStatus.BAD_REQUEST,"검토 여부를 확인해 주세요.");
-   if(Boolean.TRUE.equals(values.get("legalReviewed")))for(String field:List.of("name","contactEmail","privacyOfficer","retentionDetails","processors","overseasTransfers","thirdParties"))
+   if(Boolean.TRUE.equals(values.get("legalReviewed"))||Boolean.TRUE.equals(values.get("publicationApproved")))for(String field:List.of("name","contactEmail","privacyOfficer","retentionDetails","processors","overseasTransfers","thirdParties"))
     if(!(values.get(field) instanceof String text)||text.isBlank()||text.contains("{{")||text.equals("미정"))throw ServiceValues.error(HttpStatus.BAD_REQUEST,"검토 완료로 저장하려면 운영 정보와 보유·파기·외부 제공 현황을 모두 확정해 주세요.");
   }else {Object terms=values.get("blockedWords");if(!(terms instanceof List<?> list)||list.size()>200||list.stream().anyMatch(v->!(v instanceof String s)||s.isBlank()||s.length()>50))throw ServiceValues.error(HttpStatus.BAD_REQUEST,"차단 단어는 50자 이내 200개까지 등록할 수 있어요.");}
   String payload=mapper.writeValueAsString(values);if(payload.length()>20000)throw ServiceValues.error(HttpStatus.BAD_REQUEST,"설정 내용이 너무 길어요.");

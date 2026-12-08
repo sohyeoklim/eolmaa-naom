@@ -22,3 +22,8 @@ test('표현 필터는 중복과 빈 줄을 정리하고 한도 초과를 거부
  assert.throws(()=>blockedWords('a'.repeat(51)),/50자/);
  assert.throws(()=>blockedWords(Array.from({length:201},(_,index)=>String(index)).join('\n')),/200개/);
 });
+test('운영자의 게시 승인은 전문 법률 검토와 구분하고 미정 항목 게시를 막는다',()=>{
+ const draft=operatorDraft({name:'운영자',contactEmail:'service@example.test',privacyOfficer:'담당자',publicationApproved:true});
+ assert.equal(draft.publicationApproved,true);assert.equal(draft.legalReviewed,false);assert.match(validateOperator(draft),/보유/);
+ assert.equal(validateOperator({...draft,retentionDetails:'1년',processors:'업체·업무',overseasTransfers:'일본 등 안내',thirdParties:'모임 참여자'}),'');
+});

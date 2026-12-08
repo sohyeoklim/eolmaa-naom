@@ -36,6 +36,10 @@ class ReleaseAdminServiceTest {
   jdbc.update("INSERT INTO admin_user VALUES ('admin',CURRENT_TIMESTAMP)");
   jdbc.execute("CREATE TABLE account_notification(id CHAR(36) PRIMARY KEY,user_id CHAR(36),kind VARCHAR(40),title VARCHAR(100),body VARCHAR(500),event_id VARCHAR(128),created_at DATETIME(6))");
   var auth=mock(AuthService.class);when(auth.me(any())).thenAnswer(call->{String value=call.getArgument(0);if("Bearer admin".equals(value))return Map.of("id","admin");if("Bearer member".equals(value))return Map.of("id","member");throw new ResponseStatusException(org.springframework.http.HttpStatus.UNAUTHORIZED);});
+  jdbc.execute("ALTER TABLE admin_audit ADD COLUMN source_ip VARCHAR(64)");
+  jdbc.execute("ALTER TABLE admin_audit ADD COLUMN request_method VARCHAR(16)");
+  jdbc.execute("ALTER TABLE admin_audit ADD COLUMN request_path VARCHAR(300)");
+  jdbc.execute("ALTER TABLE moderation_report ADD COLUMN resolved_at DATETIME(6)");
   access=new ServiceAccess(jdbc,auth,"");legal=new LegalService(jdbc,mapper);
   var push=mock(NotificationPush.class);admin=new ReleaseAdminService(jdbc,access,mapper,push);
   mvc=MockMvcBuilders.standaloneSetup(new ReleaseAdminController(access,new SupportService(jdbc,access),admin,mock(ModerationService.class),mock(AccountLifecycleService.class),new ReleaseReadiness(legal,mock(AuthEmailSender.class),push,"")))
@@ -77,6 +81,14 @@ class ReleaseAdminServiceTest {
   assertTrue(legal.current().isEmpty());
   assertThrows(ResponseStatusException.class,()->admin.document("admin",null,new LegalDocumentRequest("privacy","v1","처리방침","확정 본문",null,true,false,true)));
  }
+ @Test void operatorPublicationApprovalDoesNotAssertProfessionalLegalReview(){
+  var values=settings();values.put("legalReviewed",false);values.put("publicationApproved",true);
+  admin.configuration("admin","operator",values);
+  assertFalse(admin.operator().path("legalReviewed").asBoolean());assertTrue(admin.operator().path("publicationApproved").asBoolean());
+  String id=admin.document("admin",null,document("게시 승인된 서비스 이용약관 본문",true));
+  assertTrue(jdbc.queryForObject("SELECT published FROM legal_document WHERE id=?",Boolean.class,id));
+  values.put("processors","미정");assertThrows(ResponseStatusException.class,()->admin.configuration("admin","operator",values));
+ }
  @Test void seededDocumentsMatchReviewableFilesAndNeverChooseAnEffectiveDate()throws Exception{
   String sql=Files.readString(Path.of("src/main/resources/db/migration/mysql/V28__publication_documents_and_operator.sql"));
   jdbc.execute(sql.substring(0,sql.indexOf("-- Only fill")).replace("UTC_TIMESTAMP(6)","CURRENT_TIMESTAMP"));
@@ -86,7 +98,8 @@ class ReleaseAdminServiceTest {
   assertFalse(jdbc.queryForObject("SELECT reconfirm FROM legal_document WHERE document_type='optional_profile'",Boolean.class));
   for(var entry:Map.of("terms","TERMS.md","privacy","PRIVACY.md","optional_profile","OPTIONAL-PROFILE.md").entrySet()){
    String body=jdbc.queryForObject("SELECT body FROM legal_document WHERE document_type=? AND version=?",String.class,entry.getKey(),entry.getKey().equals("privacy")?"2026-12-04.1":"2026-12-04");
-   assertEquals(Files.readString(Path.of("../docs/legal",entry.getValue())).trim(),body);
+   String archived=entry.getKey().equals("terms")?"archive/TERMS-2026-12-04.md":entry.getKey().equals("privacy")?"archive/PRIVACY-2026-12-04.1.md":entry.getValue();
+   assertEquals(Files.readString(Path.of("../docs/legal",archived)).trim(),body);
    assertTrue(body.contains("jeongchongmu00@gmail.com"));assertTrue(body.contains("{{effectiveDate}}"));
   }
   assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM legal_document WHERE document_type='privacy' AND version='2026-12-04.1' AND published=FALSE AND effective_at IS NULL",Integer.class));

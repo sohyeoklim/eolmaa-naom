@@ -33,7 +33,7 @@ public class ProfileImageRemovalMigrationTest {
   assertEquals("old",jdbc.queryForObject("SELECT document_id FROM user_consent",String.class));
   assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM legal_document WHERE version='2026-12-04.1' AND published=FALSE AND effective_at IS NULL",Integer.class));
   jdbc.execute(Files.readString(Path.of("src/main/resources/db/migration/mysql/V34__remove_retired_expense_placeholder.sql")));
-  assertEquals(Files.readString(Path.of("../docs/legal/PRIVACY.md")).trim(),jdbc.queryForObject("SELECT body FROM legal_document WHERE version='2026-12-04.1'",String.class));
+  assertEquals(Files.readString(Path.of("../docs/legal/archive/PRIVACY-2026-12-04.1.md")).trim(),jdbc.queryForObject("SELECT body FROM legal_document WHERE version='2026-12-04.1'",String.class));
   assertEquals(0,flyway.migrate().migrationsExecuted);
  }
  public static java.sql.Timestamp utcTimestamp(int precision){return java.sql.Timestamp.from(java.time.Instant.now());}

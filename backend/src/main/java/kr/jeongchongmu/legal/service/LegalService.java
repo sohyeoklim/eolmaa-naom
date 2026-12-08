@@ -23,15 +23,28 @@ public class LegalService {
  public List<Map<String,Object>> current(){
   var all=jdbc.queryForList("SELECT * FROM legal_document WHERE published=TRUE AND effective_at<=? ORDER BY effective_at DESC,created_at DESC",ServiceValues.now());
   var chosen=new LinkedHashMap<String,Map<String,Object>>();for(var row:all)chosen.putIfAbsent((String)row.get("document_type"),view(row));
-  for(var row:testDocuments.current())chosen.putIfAbsent((String)row.get("document_type"),view(row));
+  if(chosen.isEmpty()&&!formalRegistrationOnly())for(var row:testDocuments.current())chosen.putIfAbsent((String)row.get("document_type"),view(row));
   return new ArrayList<>(chosen.values());
+ }
+ private boolean formalRegistrationOnly(){
+  var rows=jdbc.queryForList("SELECT payload FROM service_configuration WHERE config_key='registration_policy_mode'",String.class);
+  return !rows.isEmpty()&&mapper.readTree(rows.getFirst()).path("formalOnly").asBoolean();
+ }
+ public List<Map<String,Object>> registrationDocuments(){
+  var current=current();if(!formalRegistrationOnly())return current;
+  var documents=new LinkedHashMap<String,Map<String,Object>>();for(var document:current)documents.put((String)document.get("type"),document);
+  for(String type:List.of("terms","privacy"))if(!documents.containsKey(type)){
+   var candidates=jdbc.queryForList("SELECT * FROM legal_document WHERE document_type=? AND version<>? ORDER BY created_at DESC LIMIT 1",type,TestLegalDocuments.VERSION);
+   if(!candidates.isEmpty())documents.put(type,view(candidates.getFirst()));
+  }
+  return new ArrayList<>(documents.values());
  }
  Map<String,Object> view(Map<String,Object> row){var result=new LinkedHashMap<String,Object>();for(String f:List.of("id","version","title","body"))result.put(f,row.get(f));result.put("type",row.get("document_type"));result.put("required",Set.of("terms","privacy").contains(row.get("document_type"))||ServiceValues.bool(row.get("consent_required")));result.put("reconfirm",ServiceValues.bool(row.get("reconfirm")));result.put("published",ServiceValues.bool(row.get("published")));result.put("testDocument",TestLegalDocuments.isTestDocument(row));result.put("effectiveAt",ServiceValues.time(row.get("effective_at")));return result;}
  public Map<String,Object> document(String type,String version){
   if(version==null)return current().stream().filter(d->type.equals(d.get("type"))).findFirst().orElseGet(()->{
    var drafts=jdbc.queryForList("SELECT * FROM legal_document WHERE document_type=? AND version<>? ORDER BY created_at DESC LIMIT 1",type,TestLegalDocuments.VERSION);
    if(drafts.isEmpty())throw ServiceValues.error(HttpStatus.NOT_FOUND,"문서를 찾을 수 없어요.");return view(drafts.getFirst());});
-  var rows=jdbc.queryForList("SELECT * FROM legal_document WHERE document_type=? AND version=? AND (published=TRUE OR (? AND version=?))",type,version,testDocuments.enabled(),TestLegalDocuments.VERSION);
+  var rows=jdbc.queryForList("SELECT * FROM legal_document WHERE document_type=? AND version=? AND (published=TRUE OR (? AND version=?))",type,version,testDocuments.enabled()&&!formalRegistrationOnly(),TestLegalDocuments.VERSION);
   if(rows.isEmpty())throw ServiceValues.error(HttpStatus.NOT_FOUND,"문서를 찾을 수 없어요.");return view(rows.getFirst());
  }
  public JsonNode operator(){var rows=jdbc.queryForList("SELECT payload FROM service_configuration WHERE config_key='operator'",String.class);return rows.isEmpty()?mapper.createObjectNode():mapper.readTree(rows.getFirst());}
