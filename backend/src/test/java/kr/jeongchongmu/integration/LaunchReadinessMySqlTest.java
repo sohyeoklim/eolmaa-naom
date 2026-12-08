@@ -28,14 +28,21 @@ class LaunchReadinessMySqlTest {
  @LocalServerPort int port;@Autowired JdbcTemplate jdbc;@Autowired AuthService auth;
  final ObjectMapper mapper=new ObjectMapper();final HttpClient client=HttpClient.newHttpClient();
  String terms=UUID.randomUUID().toString(),privacy=UUID.randomUUID().toString(),optional=UUID.randomUUID().toString();
+ String previousOperator;
  record Account(String id,String token,String email){}
  Account account(){String email=UUID.randomUUID()+"@example.test";var s=auth.register(email,"password1234","테스트 성명","테스트 회원",null,null);return new Account((String)((Map<?,?>)s.get("user")).get("id"),(String)s.get("accessToken"),email);}
  HttpResponse<String> call(String path,Object body,String token)throws Exception{var b=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path)).timeout(java.time.Duration.ofSeconds(20));if(token!=null)b.header("Authorization","Bearer "+token);if(body!=null)b.header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(body)));return client.send(b.build(),HttpResponse.BodyHandlers.ofString());}
  JsonNode json(HttpResponse<String> r){return mapper.readTree(r.body());}
  void status(int expected,HttpResponse<String> r){assertEquals(expected,r.statusCode(),r.body());}
- @BeforeAll void prepare(){assertEquals(35,jdbc.queryForObject("SELECT MAX(CAST(version AS UNSIGNED)) FROM flyway_schema_history WHERE success=TRUE",Integer.class));assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM legal_document WHERE published=TRUE AND version NOT LIKE 'test-only%'",Integer.class));
-  for(var pair:List.of(List.of(terms,"terms"),List.of(privacy,"privacy"),List.of(optional,"optional_profile")))jdbc.update("INSERT INTO legal_document(id,document_type,version,title,body,effective_at,published,consent_required,reconfirm,created_at,updated_at) VALUES (?,?,?,'테스트 전용 문서','법적 효력 없는 테스트 fixture',UTC_TIMESTAMP(6)-INTERVAL 1 DAY,TRUE,?,FALSE,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",pair.get(0),pair.get(1),"test-only-"+terms.substring(0,8),!pair.get(1).equals("optional_profile"));
+ @BeforeAll void prepare(){assertEquals(38,jdbc.queryForObject("SELECT MAX(CAST(version AS UNSIGNED)) FROM flyway_schema_history WHERE success=TRUE",Integer.class));assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM legal_document WHERE published=TRUE AND version='2026-12-08.1' AND document_type IN ('terms','privacy')",Integer.class));
+  var operator=jdbc.queryForList("SELECT payload FROM service_configuration WHERE config_key='operator'",String.class);previousOperator=operator.isEmpty()?null:operator.getFirst();
+  // The release now contains real published policies. Explicit test fixtures must be newer.
+  for(var pair:List.of(List.of(terms,"terms"),List.of(privacy,"privacy"),List.of(optional,"optional_profile")))jdbc.update("INSERT INTO legal_document(id,document_type,version,title,body,effective_at,published,consent_required,reconfirm,created_at,updated_at) VALUES (?,?,?,'테스트 전용 문서','법적 효력 없는 테스트 fixture',UTC_TIMESTAMP(6),TRUE,?,FALSE,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",pair.get(0),pair.get(1),"test-only-"+terms.substring(0,8),!pair.get(1).equals("optional_profile"));
   jdbc.update("INSERT INTO service_configuration(config_key,payload,updated_at) VALUES ('operator',?,UTC_TIMESTAMP(6)) ON DUPLICATE KEY UPDATE payload=VALUES(payload)","{\"minimumAge\":14}");
+ }
+ @AfterAll void restorePolicyConfiguration(){
+  jdbc.update("UPDATE legal_document SET published=FALSE WHERE id IN (?,?,?)",terms,privacy,optional);
+  if(previousOperator!=null)jdbc.update("UPDATE service_configuration SET payload=? WHERE config_key='operator'",previousOperator);
  }
  List<Map<String,Object>> required(){return List.of(Map.of("documentId",terms,"accepted",true),Map.of("documentId",privacy,"accepted",true));}
  Map<String,Object> registration(){var r=new LinkedHashMap<String,Object>();r.put("email",UUID.randomUUID()+"@example.test");r.put("password","password1234");r.put("fullName","홍길동");r.put("consents",required());r.put("ageConfirmed",true);return r;}
@@ -51,8 +58,9 @@ class LaunchReadinessMySqlTest {
   var old=account();assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM user_consent WHERE user_id=?",Integer.class,old.id()));
  }
  @Test @Order(3) void absentPoliciesDoNotFabricateConsentOrFinishRegistration()throws Exception{
+  var previouslyPublished=jdbc.queryForList("SELECT id FROM legal_document WHERE published=TRUE AND document_type IN ('terms','privacy')",String.class);
   jdbc.update("UPDATE legal_document SET published=FALSE WHERE document_type IN (?,?)","terms","privacy");
-  try{status(503,call("/api/auth/register",registration(),null));assertFalse(json(call("/api/service/legal",null,null)).path("registrationReady").asBoolean());var draft=call("/public/terms",null,null);status(200,draft);assertTrue(draft.body().contains("미시행"));}finally{jdbc.update("UPDATE legal_document SET published=TRUE WHERE id IN (?,?)",terms,privacy);}
+  try{status(503,call("/api/auth/register",registration(),null));assertFalse(json(call("/api/service/legal",null,null)).path("registrationReady").asBoolean());var draft=call("/public/terms",null,null);status(200,draft);assertTrue(draft.body().contains("미시행"));}finally{for(String id:previouslyPublished)jdbc.update("UPDATE legal_document SET published=TRUE WHERE id=?",id);}
  }
  @Test @Order(4) void profileBelongsToSessionAndPhotoUploadsAreRetired()throws Exception{
   var a=account();var b=account();var r=new HashMap<String,Object>();r.put("nickname","무시할 별명");r.put("userId",b.id());r.put("fullName","내 이름");status(200,call("/api/auth/me",r,a.token()));assertEquals("내 이름",jdbc.queryForObject("SELECT nickname FROM `user` WHERE id=?",String.class,a.id()));assertEquals("테스트 성명",jdbc.queryForObject("SELECT nickname FROM `user` WHERE id=?",String.class,b.id()));
