@@ -25,7 +25,7 @@ public class NotificationPush {
     private final String accessToken;
     private HttpClient http;
 
-    private record Delivery(String id, String token, String title, int attempts, String ticket, LocalDateTime createdAt, String session) {}
+    private record Delivery(String id, String token, String title, int attempts, String ticket, LocalDateTime createdAt, String session,String kind,String eventId,String body) {}
 
     public NotificationPush(JdbcTemplate jdbc, ObjectMapper mapper,
                             @Value("${JEONGCHONGMU_PUSH_ENABLED:false}") boolean enabled,
@@ -72,12 +72,12 @@ public class NotificationPush {
         var now = ServiceValues.now();
         jdbc.update("DELETE FROM notification_device WHERE session_hash IN (SELECT token_hash FROM auth_session WHERE expires_at<=?)", now);
         var due = jdbc.query("""
-            SELECT p.notification_id,p.token,n.title,p.attempts,p.ticket,n.created_at,d.session_hash
+            SELECT p.notification_id,p.token,n.title,p.attempts,p.ticket,n.created_at,d.session_hash,n.kind,n.event_id,n.body
             FROM notification_push p JOIN account_notification n ON n.id=p.notification_id
             JOIN notification_device d ON d.token=p.token JOIN auth_session s ON s.token_hash=d.session_hash AND s.user_id=n.user_id
             WHERE p.next_at<=? AND s.expires_at>? ORDER BY p.next_at,n.sequence_id LIMIT 20
             """, (rs, row) -> new Delivery(rs.getString(1), rs.getString(2), rs.getString(3), rs.getInt(4), rs.getString(5),
-            rs.getTimestamp(6).toLocalDateTime(), rs.getString(7)), now, now);
+            rs.getTimestamp(6).toLocalDateTime(), rs.getString(7),rs.getString(8),rs.getString(9),rs.getString(10)), now, now);
         for (var delivery : due) {
             if (Thread.currentThread().isInterrupted()) return;
             var started = ServiceValues.now();
@@ -91,6 +91,7 @@ public class NotificationPush {
 
     private void deliver(Delivery delivery, LocalDateTime now) {
         try {
+            if(expiredLedgerGoal(delivery.kind(),delivery.eventId(),now)){remove(delivery);return;}
             if (delivery.createdAt().plusHours(24).isBefore(now) || delivery.attempts() >= 6) { remove(delivery); return; }
             if (delivery.ticket() != null) {
                 var receipt = request("getReceipts", Map.of("ids", List.of(delivery.ticket()))).path("data").path(delivery.ticket());
@@ -99,8 +100,8 @@ public class NotificationPush {
                 return;
             }
             var response = request("send", Map.of("to", delivery.token(), "title", delivery.title(),
-                "body", "정총무에서 내역을 확인해 주세요.", "channelId", "settlement", "ttl", 86400,
-                "data", Map.of("notificationId", delivery.id()))).path("data");
+                "body", delivery.kind().equals("ledger_goal_reminder")?delivery.body():"정총무에서 내역을 확인해 주세요.", "channelId", "settlement", "ttl", 86400,
+                "data", Map.of("notificationId", delivery.id(),"kind",delivery.kind(),"eventId",delivery.eventId()==null?"":delivery.eventId()))).path("data");
             if (response.path("status").asText().equals("ok") && !response.path("id").asText().isBlank()) {
                 jdbc.update("UPDATE notification_push SET ticket=?,attempts=0,next_at=? WHERE notification_id=? AND token=?",
                     response.path("id").asText(), now.plusMinutes(15), delivery.id(), delivery.token());
@@ -111,6 +112,14 @@ public class NotificationPush {
         } catch (IOException | UncheckedIOException error) {
             retry(delivery, now);
         }
+    }
+
+    static boolean expiredLedgerGoal(String kind,String eventId,LocalDateTime utcNow) {
+        boolean reminder="ledger_goal_reminder".equals(kind),threshold="ledger_goal_threshold".equals(kind);
+        if(!reminder&&!threshold)return false;
+        if(eventId==null||!eventId.matches("ledger:\\d{4}-(0[1-9]|1[0-2])"))return true;
+        String currentMonth="ledger:"+YearMonth.from(utcNow.atOffset(ZoneOffset.UTC).atZoneSameInstant(ZoneId.of("Asia/Seoul")));
+        return reminder?eventId.compareTo(currentMonth)<=0:!eventId.equals(currentMonth);
     }
 
     private JsonNode request(String endpoint, Object payload) throws IOException, InterruptedException {

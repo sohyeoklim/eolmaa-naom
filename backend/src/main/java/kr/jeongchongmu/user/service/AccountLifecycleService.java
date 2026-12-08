@@ -104,7 +104,7 @@ public class AccountLifecycleService {
   jdbc.update("DELETE FROM support_ticket WHERE user_id=?",user);
   jdbc.update("DELETE FROM member_friendship WHERE user_low=? OR user_high=?",user,user);
   jdbc.update("DELETE FROM user_block WHERE user_id=? OR target_user_id=?",user,user);
-  for(String table:List.of("personal_ledger_entry","expense_category","user_notification_setting","account_notification","user_group_archive","account_data","user_consent","user_consent_event","registration_age_confirmation","admin_user"))jdbc.update("DELETE FROM "+table+" WHERE user_id=?",user);
+  for(String table:List.of("ledger_goal_notice","ledger_month_goal","ledger_goal_setting","personal_ledger_entry","expense_category","user_notification_setting","account_notification","user_group_archive","account_data","user_consent","user_consent_event","registration_age_confirmation","admin_user"))jdbc.update("DELETE FROM "+table+" WHERE user_id=?",user);
   // Non-login tombstone preserves existing shared participant, report and audit references.
   jdbc.update("UPDATE `user` SET full_name=NULL,nickname='탈퇴한 회원',birth_date=NULL,birth_year=NULL,gender=NULL,deleted_at=?,updated_at=? WHERE id=?",ServiceValues.now(),ServiceValues.now(),user);
   String message="회원 탈퇴가 완료됐어요. 모임 "+transfers.size()+"개를 인계하고 "+archived+"개 기록을 보관했어요.";

@@ -78,6 +78,8 @@ src/main/java/kr/jeongchongmu/
 
 ## 검증
 
+월별 소비 목표는 `ledger` 기능의 `/api/ledger/goals`와 Flyway V35 테이블을 사용한다. `LedgerGoalScheduler`가 한국 시간 기준 도달·말일 알림을 확인하고 기존 푸시 큐를 재사용한다. 월별 독립 저장·중복 알림 방지·집계 기준·배포 순서는 [월별 소비 목표](../docs/CONSUMPTION-GOALS.md)를 참고한다.
+
 ```powershell
 .\gradlew.bat clean test bootJar
 ```

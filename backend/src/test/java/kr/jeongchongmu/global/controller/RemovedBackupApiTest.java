@@ -14,6 +14,7 @@ import kr.jeongchongmu.group.service.GroupDisconnectService;
 import kr.jeongchongmu.group.service.SharedGroupService;
 import kr.jeongchongmu.legal.service.LegalService;
 import kr.jeongchongmu.ledger.service.LedgerService;
+import kr.jeongchongmu.ledger.service.LedgerGoalService;
 import kr.jeongchongmu.expense.service.ExpenseCategoryService;
 import kr.jeongchongmu.moderation.service.ModerationService;
 import kr.jeongchongmu.notification.service.GroupNotifications;
@@ -58,6 +59,7 @@ class RemovedBackupApiTest {
         @Bean ObjectMapper mapper() { return new ObjectMapper(); }
         @Bean LegalService legal() { return mock(LegalService.class); }
         @Bean LedgerService ledger() { return mock(LedgerService.class); }
+        @Bean LedgerGoalService ledgerGoals() { return mock(LedgerGoalService.class); }
         @Bean ExpenseCategoryService categories() { return mock(ExpenseCategoryService.class); }
         @Bean ServiceAccess access() { return mock(ServiceAccess.class); }
         @Bean SupportService support() { return mock(SupportService.class); }

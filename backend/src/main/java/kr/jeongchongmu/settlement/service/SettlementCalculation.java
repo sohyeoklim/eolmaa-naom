@@ -32,6 +32,28 @@ public final class SettlementCalculation {
         return new SettlementCalculation(event.path("people")).calculate(event);
     }
 
+    /** Individual consumption uses original expense shares, independently of payments. */
+    public static Map<String,Long> expenseShares(JsonNode expense,JsonNode people) {
+        check(people.isArray());
+        var calculation=new SettlementCalculation(people);
+        int payer=calculation.member(expense.path("payer").asText());
+        long amount=money(expense.path("amount"));check(amount>0);
+        long[] shares=new long[calculation.ids.size()];
+        if(expense.path("sponsored").asBoolean())shares[payer]=amount;
+        else {
+            check(expense.path("items").isArray()&&!expense.path("items").isEmpty());
+            long total=0;
+            for(var item:expense.path("items")) {
+                long cost=money(item.path("amount"));total=addWon(total,cost);
+                calculation.allocate(item,cost,shares);
+            }
+            check(total==amount);
+        }
+        var result=new LinkedHashMap<String,Long>();
+        for(int i=0;i<shares.length;i++)result.put(calculation.ids.get(i),shares[i]);
+        return result;
+    }
+
     private List<SettlementTransfer> calculate(JsonNode event) {
         long[] paid = new long[ids.size()];
         long[] owed = new long[ids.size()];

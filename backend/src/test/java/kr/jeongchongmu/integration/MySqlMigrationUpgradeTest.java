@@ -53,8 +53,8 @@ class MySqlMigrationUpgradeTest {
         queries.forEach((name,sql)->before.put(name,jdbc.queryForList(sql)));
 
         var current=Flyway.configure().dataSource(ds).locations(locations).load();
-        assertEquals(9,current.migrate().migrationsExecuted);
-        assertEquals("34",current.info().current().getVersion().toString());
+        assertEquals(10,current.migrate().migrationsExecuted);
+        assertEquals("35",current.info().current().getVersion().toString());
         queries.forEach((name,sql)->assertEquals(before.get(name),jdbc.queryForList(sql),name));
         assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('account_backup','account_backup_head')",Integer.class));
         assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM personal_ledger_entry",Integer.class));

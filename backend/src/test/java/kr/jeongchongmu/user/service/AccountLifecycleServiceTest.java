@@ -51,7 +51,7 @@ public class AccountLifecycleServiceTest {
   jdbc.execute("CREATE TABLE auth_session(token_hash CHAR(64) PRIMARY KEY,user_id CHAR(36),created_at DATETIME(6),expires_at DATETIME(6),FOREIGN KEY(user_id) REFERENCES `user`(id))");
   jdbc.execute("CREATE TABLE account_data_head(user_id CHAR(36) PRIMARY KEY,revision BIGINT,FOREIGN KEY(user_id) REFERENCES `user`(id))");
   jdbc.execute("CREATE TABLE account_data(user_id CHAR(36),revision BIGINT,payload LONGTEXT,created_at DATETIME(6),PRIMARY KEY(user_id,revision),FOREIGN KEY(user_id) REFERENCES `user`(id))");
-  for(String file:List.of("V9__shared_group.sql","V11__member_friendship.sql","V12__closed_group_join_links.sql","V13__group_notifications.sql","V16__account_support_and_release.sql","V17__group_leave_history.sql","V19__consent_change_history.sql","V24__account_settlement_archive.sql","V30__remove_profile_images.sql","V31__remove_retired_account_backups.sql","V32__personal_ledger.sql","V33__user_expense_categories.sql")){
+  for(String file:List.of("V9__shared_group.sql","V11__member_friendship.sql","V12__closed_group_join_links.sql","V13__group_notifications.sql","V16__account_support_and_release.sql","V17__group_leave_history.sql","V19__consent_change_history.sql","V24__account_settlement_archive.sql","V30__remove_profile_images.sql","V31__remove_retired_account_backups.sql","V32__personal_ledger.sql","V33__user_expense_categories.sql","V35__monthly_consumption_goals.sql")){
    String sql=Files.readString(Path.of("src/main/resources/db/migration/mysql",file)).replaceAll("(?m)--.*$","").replace(" CHARACTER SET ascii COLLATE ascii_bin","").replace("UTC_TIMESTAMP(6)","CURRENT_TIMESTAMP");
    for(String statement:sql.split(";"))if(!statement.isBlank())jdbc.execute(statement);
   }
@@ -77,6 +77,9 @@ public class AccountLifecycleServiceTest {
   complete.set("payments",mapper.valueToTree(List.of(Map.of("id","paid","from","b","to","a","amount",45000))));
   save(owner,active,unpaid,complete);sharing.invite(owner.id(),"unpaid","a","b",pending.id());
   jdbc.update("INSERT INTO personal_ledger_entry(user_id,id,revision,kind,amount,category,entry_date,title,memo,created_at,updated_at) VALUES (?,'private',1,'expense',1000,'meal','2026-01-01','개인 지출','비공개 메모',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",owner.id());
+  jdbc.update("INSERT INTO ledger_goal_setting VALUES (?,TRUE,TRUE,1)",owner.id());
+  jdbc.update("INSERT INTO ledger_month_goal VALUES (?,'2026-12',1000000,1,80)",owner.id());
+  jdbc.update("INSERT INTO ledger_goal_notice VALUES (?,'2026-12','threshold_80')",owner.id());
   var other=auth.login(owner.email(),"password1234");
   jdbc.update("INSERT INTO support_ticket(id,user_id,ticket_type,title,body,status,idempotency_key,created_at,updated_at) VALUES (?,?,'service','문의','개인 문의','received','once',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)","ticket",owner.id());
   jdbc.update("INSERT INTO support_attachment VALUES ('attachment','ticket',X'0102')");
@@ -92,7 +95,7 @@ public class AccountLifecycleServiceTest {
    assertEquals(SettlementCalculation.transfers(original),SettlementCalculation.transfers(archived));
    assertEquals(original==complete?"settlement_finalized":"owner_deleted",archived.path("archiveReason").asText());
   }
-  for(String table:List.of("personal_ledger_entry","local_account","auth_session","account_data","support_ticket"))assertEquals(0,count(table,owner.id()),table);
+  for(String table:List.of("ledger_goal_setting","ledger_month_goal","ledger_goal_notice","personal_ledger_entry","local_account","auth_session","account_data","support_ticket"))assertEquals(0,count(table,owner.id()),table);
   assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM notification_device",Integer.class));assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM support_attachment",Integer.class));
   assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM group_invitation",Integer.class));assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM shared_group",Integer.class));
   assertNull(jdbc.queryForObject("SELECT full_name FROM `user` WHERE id=?",String.class,owner.id()));
