@@ -1,0 +1,87 @@
+name: Deploy API
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-api-production
+  cancel-in-progress: false
+
+jobs:
+  check-branch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Deploy only from dev
+        env:
+          DEPLOY_REF: ${{ github.ref }}
+        run: test "$DEPLOY_REF" = refs/heads/dev
+
+  checks:
+    needs: check-branch
+    uses: ./.github/workflows/checks.yml
+
+  deploy:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+      DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: api-jar-${{ github.sha }}
+          path: ${{ runner.temp }}/api-release/backend/build/libs
+      - name: Prepare verified SSH connection
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$DEPLOY_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
+          [[ "$DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ "$DEPLOY_PORT" =~ ^[0-9]{1,5}$ ]] && (( DEPLOY_PORT > 0 && DEPLOY_PORT <= 65535 ))
+          test -n "$SSH_PRIVATE_KEY" && test -n "$SSH_KNOWN_HOSTS"
+          umask 077
+          mkdir -p "$RUNNER_TEMP/deploy-ssh"
+          printf '%s\n' "$SSH_PRIVATE_KEY" | sed 's/\r$//' > "$RUNNER_TEMP/deploy-ssh/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | sed 's/\r$//' > "$RUNNER_TEMP/deploy-ssh/known_hosts"
+          ssh-keygen -y -P '' -f "$RUNNER_TEMP/deploy-ssh/key" > /dev/null
+          host_key="$DEPLOY_HOST"
+          if [[ "$DEPLOY_PORT" != 22 ]]; then host_key="[$DEPLOY_HOST]:$DEPLOY_PORT"; fi
+          ssh-keygen -F "$host_key" -f "$RUNNER_TEMP/deploy-ssh/known_hosts" > /dev/null
+      - name: Package the checked commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          release="$RUNNER_TEMP/api-release"
+          cp backend/Dockerfile backend/.dockerignore "$release/backend/"
+          cp deploy/deploy-api.sh "$release/deploy-api.sh"
+          cd "$release"
+          sha256sum backend/build/libs/jeongchongmu-api-0.1.0.jar backend/Dockerfile backend/.dockerignore deploy-api.sh > SHA256SUMS
+      - name: Upload and deploy API
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_id="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          [[ "$release_id" =~ ^[0-9]+-[0-9]+$ ]] && [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          remote="/opt/jeongchongmu/.deploy-incoming/$release_id"
+          target="$DEPLOY_USER@$DEPLOY_HOST"
+          ssh_options=(-i "$RUNNER_TEMP/deploy-ssh/key" -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$RUNNER_TEMP/deploy-ssh/known_hosts" -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
+          ssh "${ssh_options[@]}" -p "$DEPLOY_PORT" "$target" "umask 077; mkdir -p '$remote'"
+          scp "${ssh_options[@]}" -P "$DEPLOY_PORT" -r "$RUNNER_TEMP/api-release/." "$target:$remote/"
+          ssh "${ssh_options[@]}" -p "$DEPLOY_PORT" "$target" "sudo -n bash '$remote/deploy-api.sh' '$remote' '$GITHUB_SHA'"
+          printf '### API deployed\n\nCommit: `%s`\n\nReadiness: https://api.jeongchongmu.app/health/ready\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove temporary SSH credentials
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/deploy-ssh/key" "$RUNNER_TEMP/deploy-ssh/known_hosts"

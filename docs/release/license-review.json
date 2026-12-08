@@ -1,9 +1,10 @@
 {
-  "count": 57,
+  "count": 58,
   "scope": "native-distributed",
-  "lockHash": "5e3bbf7b4e7f8f5635f20ae3f3b526a598b693980827ef28606dea7fa6381025",
+  "lockHash": "ac008f2f1aa9307a3961b5ce6601a472cc2c9be272b18de4a958116ac427e53f",
   "reviewRequired": [],
   "buildOnlyReviewRequired": [
+    "boolbase@1.0.0: not distributed in native JS/native linking inventory; package notice omitted",
     "client-only@0.0.1: not distributed in native JS/native linking inventory; package notice omitted",
     "jimp-compact@0.16.1: not distributed in native JS/native linking inventory; package notice omitted",
     "server-only@0.0.1: not distributed in native JS/native linking inventory; package notice omitted"

@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-04",
+  "timezone": "Asia/Seoul",
+  "scope": "Remove account_backup and account_backup_head retained by V29",
+  "migration": "V31__remove_retired_account_backups.sql",
+  "backend": {
+    "command": "clean test bootJar --console=plain",
+    "exitCode": 0,
+    "tests": 156,
+    "passed": 107,
+    "skipped": 49,
+    "failures": 0,
+    "errors": 0,
+    "migrationCases": ["absent", "empty", "populated", "head-only", "backup-only"],
+    "dialect": "H2 MySQL mode, actual Flyway discovery and execution",
+    "mysqlFlywayV31Executed": false,
+    "externalIntegrationReason": "Dedicated MySQL/Redis not configured"
+  },
+  "behavior": {
+    "retiredManualBackupRowsDeletedWithTables": true,
+    "currentAccountLedgerVersionsPreserved": true,
+    "currentAccountHeadPreserved": true,
+    "sharedGroupLedgerPreserved": true,
+    "accountDeletionPassesWithoutRetiredTables": true,
+    "oldMigrationFilesModified": false,
+    "productionDatabaseModified": false
+  },
+  "notExecuted": ["target database inspection", "real MySQL migration", "production deployment"]
+}

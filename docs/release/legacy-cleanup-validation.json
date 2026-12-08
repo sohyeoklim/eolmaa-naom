@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-04",
+  "timezone": "Asia/Seoul",
+  "scope": "Removal of unused JPA models, retired round creation helpers, obsolete operator settings and empty legacy tables",
+  "frontend": {
+    "tests": 213,
+    "passed": 213,
+    "failed": 0,
+    "typeScriptExitCode": 0,
+    "expoExportExitCode": 0,
+    "platforms": ["web", "android", "ios"],
+    "output": "frontend/dist/legacy-cleanup"
+  },
+  "backend": {
+    "command": "clean test bootJar --console=plain",
+    "gradleExitCode": 0,
+    "tests": 148,
+    "passed": 99,
+    "skipped": 49,
+    "failures": 0,
+    "errors": 0,
+    "legacyMigrationRegressionTests": 5,
+    "migration": "V29__remove_unused_legacy_tables",
+    "javaMigrationPackagedInBootJar": true,
+    "retiredEntityClassesInBootJar": 0,
+    "jpaOrHibernateLibrariesInBootJar": 0,
+    "javaMigrationDiscoveryAndExecution": "verified using Flyway against H2 in MySQL mode",
+    "mysqlFlywayV29Executed": false,
+    "externalIntegrationReason": "Dedicated MySQL/Redis not configured; Docker engine unavailable"
+  },
+  "dataProtection": {
+    "retiredTableCandidates": 14,
+    "dropOnlyWhenEmptyAndUnreferenced": true,
+    "existingMigrationFilesModifiedByCleanup": false,
+    "productionDatabaseModified": false,
+    "historicalFinancialRecordsDeleted": false
+  },
+  "notExecuted": ["real MySQL migration", "browser click QA", "native device QA", "production deployment"]
+}

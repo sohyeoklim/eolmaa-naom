@@ -1080,6 +1080,12 @@
     "license": "Unlicense"
   },
   {
+    "name": "boolbase",
+    "version": "1.0.0",
+    "location": "node_modules/boolbase",
+    "license": "ISC"
+  },
+  {
     "name": "bplist-creator",
     "version": "0.1.0",
     "location": "node_modules/bplist-creator",
@@ -1284,6 +1290,30 @@
     "license": "MIT"
   },
   {
+    "name": "css-select",
+    "version": "5.2.2",
+    "location": "node_modules/css-select",
+    "license": "BSD-2-Clause"
+  },
+  {
+    "name": "css-tree",
+    "version": "1.1.3",
+    "location": "node_modules/css-tree",
+    "license": "MIT"
+  },
+  {
+    "name": "source-map",
+    "version": "0.6.1",
+    "location": "node_modules/css-tree/node_modules/source-map",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "css-what",
+    "version": "6.2.2",
+    "location": "node_modules/css-what",
+    "license": "BSD-2-Clause"
+  },
+  {
     "name": "csstype",
     "version": "3.2.4",
     "location": "node_modules/csstype",
@@ -1332,6 +1362,30 @@
     "license": "MIT"
   },
   {
+    "name": "dom-serializer",
+    "version": "2.0.0",
+    "location": "node_modules/dom-serializer",
+    "license": "MIT"
+  },
+  {
+    "name": "domelementtype",
+    "version": "2.3.0",
+    "location": "node_modules/domelementtype",
+    "license": "BSD-2-Clause"
+  },
+  {
+    "name": "domhandler",
+    "version": "5.0.3",
+    "location": "node_modules/domhandler",
+    "license": "BSD-2-Clause"
+  },
+  {
+    "name": "domutils",
+    "version": "3.2.2",
+    "location": "node_modules/domutils",
+    "license": "BSD-2-Clause"
+  },
+  {
     "name": "ee-first",
     "version": "1.1.1",
     "location": "node_modules/ee-first",
@@ -1354,6 +1408,12 @@
     "version": "1.0.4",
     "location": "node_modules/encodeurl",
     "license": "MIT"
+  },
+  {
+    "name": "entities",
+    "version": "4.5.0",
+    "location": "node_modules/entities",
+    "license": "BSD-2-Clause"
   },
   {
     "name": "error-stack-parser",
@@ -1866,6 +1926,12 @@
     "license": "ISC"
   },
   {
+    "name": "mdn-data",
+    "version": "2.0.14",
+    "location": "node_modules/mdn-data",
+    "license": "CC0-1.0"
+  },
+  {
     "name": "merge-stream",
     "version": "2.0.0",
     "location": "node_modules/merge-stream",
@@ -2074,6 +2140,12 @@
     "version": "11.0.3",
     "location": "node_modules/npm-package-arg",
     "license": "ISC"
+  },
+  {
+    "name": "nth-check",
+    "version": "2.1.1",
+    "location": "node_modules/nth-check",
+    "license": "BSD-2-Clause"
   },
   {
     "name": "ob1",

@@ -1,0 +1,22 @@
+# Disposable local verification only. No existing database, volume, or service is used.
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ledger_validation
+      MYSQL_USER: ledger_test
+      MYSQL_PASSWORD: ledger-test-only
+      MYSQL_ROOT_PASSWORD: ledger-test-root
+      TZ: UTC
+    ports: ["127.0.0.1:13316:3306"]
+    tmpfs: ["/var/lib/mysql:size=1g"]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "--silent"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:8-alpine
+    ports: ["127.0.0.1:16386:6379"]
+    command: ["redis-server", "--appendonly", "no", "--save", ""]
+    tmpfs: ["/data"]

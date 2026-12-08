@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-04",
+  "timezone": "Asia/Seoul",
+  "scope": "Removal of user profile photo collection, API, UI and storage",
+  "frontend": {
+    "tests": 213,
+    "passed": 213,
+    "failed": 0,
+    "typeScriptExitCode": 0,
+    "expoExportExitCode": 0,
+    "platforms": ["web", "android", "ios"],
+    "output": "frontend/dist/profile-image-removal",
+    "expoConfigIntrospectionExitCode": 0,
+    "iosPhotoPermissionPurpose": "support attachments only",
+    "iosCameraAndMicrophoneDescriptionsAbsent": true,
+    "androidCameraAndAudioPermissionsBlocked": true
+  },
+  "backend": {
+    "command": "clean test bootJar --console=plain",
+    "gradleExitCode": 0,
+    "tests": 151,
+    "passed": 102,
+    "skipped": 49,
+    "failures": 0,
+    "errors": 0,
+    "photoRemovalMigrationCases": 2,
+    "removedApiReturns404": true,
+    "profileResponseExcludesImage": true,
+    "migration": "V30__remove_profile_images.sql",
+    "flywayDiscoveryAndExecution": "H2 MySQL mode with a UTC_TIMESTAMP compatibility alias",
+    "mysqlFlywayV30Executed": false,
+    "externalIntegrationReason": "Dedicated MySQL/Redis not configured; Docker engine unavailable"
+  },
+  "data": {
+    "profilePhotosRemovedByMigration": true,
+    "supportAttachmentsPreserved": true,
+    "financialRecordsPreserved": true,
+    "publishedDocumentsAndConsentHistoryPreserved": true,
+    "privacyCandidateVersion": "2026-12-04.1",
+    "privacyCandidatePublished": false,
+    "effectiveDate": null,
+    "productionDatabaseModified": false
+  },
+  "notExecuted": ["real MySQL migration", "production deployment", "browser click QA", "native device QA", "external backup deletion"]
+}

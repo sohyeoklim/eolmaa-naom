@@ -31,11 +31,13 @@ src/
 │   │   ├── types/           User, Session, AuthState
 │   │   └── utils/           가입 검증·세션 저장·복원
 │   ├── account/             계정 원장 상태·저장·화면 준비 처리
-│   ├── group/               모임 폼·멤버·초대·차수·공유 규칙
+│   ├── admin/               관리자 게시·문의·신고·설정 UI와 입력 검증
+│   ├── group/               모임 폼·멤버·초대·공유 규칙·과거 차수 호환
 │   ├── friend/              친구 목록·요청·회원 친구 연결
-│   ├── expense/             지출 폼·항목·분배 비율·여행 경비
+│   ├── expense/             지출 폼·항목·분배 비율·여행 경비·사용자 카테고리
 │   ├── settlement/          정산 UI·송금 기록·잔액 계산
-│   ├── spending/            소비 통계 계산·표시
+│   ├── spending/            모임 소비 통계 계산·표시
+│   ├── ledger/              비공개 개인 수입·지출·월별 통계
 │   └── notification/api/    웹/네이티브 기기 알림 어댑터
 ├── shared/
 │   ├── components/          공통 입력·달력·피드백·기본 UI
@@ -59,11 +61,12 @@ Expo Router가 `frontend/package.json`의 `expo-router/entry`에서 앱의 `app/
 backend/src/main/java/kr/jeongchongmu/
 ├── ApiApplication.java
 ├── auth/{controller,service,repository,dto}
-├── user/{controller,service,repository,dto,entity}
-├── group/{controller,service,dto,entity}
-├── friend/{controller,service,dto,entity}
-├── expense/entity
-├── settlement/{controller,service,dto,entity}
+├── user/{controller,service,repository,dto}
+├── group/{controller,service,repository,dto}
+├── friend/{controller,service,repository,dto}
+├── settlement/{controller,service,dto}
+├── ledger/{controller,service,repository,dto}
+├── expense/{controller,service,repository,dto}
 ├── notification/{controller,service,dto}
 ├── legal/{controller,service,dto}
 ├── support/{controller,service,dto}
@@ -74,7 +77,11 @@ backend/src/main/java/kr/jeongchongmu/
 
 백엔드는 이미 기능별 패키지를 사용하므로 이 구조를 유지한다. HTTP·업무 규칙·저장소·전달 타입을 각 도메인 안에 둔다. 자세한 책임은 [백엔드 README](../backend/README.md)를 참고한다.
 
+현재 저장 경로는 JDBC와 계정별 JSON 원장이다. 사용하지 않는 초기 JPA 모델·의존성은 제거했다. SQL 마이그레이션은 `resources/db/migration/mysql`, 조건부 테이블 정리를 위한 Java 마이그레이션은 `global/config/migration`에 둔다. 두 경로 모두 Flyway에서 검색하며 기존 이력은 유지한다. [폐기 기능·테이블 정리](LEGACY-CLEANUP.md)를 참고한다.
+
 ## 검증
+
+개인 가계부는 모임·계정 JSON 원장과 분리한 JDBC 테이블 및 `/api/ledger/entries`를 사용한다. 1차 구현 범위·API·V32·개인정보 처리·검증 결과는 [개인 가계부](PERSONAL-LEDGER.md)를 참고한다.
 
 ```sh
 cd frontend

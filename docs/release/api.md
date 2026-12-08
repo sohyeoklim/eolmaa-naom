@@ -18,10 +18,11 @@
 
 ## 회원 기능
 
+프로필 사진 등록·조회·삭제 API `/api/service/profile/image`는 제거했으며 404를 반환한다. 문의 첨부 이미지 API는 유지한다.
+
 | 메서드·경로 | 요청 | 응답/동작 |
 | --- | --- | --- |
-| GET `/api/service/profile` | 없음 | 기존 내 사용자 필드 + `image`(data URI 또는 null), `admin` |
-| POST `/api/service/profile/image` | `{image:"JPG/PNG 원본 base64"}` 또는 `{image:null}` | 본인 사진 저장 또는 삭제, `{ok:true}`. data URI 접두사가 아닌 base64 본문 전달 |
+| GET `/api/service/profile` | 없음 | 기존 내 사용자 필드 + `admin`. 프로필 이미지 필드는 반환하지 않음 |
 | GET `/api/service/consents` | 없음 | `documents,acceptedDocumentIds,history`. history는 문서 ID/유형/버전 및 최근 수락/철회 시각. 모든 변경 이벤트는 별도 DB 테이블에 보존 |
 | POST `/api/service/consents` | `{consents:[{documentId,accepted:true\|false}]}` | 현재 문서에 실제 동의/철회 후 상태 반환. 변경 없는 재전송은 이벤트 중복 생성 안 함. 선택 프로필 철회 시 선택 프로필 값 삭제 |
 | GET/POST `/api/service/notification-settings` | POST는 아래 6개 키의 boolean을 **모두** 전달 | 회원 설정 조회/저장. 재로그인 후 유지. 미저장 계정은 각 종류 기본 true |
@@ -68,6 +69,20 @@ type: service/account/group/settlement/bug/improvement/other. 제목 160자, 본
 
 ## 변경한 기존 인증·저장 계약
 
+지출의 `alcoholSplit:true`는 기본 분할 방식에 추가하는 술값 제외 조건이다. `items`의 마지막 항목은 술값의 균등 분담·제외 멤버이고, 앞 항목은 공동 비용의 균등·직접 금액·비율·구간별 분담이다. 프론트에서 최종 항목 금액을 계산해 저장하며 서버는 기존 `items`만 검증·정산하므로 술값을 이중 가산하지 않는다. 과거 `splitMode:"alcohol"` 기록은 읽기·정산을 유지하고 수정 화면에서 새 조건으로 해석한다. DB 마이그레이션은 추가하지 않는다.
+
+친구 요청은 `POST /api/member-friends/requests`에 `{email:"가입 이메일"}`을 보낸다. 목록 응답에 `requestStatus: sent|outgoing|incoming|friends`를 추가한다. 회원 코드 요청은 사용하지 않는다. 인증 계정당 최근 1분 5회·24시간 20회 시도 제한, 거절·취소·연결 해제 후 동일 상대와 양방향 24시간 재요청 제한을 적용한다. 중복/역방향 요청은 자동 수락하지 않는다. 차단은 기존 `/api/service/blocks`와 연동한다. 새 테이블은 Flyway V27이다. [상세 정책·API](../FRIENDS.md).
+
+모임 멤버 관리의 연결 해제 요청 API:
+
+| 경로 | 대상·동작 |
+| --- | --- |
+| GET `/api/shared-groups/{groupId}/disconnect-requests` | `role`, `requests` 반환. 총무는 현재 대기 목록, 멤버는 본인 현재 연결의 가장 최근 요청만 조회 |
+| POST `/api/shared-groups/{groupId}/disconnect-requests` | 요청 본문에 대상 지정 불필요. 인증 계정의 본인 연결에서 해제 요청 생성. `{id,status}` 반환 |
+| POST `/api/shared-groups/{groupId}/disconnect-requests/{id}/decision` | 현재 총무만 `{approve:true|false}`로 처리. `{id,status}` 반환 |
+
+상태는 `pending`, `approved`, `rejected`, `cancelled`다. `cancelled`는 연결이 바뀌어 과거 요청을 적용하지 않은 경우다. 요청 객체는 `id,memberId,status,requestedAt,resolvedAt`을 제공하고, 총무에게만 `requesterName`을 제공한다. 새 요청 테이블은 Flyway V26을 적용한다. 승인 여부와 무관하게 공동 지출·정산 원장은 유지한다. [권한·검증 상세](../SHARED-GROUPS.md#연결-해제-요청).
+
 공유 모임 조회의 멤버 응답에 `sharing.version`을 추가한다. `GET /api/shared-groups/{id}/events`는 Bearer 인증 SSE, `GET /api/shared-groups/{id}/version`은 권한 검사 후 현재 버전 조회다. 이벤트는 커밋 후 `groupId,version`만 전달하며, 상세 데이터는 기존 조회 API를 사용한다. 운영·오류 처리는 [모임 변경 알림](../GROUP-LIVE-UPDATES.md)을 참고한다.
 
 POST `/api/auth/register`:
@@ -98,14 +113,15 @@ POST `/api/auth/register`:
 
 | 메서드·경로 | 요청/응답 |
 | --- | --- |
-| GET `/api/service/admin/readiness` | 설정별 확인 상태 및 준비 미완료 사유. 실제 탈퇴 보류를 준비 완료로 처리하지 않음 |
+| GET `/api/service/admin/readiness` | `checks`, `configurationReady`, `manualChecks`, `notice`, `ready:false`. 자동 설정 점검 통과와 실제 운영·전달·실기기 확인을 구분하며 출시 승인으로 처리하지 않음 |
 | GET `/api/service/admin/queue?section=&status=&search=&cursor=&limit=30` | articles/documents/tickets/reports/deletions/audit. 상태·100자 이내 검색, 1~100건, `{items,nextCursor,limit}`. 동률 시각을 ID로 구분한 커서 페이지. 목록 조회 감사 이력 |
 | GET `/api/service/admin` | 최근 게시글/문서/문의 요약/신고/삭제 요청/버전/감사 목록. 조회 이력 기록 |
 | GET `/api/service/admin/operator` | 운영 설정 객체. 비밀키·환경변수 반환 없음 |
+| GET `/api/service/admin/configuration/{key}` | operator 또는 moderation의 현재 설정. 미등록 moderation은 `{blockedWords:[]}`. 관리자 권한·허용 키 검사 및 조회 이력 |
 | POST `/api/service/admin/articles[/{id}]` | `{type,title,body,category,order,pinned,published}` 생성/수정. 공개 공지 알림은 회원·공지별 중복 방지 |
 | POST `/api/service/admin/articles/{id}/delete` | `{}`. 삭제 및 이력 |
-| POST `/api/service/admin/legal[/{id}]` | `{type,version,title,body,effectiveAt,required,reconfirm,published}`. ISO 시간대 포함 시행일. 이미 게시된 문서는 409, 새 버전 생성 필요 |
-| POST `/api/service/admin/configuration/operator` | 운영 객체 전체 저장. name/contactEmail/privacyOfficer/retentionDetails/processors/overseasTransfers/thirdParties/minimumAge/legalReviewed 등 허용 키 검사. 비밀키 저장소 아님 |
+| POST `/api/service/admin/legal[/{id}]` | `{type,version,title,body,effectiveAt,required,reconfirm,published}`. ISO 시간대 포함 시행일. 미확정 표식·초안 버전·시행일/운영 현황 누락 시 게시 거절. 게시된 문서는 409, 새 버전 생성 필요 |
+| POST `/api/service/admin/configuration/operator` | 운영 객체 전체 저장. name/operatorType/contactEmail/privacyOfficer/retentionDetails/processors/overseasTransfers/thirdParties/optionalProfilePurpose/minimumAge/legalReviewed 등 허용 키·타입 검사. 미확정 상태의 검토 완료 거부. 비밀키 저장소 아님 |
 | POST `/api/service/admin/configuration/moderation` | `{blockedWords:["운영자가 정한 표현"]}`. 최대 200개, 각 50자. 새 이름·메모에 적용. 기존 금융 기록 계산을 바꾸지 않음 |
 | GET `/api/service/admin/tickets/{id}` | 관리자 문의 상세/첨부 조회와 감사 이력 |
 | POST `/api/service/admin/tickets/{id}` | `{body,status}`. received/processing/answered. answered에는 실제 답변이 있어야 함 |

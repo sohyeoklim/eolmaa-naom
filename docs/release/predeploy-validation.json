@@ -1,0 +1,332 @@
+{
+  "date": "2026-12-06",
+  "timezone": "Asia/Seoul",
+  "scope": "Fictitious local data only; no production DB or external messages",
+  "mysqlVersion": "8.4.13",
+  "redisMajorVersion": 8,
+  "backendFullSuite": {
+    "tests": 173,
+    "passed": 173,
+    "skipped": 0,
+    "failures": 0,
+    "errors": 0
+  },
+  "backendClasses": [
+    {
+      "name": "kr.jeongchongmu.admin.service.ReleaseAdminServiceTest",
+      "tests": 6,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.auth.service.AccountIsolationIntegrationTest",
+      "tests": 1,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.auth.service.AuthEmailFlowTest",
+      "tests": 16,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.auth.service.AuthEmailSenderTest",
+      "tests": 4,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.auth.service.AuthIntegrationTest",
+      "tests": 3,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.auth.service.AuthValidationTest",
+      "tests": 8,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.auth.service.RealNameMigrationTest",
+      "tests": 1,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.auth.service.RedisEmailChallengeStoreTest",
+      "tests": 5,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.auth.service.RedisEmailFailureTest",
+      "tests": 3,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.auth.service.SharedGroupMySqlIntegrationTest",
+      "tests": 1,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.friend.service.MemberFriendAccessTest",
+      "tests": 9,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.global.config.ApiRequestLimitFilterTest",
+      "tests": 2,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.global.config.BackendArchitectureTest",
+      "tests": 4,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.global.config.migration.LegacyCleanupMigrationTest",
+      "tests": 5,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.global.controller.HealthControllerTest",
+      "tests": 2,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.global.controller.RemovedBackupApiTest",
+      "tests": 1,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.group.service.AccountDataValidationTest",
+      "tests": 8,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.group.service.GroupChangeStreamTest",
+      "tests": 5,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.group.service.SharedGroupAccessTest",
+      "tests": 29,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.group.service.TravelSettingsPersistenceTest",
+      "tests": 4,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.integration.LaunchReadinessMySqlTest",
+      "tests": 26,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.ledger.repository.LedgerMigrationTest",
+      "tests": 1,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.ledger.service.LedgerAccessTest",
+      "tests": 8,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.legal.repository.PrivacyDraftCleanupMigrationTest",
+      "tests": 1,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.settlement.service.PersonalSettlementServiceTest",
+      "tests": 2,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.user.repository.ProfileImageRemovalMigrationTest",
+      "tests": 2,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.user.repository.RetiredAccountBackupMigrationTest",
+      "tests": 5,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.user.service.AccountLifecycleServiceTest",
+      "tests": 7,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "name": "kr.jeongchongmu.user.service.RealNameProfileTest",
+      "tests": 4,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    }
+  ],
+  "mysqlUpgrade": {
+    "tests": 1,
+    "passed": 1,
+    "skipped": 0,
+    "failures": 0,
+    "fromVersion": 25,
+    "toVersion": 34,
+    "migrationsExecuted": 9,
+    "repeatedMigrations": 0,
+    "preserved": [
+      "users",
+      "credentials",
+      "sessions",
+      "account document versions",
+      "account head revision",
+      "shared group",
+      "shared membership",
+      "raw expense and payment JSON"
+    ],
+    "retiredBackupTablesRemoved": true
+  },
+  "mail": {
+    "tests": 4,
+    "passed": 4,
+    "htmlAndPlainText": true,
+    "utf8MimeRoundTrip": true,
+    "leadingZeroPreserved": true,
+    "htmlEscaped": true,
+    "desktopViewport": 700,
+    "mobileViewport": 360,
+    "horizontalOverflow": false,
+    "externalSmtpSent": false,
+    "finalLayoutMailTestsRerun": true
+  },
+  "integratedLedgerChecks": 4,
+  "productionImageSmoke": {
+    "scope": "Disposable local production-image smoke test, not public deployment",
+    "tests": [
+      {
+        "test": "MySQL and password-protected Redis readiness",
+        "passed": true
+      },
+      {
+        "test": "Unauthenticated profile rejected",
+        "passed": true
+      },
+      {
+        "test": "Explicit bootstrap operator login",
+        "passed": true
+      },
+      {
+        "test": "14+ and account deletion implemented; release still requires operational checks",
+        "passed": true
+      },
+      {
+        "test": "Authenticated administrative cursor queue",
+        "passed": true
+      },
+      {
+        "test": "Authenticated operator profile without retired image data",
+        "passed": true
+      },
+      {
+        "test": "Retired profile image upload is unavailable",
+        "passed": true
+      },
+      {
+        "test": "Public privacy draft includes final 14+ decision",
+        "passed": true
+      },
+      {
+        "test": "Removed guardian endpoint unavailable",
+        "passed": true
+      },
+      {
+        "test": "Unpublished legal policies keep public registration unavailable",
+        "passed": true
+      },
+      {
+        "test": "Account deletion completes for an operator with no shared members",
+        "passed": true
+      },
+      {
+        "test": "Deleted session logout is harmless",
+        "passed": true
+      },
+      {
+        "test": "Revoked token cannot read profile",
+        "passed": true
+      }
+    ],
+    "passed": 13,
+    "failed": 0
+  },
+  "redisOutage": {
+    "healthyBefore": 200,
+    "redisUnavailable": 503,
+    "recovered": 200
+  },
+  "frontend": {
+    "nodeTests": 246,
+    "typecheck": "passed",
+    "source": "Earlier check in this chat; frontend unchanged by this task"
+  },
+  "notExecuted": [
+    "production server deployment",
+    "actual domain and HTTPS validation",
+    "external SMTP receipt",
+    "external push receipt",
+    "browser click tests",
+    "physical device QA"
+  ],
+  "cleanup": "Both task-created Docker projects removed; test data was tmpfs; existing projects/images/production volumes untouched"
+}

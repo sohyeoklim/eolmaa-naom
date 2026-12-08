@@ -49,6 +49,7 @@
     "node_modules/react-native-reanimated",
     "node_modules/react-native-safe-area-context",
     "node_modules/react-native-screens",
+    "node_modules/react-native-svg",
     "node_modules/react-native-worklets",
     "node_modules/regenerator-runtime",
     "node_modules/scheduler",
@@ -61,31 +62,31 @@
   "evidence": [
     {
       "platform": "ios",
-      "map": "dist/release-verified/_expo/static/js/ios/entry-1295616b21e5faa12fa44a3c38cba184.hbc.map",
-      "sha256": "974eb27771b512c4a7e81404bb4206f8a9a8a46ca6a7a16517229b8a259ec711",
-      "sourceCount": 1306
+      "map": "dist/spending-charts-check/_expo/static/js/ios/entry-8ee95f8a43805fccec40b1733e9efc65.hbc.map",
+      "sha256": "9609dcfa1da722eefc5de8d3e9d7f1c09dca97bcce53ff9ada91854cb9198c65",
+      "sourceCount": 1484
     },
     {
       "platform": "android",
-      "map": "dist/release-verified/_expo/static/js/android/entry-6d2754767aed3fc01e9b75e5f4c37c8a.hbc.map",
-      "sha256": "9c5a2ed57da3acd7e0c3ae7a4bbe6d8476f0e8c5bad5ad0adc2d7bd1d41cb189",
-      "sourceCount": 1300
+      "map": "dist/spending-charts-check/_expo/static/js/android/entry-304e5401274f9cf535f5388c0b9a6c96.hbc.map",
+      "sha256": "d550cb01ce570d85639c60e2e15d6be391942ea1fd981e8e30888ba43909cf23",
+      "sourceCount": 1479
     },
     {
       "linking": "autolink-android",
-      "sha256": "7ac8dd06892871364ffe94bd87fb504c6257254ea92625b65a46dfd9e956f6eb"
+      "sha256": "b98148abce6822903f12ff7a9bac16b7f2d6b7b38aac21adfca87da98b556f9e"
     },
     {
       "linking": "autolink-ios",
-      "sha256": "ba6b80b967af06bea2c544548baf03c5cd55e1c7aec02e8f8e8a443aa1d65fff"
+      "sha256": "92bbc9e75c9e6693b62c1be9222fa8c40b91fad56c5bb776e0ae0b2a4497cf74"
     },
     {
       "linking": "autolink-react-native",
-      "sha256": "6d3817b3f02b6471dd2adc07b9c0679010afae4bef3894569d93f5c2ddee62ff"
+      "sha256": "0d6eca944cef06f6f621d0b580ae75e2acdc3b1aac896b22c5b66577fa99db51"
     },
     {
       "linking": "autolink-react-native-ios",
-      "sha256": "5d30feca0023f54685d87808773c36725fc498086bd0bf9c999abb1079c519dd"
+      "sha256": "3094d1e849f78e5247feac559c1177e6f58efca6c1685ab93b4ddd4de7bafdf0"
     }
   ]
 }

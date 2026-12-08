@@ -1,0 +1,8 @@
+# Local, disposable validation only. Never merge this file on a public server.
+services:
+  api:
+    ports: ["127.0.0.1::8080"]
+  proxy:
+    ports: !override ["127.0.0.1::80"]
+    volumes:
+      - ./tests/Caddyfile.small-smoke:/etc/caddy/Caddyfile:ro

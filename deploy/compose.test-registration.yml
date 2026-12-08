@@ -1,0 +1,5 @@
+# For a private development/test server only. Add after compose.yml.
+services:
+  api:
+    environment:
+      JEONGCHONGMU_TEST_LEGAL_DOCUMENTS: "true"

@@ -1,0 +1,101 @@
+name: Checks
+
+on:
+  push:
+    branches: [dev, main, 'codex/**']
+  pull_request:
+    branches: [dev, main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npx tsc --noEmit
+      - name: Export web, Android and iOS bundles
+        env:
+          EXPO_PUBLIC_API_URL: https://api.jeongchongmu.app
+          CI: '1'
+        run: npx expo export --platform all --output-dir dist/ci-check
+
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: jeongchongmu_ci
+          MYSQL_ROOT_PASSWORD: ci-disposable-mysql-password
+          MYSQL_ROOT_HOST: '%'
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+      redis:
+        image: redis:8-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s --health-timeout=3s --health-retries=10
+    env:
+      JEONGCHONGMU_TEST_DB_URL: jdbc:mysql://127.0.0.1:3306/jeongchongmu_ci?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      JEONGCHONGMU_TEST_DB_USERNAME: root
+      JEONGCHONGMU_TEST_DB_PASSWORD: ci-disposable-mysql-password
+      JEONGCHONGMU_TEST_REDIS_HOST: 127.0.0.1
+      JEONGCHONGMU_TEST_REDIS_PORT: '6379'
+      JEONGCHONGMU_TEST_UPGRADE_DB_URL: jdbc:mysql://127.0.0.1:3306/predeploy_upgrade_validation?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            backend/*.gradle
+            backend/gradle/wrapper/gradle-wrapper.properties
+      - name: Prepare separate migration test schema
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: |
+          docker exec -e MYSQL_PWD="$JEONGCHONGMU_TEST_DB_PASSWORD" "$MYSQL_CONTAINER" \
+            mysql --user=root --execute='CREATE DATABASE predeploy_upgrade_validation CHARACTER SET utf8mb4'
+      - name: Test and build API
+        working-directory: backend
+        run: bash gradlew --no-daemon test bootJar --console=plain
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: api-jar-${{ github.sha }}
+          path: backend/build/libs/jeongchongmu-api-0.1.0.jar
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve backend test reports
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: backend-test-reports-${{ github.run_id }}
+          path: |
+            backend/build/reports/tests/
+            backend/build/test-results/test/
+          retention-days: 7

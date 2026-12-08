@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-04",
+  "timezone": "Asia/Seoul",
+  "scope": "Publication document candidates and existing administrator workflows",
+  "frontend": {
+    "tests": 221,
+    "passed": 221,
+    "failed": 0,
+    "typeScriptExitCode": 0,
+    "expoExportExitCode": 0,
+    "platforms": ["web", "android", "ios"],
+    "output": "frontend/dist/admin-publication"
+  },
+  "backend": {
+    "gradleExitCode": 0,
+    "tests": 142,
+    "passed": 93,
+    "skipped": 49,
+    "failures": 0,
+    "errors": 0,
+    "adminRegressionTests": 6,
+    "sqlDocumentRowsMatchSource": true,
+    "documentInsertDialect": "H2 MySQL mode with UTC_TIMESTAMP adapted to CURRENT_TIMESTAMP",
+    "mysqlFlywayV28Executed": false,
+    "externalIntegrationReason": "Dedicated MySQL/Redis not configured; Docker engine unavailable"
+  },
+  "documents": {
+    "version": "2026-12-04",
+    "migration": "V28__publication_documents_and_operator.sql",
+    "operator": "임소혁",
+    "contactEmail": "jeongchongmu00@gmail.com",
+    "privacyOfficer": "임소혁",
+    "effectiveDate": null,
+    "published": false,
+    "reviewAutomaticallyConfirmed": false,
+    "remainingOperatorDecisions": ["effectiveDate", "retentionDetails", "processors", "overseasTransfers", "thirdParties", "optionalProfilePurpose"]
+  },
+  "notExecuted": ["browser click QA", "native device QA", "signed native build", "production migration", "external publication"]
+}

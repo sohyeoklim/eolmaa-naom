@@ -1,0 +1,18 @@
+[Unit]
+Description=Jeongchongmu MySQL backup
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/jeongchongmu
+Environment=COMPOSE_PROJECT_NAME=jeongchongmu-prod
+Environment=BACKUP_RETENTION_DAYS=7
+EnvironmentFile=-/etc/jeongchongmu-backup.env
+ExecStart=/bin/sh /opt/jeongchongmu/deploy/backup-db.sh /opt/jeongchongmu/.env.production /var/backups/jeongchongmu
+UMask=0077
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=20min

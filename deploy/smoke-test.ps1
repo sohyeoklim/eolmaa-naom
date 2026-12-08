@@ -20,10 +20,9 @@ try{
  $r=Call-Api '/api/service/admin/readiness' $null $true;$readiness=$r.Content|ConvertFrom-Json
  Check '14+ and account deletion implemented; release still requires operational checks' ($r.StatusCode -eq 200 -and !$readiness.ready -and $readiness.checks.agePolicyFourteen -and $readiness.checks.actualAccountDeletionImplemented)
  $r=Call-Api '/api/service/admin/queue?section=tickets&limit=30' $null $true;Check 'Authenticated administrative cursor queue' ($r.StatusCode -eq 200 -and ($r.Content|ConvertFrom-Json).limit -eq 30)
- $image='iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAE0lEQVR4AWNk+M/wnwEImBigAAAeGAIC+2aUPwAAAABJRU5ErkJggg=='
- $r=Call-Api '/api/service/profile/image' @{image=$image} $true;Check 'Rootless container decodes and stores a PNG' ($r.StatusCode -eq 200)
- $r=Call-Api '/api/service/profile' $null $true;Check 'Stored image can be read by owner' (($r.Content|ConvertFrom-Json).image.StartsWith('data:image/png;base64,'))
- $r=Call-Api '/api/service/profile/image' @{image=$null} $true;Check 'Profile image removal' ($r.StatusCode -eq 200)
+ $r=Call-Api '/api/service/profile' $null $true;$profile=$r.Content|ConvertFrom-Json
+ Check 'Authenticated operator profile without retired image data' ($r.StatusCode -eq 200 -and $profile.admin -and $null -eq $profile.image)
+ $r=Call-Api '/api/service/profile/image' @{image=$null} $true;Check 'Retired profile image upload is unavailable' ($r.StatusCode -eq 404)
  $r=Call-Api '/public/privacy';Check 'Public privacy draft includes final 14+ decision' ($r.StatusCode -eq 200 -and $r.Content.Contains('만 14세 이상'))
  $r=Call-Api '/api/service/guardian/request' @{};Check 'Removed guardian endpoint unavailable' ($r.StatusCode -eq 404)
  $r=Call-Api '/api/auth/register' @{email='unused-child@example.test';password='fixture1234';fullName='Fixture';nickname='Fixture';ageConfirmed=$true;consents=@()};Check 'Unpublished legal policies keep public registration unavailable' ($r.StatusCode -eq 503)

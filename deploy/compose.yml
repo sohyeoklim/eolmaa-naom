@@ -1,7 +1,14 @@
+x-logging: &bounded-logs
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
     image: mysql:8.4
     restart: unless-stopped
+    logging: *bounded-logs
     environment:
       MYSQL_DATABASE: jeongchongmu
       MYSQL_USER: jeongchongmu
@@ -23,6 +30,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     cap_drop: ["ALL"]
     restart: unless-stopped
+    logging: *bounded-logs
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
     command: ["sh","-c","exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly no --save '' --maxmemory 128mb --maxmemory-policy noeviction"]
@@ -38,6 +46,7 @@ services:
     build:
       context: ../backend
     restart: unless-stopped
+    logging: *bounded-logs
     read_only: true
     tmpfs: ["/tmp:size=64m,noexec,nosuid"]
     security_opt: ["no-new-privileges:true"]
@@ -81,6 +90,7 @@ services:
     image: caddy:2-alpine
     profiles: [public]
     restart: unless-stopped
+    logging: *bounded-logs
     environment:
       PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?PUBLIC_DOMAIN is required}
     ports: ["80:80","443:443"]

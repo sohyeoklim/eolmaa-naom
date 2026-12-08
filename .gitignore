@@ -11,3 +11,13 @@ backend/data/
 .env.*
 
 .idea/
+backups/
+.deploy-incoming/
+.api-deploy.lock
+.last-deployment
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.keystore

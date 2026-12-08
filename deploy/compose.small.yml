@@ -1,0 +1,30 @@
+# Optional initial deployment on a 2GB VM. Always merge after compose.yml.
+# Container caps total 1536MiB; the remaining VM memory is for the OS and Docker.
+services:
+  db:
+    mem_limit: 640m
+    memswap_limit: 640m
+    command:
+      - mysqld
+      - --innodb-buffer-pool-size=128M
+      - --max-connections=30
+      - --performance-schema=OFF
+      - --temptable-max-ram=32M
+      - --table-open-cache=256
+      - --table-definition-cache=256
+  redis:
+    mem_limit: 128m
+    memswap_limit: 128m
+    command: ["sh","-c","exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly no --save '' --maxmemory 32mb --maxmemory-policy noeviction"]
+  api:
+    mem_limit: 640m
+    memswap_limit: 640m
+    environment:
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60 -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError -Djava.awt.headless=true -Duser.timezone=UTC"
+      SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE: "5"
+      SPRING_DATASOURCE_HIKARI_MINIMUMIDLE: "1"
+      SERVER_TOMCAT_THREADS_MAX: "32"
+      SERVER_TOMCAT_THREADS_MINSPARE: "2"
+  proxy:
+    mem_limit: 128m
+    memswap_limit: 128m
