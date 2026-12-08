@@ -8,7 +8,7 @@ import HeroIllustration from './HeroIllustration';
 
 const slides=[
  {id:'ledger' as const,label:'개인 가계부',title:'내 돈 관리는\n똑똑하게!',description:'일상 지출은 직접 기록하고,\n모임에서 내가 부담한 금액은\n가계부에 자동으로 반영해요.',background:'#E8F2FF',ink:'#315B83',action:'가계부 열기'},
- {id:'group' as const,label:'모임 정산 관리',title:'놀 땐 놀고,\n정산은 정총무가!',description:'친구와의 모임부터 함께 떠난 여행까지,\n복잡한 정산을 쉽고 정확하게.',background:'#EFECFF',ink:'#65528C',action:'내 모임 보기'},
+ {id:'group' as const,label:'모임 정산 관리',title:'놀 땐 놀고,\n정산은 간편하게!',description:'친구와의 모임부터 함께 떠난 여행까지,\n복잡한 정산을 쉽고 정확하게.',background:'#EFECFF',ink:'#65528C',action:'내 모임 보기'},
 ];
 const loopSlides=[slides[slides.length-1],...slides,slides[0]];
 

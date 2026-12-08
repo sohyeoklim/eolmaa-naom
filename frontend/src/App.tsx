@@ -4,6 +4,7 @@ import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, typography } from './shared/theme/tokens';
+import { APP_DISPLAY_NAME } from './shared/theme/branding';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider, useAuth } from './features/user/hooks/AuthProvider';
@@ -26,8 +27,8 @@ function RootStack() {
     <AppVersionNotice/>
     <Stack screenOptions={{headerTitleStyle:{fontFamily:typography.semibold},headerTintColor:colors.textPrimary,headerStyle:{backgroundColor:colors.background},headerShadowVisible:false,contentStyle:{backgroundColor:colors.background}}}>
       <Stack.Protected guard={!session} redirectTo="/">
-        <Stack.Screen name="welcome" options={{title:'정총무',headerShown:false}}/>
-        <Stack.Screen name="sign-in" options={{ title: '정총무' }}/>
+        <Stack.Screen name="welcome" options={{title:APP_DISPLAY_NAME,headerShown:false}}/>
+        <Stack.Screen name="sign-in" options={{ title: APP_DISPLAY_NAME }}/>
       </Stack.Protected>
       <Stack.Protected guard={!!session} redirectTo="/welcome">
         <Stack.Screen name="(tabs)" options={{ headerShown: false }}/>
@@ -60,7 +61,7 @@ export default function RootLayout() {
   });
   useEffect(() => { SplashScreen.hideAsync().catch(() => {}); }, []);
   return <SafeAreaProvider><ToastProvider><StatusBar style="dark"/>
-    {!loaded && !error ? <SafeAreaView style={{flex:1,backgroundColor:colors.background}}><Loading label="정총무를 열고 있어요"/></SafeAreaView>
+    {!loaded && !error ? <SafeAreaView style={{flex:1,backgroundColor:colors.background}}><Loading label="서비스를 열고 있어요"/></SafeAreaView>
       : <AuthProvider><View style={{flex:1}}><RootStack/><UserTestFeedback/></View></AuthProvider>}
   </ToastProvider></SafeAreaProvider>;
 }

@@ -18,6 +18,7 @@
       "blockedPermissions": ["android.permission.CAMERA","android.permission.RECORD_AUDIO","android.permission.READ_MEDIA_IMAGES","android.permission.READ_MEDIA_VIDEO","android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.SYSTEM_ALERT_WINDOW"]
     },
     "web": {
+      "name": "얼마 나옴¿ | 모임 정산, 가계부 이번 달 지출 다해서 얼마 나옴?",
       "bundler": "metro",
       "output": "single",
       "favicon": "./assets/jeongchongmu-icon.png"

@@ -44,11 +44,11 @@ export default function BottomTabs() {
       tabBarActiveTintColor:colors.positive,tabBarInactiveTintColor:colors.textSecondary,
       tabBarLabelStyle:{fontFamily:typography.semibold,fontSize:typography.size.caption},
       tabBarStyle:{height:layout.tabBar+insets.bottom,paddingBottom:insets.bottom,paddingTop:spacing.sm,backgroundColor:colors.background,borderTopColor:colors.border,elevation:0},
-      header:({options})=><ScreenHeader title={options.title} trailing={bell} safeTop/>,
+      header:({options})=><ScreenHeader title={options.title} trailing={bell} safeTop brand/>,
     }}>
       <Tabs.Screen name="groups" options={{title:'모임',tabBarIcon:({color,focused})=><Ionicons name={focused?'people':'people-outline'} size={layout.iconLarge} color={color}/>}}/>
       <Tabs.Screen name="ledger" options={{title:'가계부',tabBarIcon:({color,focused})=><Ionicons name={focused?'book':'book-outline'} size={layout.iconLarge} color={color}/>}}/>
-      <Tabs.Screen name="friends" options={{title:'친구',tabBarIcon:({color,focused})=><Ionicons name={focused?'person':'person-outline'} size={layout.iconLarge} color={color}/>,header:()=><ScreenHeader title="친구" trailing={<><MemberFriendRequests/>{bell}</>} safeTop/>}}/>
+      <Tabs.Screen name="friends" options={{title:'친구',tabBarIcon:({color,focused})=><Ionicons name={focused?'person':'person-outline'} size={layout.iconLarge} color={color}/>,header:()=><ScreenHeader title="친구" trailing={<><MemberFriendRequests/>{bell}</>} safeTop brand/>}}/>
       <Tabs.Screen name="spending" options={{title:'소비내역',tabBarIcon:({color,focused})=><Ionicons name={focused?'bar-chart':'bar-chart-outline'} size={layout.iconLarge} color={color}/>}}/>
       <Tabs.Screen name="account" options={{title:'마이페이지',tabBarIcon:({color,focused})=><Ionicons name={focused?'person-circle':'person-circle-outline'} size={layout.iconLarge} color={color}/>}}/>
       <Tabs.Screen name="register" options={{...secondaryTabOptions,title:'지출 등록'}}/>

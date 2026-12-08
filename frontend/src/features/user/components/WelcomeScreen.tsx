@@ -14,7 +14,7 @@ export default function WelcomeScreen({onSignup,onLogin}:{onSignup:()=>void;onLo
       <BrandTitle/>
       <ServiceHero/>
       <View style={s.intro}>
-        <Text style={s.description}>{'일상의 소비부터 모임과 여행의 정산까지,\n복잡한 돈 관리는 정총무에게 맡기세요.'}</Text>
+        <Text style={s.description}>{'일상의 소비부터 모임과 여행의 정산까지,\n쓴 돈과 나눌 돈을 한눈에 정리해요.'}</Text>
         <View style={s.actions}><Button onPress={onSignup}>간편가입하고 시작하기</Button><Button variant="ghost" onPress={onLogin}>이미 계정이 있나요? 로그인</Button></View>
       </View>
     </ScrollView>
