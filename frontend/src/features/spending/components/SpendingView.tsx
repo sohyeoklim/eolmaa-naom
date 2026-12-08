@@ -5,7 +5,6 @@ import { AmountText, Button, EmptyState } from '../../../shared/components/ui';
 import Sheet from '../../../shared/components/ui/Sheet';
 import { CalendarField } from '../../../shared/components/CalendarField';
 import {MonthlySpendingChart,CategorySpendingChart} from './SpendingCharts';
-import SpendingSummaryCard from './SpendingSummaryCard';
 import {useSpendingListPosition} from '../hooks/useSpendingListPosition';
 import {Banner,Loading} from '../../../shared/components/feedback';
 import { colors, layout, radius, spacing, textStyles, typography } from '../../../shared/theme/tokens';
@@ -71,6 +70,7 @@ export default function SpendingView({ result, source, groups, mappingGroups, ge
     try { if (await onMapMember(mappingGroupId, mappingMemberId)) setPicker(''); }
     finally { setMappingBusy(false); }
   }
+  const difference = previous ? summary.amount - previous.amount : 0n;
   const pickerTitle = picker === 'group' ? '모임 선택' : picker === 'category' ? '카테고리 선택' : picker === 'memberPeople' ? `${mappingGroup?.name || '모임'} · 나는 누구인가요?` : '모임별 내 멤버 설정';
   const pickerData = picker === 'group' ? [{ id: '', name: '전체 모임' }, ...groups] : picker === 'category' ? [{ id: '', name: '전체 카테고리' }, ...categories.map((category: any) => ({ id: category.id, name: category.label }))] : picker === 'memberPeople' ? mappingGroup?.people || [] : mappingGroups;
   const changeFilter = (key: string, value: string) => onFilters({ ...filters, [key]: value,...(key==='eventId'&&value?{source:'group'}:{}) });
@@ -102,7 +102,16 @@ export default function SpendingView({ result, source, groups, mappingGroups, ge
     <Banner message={error} onRetry={onReload}/>
     {loading&&!error&&!summary&&<Loading label="소비 내역을 불러오고 있어요"/>}
     {summary && <>
-      <SpendingSummaryCard key={positionKey} summary={summary} range={range} previous={previous} source={filters.source}/>
+      <View style={s.total} accessibilityLiveRegion="polite">
+        <Text style={s.caption}>{range.start ? `${range.start} ~ ${range.end}` : `기록 시작 ~ ${range.end}`}</Text>
+        <Text style={s.label}>{filters.source==='personal'?'개인 소비 금액':filters.source==='group'?'모임의 내 소비 금액':'전체 소비 금액'}</Text>
+        <AmountText value={0} formattedValue={won(summary.amount)} tone="neutral" large/>
+        {filters.source==='all'&&<Text style={s.caption}>개인 {won(summary.personalExpense)} + 모임 내 부담 {won(summary.groupExpense)}</Text>}
+        {previous && <Text style={s.caption}>{range.comparison.label}보다 {difference === 0n ? '같아요' : `${won(difference<0n?-difference:difference)} ${difference > 0n ? '더 썼어요' : '덜 썼어요'}`}</Text>}
+        {previous && <Text style={s.caption}>비교 기간 {range.comparison.start} ~ {range.comparison.end} · {won(previous.amount)}</Text>}
+        <View style={s.row}><Text style={s.caption}>내가 결제한 금액</Text><AmountText value={0} formattedValue={won(summary.paid)} tone="neutral"/></View>
+        <Text style={s.caption}>관련 지출 {summary.count}건{filters.source!=='personal'?` · 모임 ${summary.groupCount}개`:''}</Text>
+      </View>
       <MonthlySpendingChart data={trend}/>
       <CategorySpendingChart data={summary.categories}/>
       {filters.source!=='personal'&&<><Breakdown title={`${userName} 님의 모임별 사용금액`} data={groupBreakdowns.personal} description="선택한 기간·카테고리에서 내가 부담한 금액이에요."/>
@@ -177,6 +186,7 @@ const s = StyleSheet.create({
   chip: { minHeight: layout.touch, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.button, borderWidth: layout.border, borderColor: colors.border, justifyContent: 'center', maxWidth: '100%' },
   chipOn: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
   selectedText: { ...textStyles.label, color: colors.positive },
+  total: { gap: spacing.md, padding: spacing.lg, borderRadius: radius.card, backgroundColor: colors.primarySoft },
   notice: { gap: spacing.sm, padding: spacing.lg, borderRadius: radius.card, backgroundColor: colors.surface },
   breakdown: { gap: spacing.sm, paddingVertical: spacing.sm, paddingHorizontal: spacing.xs },
   track: { height: spacing.sm, backgroundColor: colors.surface, borderRadius: radius.full, overflow: 'hidden' },
