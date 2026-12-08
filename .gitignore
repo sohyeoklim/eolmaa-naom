@@ -15,6 +15,8 @@ backups/
 .deploy-incoming/
 .api-deploy.lock
 .last-deployment
+.last-web-deployment
+/web/
 *.pem
 *.key
 *.p8

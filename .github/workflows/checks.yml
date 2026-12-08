@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [dev, main]
   workflow_call:
+    inputs:
+      web_release:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -34,6 +38,21 @@ jobs:
           EXPO_PUBLIC_API_URL: https://api.jeongchongmu.app
           CI: '1'
         run: npx expo export --platform all --output-dir dist/ci-check
+      - name: Export production web with same-origin API
+        if: inputs.web_release == true
+        env:
+          EXPO_PUBLIC_API_URL: https://jeongchongmu.app
+          CI: '1'
+        run: |
+          npx expo export --platform web --output-dir dist/web-release
+          node -e 'require("node:fs").writeFileSync("dist/web-release/deployment.json", JSON.stringify({commit:process.env.GITHUB_SHA})+"\n")'
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: inputs.web_release == true
+        with:
+          name: web-${{ github.sha }}
+          path: frontend/dist/web-release/
+          if-no-files-found: error
+          retention-days: 7
 
   backend:
     runs-on: ubuntu-24.04

@@ -1,0 +1,43 @@
+# Keep the existing API host, public policy pages and SSE configuration.
+import /etc/caddy/api.Caddyfile
+
+jeongchongmu.app {
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+		Cache-Control "no-cache"
+	}
+	request_body {
+		max_size 9MB
+	}
+	@groupEvents path_regexp ^/api/shared-groups/[^/]+/events$
+	handle @groupEvents {
+		reverse_proxy api:8080
+	}
+	handle /api/* {
+		encode zstd gzip
+		reverse_proxy api:8080
+	}
+	# Policy links remain backed by the existing public server pages.
+	handle /public/* {
+		reverse_proxy api:8080
+	}
+	handle /health/* {
+		reverse_proxy api:8080
+	}
+	# Retain content-addressed assets from older releases for already open tabs.
+	@assets path /assets/* /_expo/*
+	handle @assets {
+		root * /srv/web/shared
+		encode zstd gzip
+		file_server
+	}
+	handle {
+		root * /srv/web/current
+		encode zstd gzip
+		try_files {path} /index.html
+		file_server
+	}
+}

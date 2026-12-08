@@ -1,10 +1,10 @@
 # 배포 준비 및 실행
 
-GitHub의 `dev` 푸시 자동 검사와 버튼으로 실행하는 API 배포 설정을 추가했다. GitHub 기본 브랜치·서버 접속 Variables/Secrets 등록과 실제 Actions 첫 실행은 [GitHub 검사와 수동 배포](../docs/CI-CD.md)를 따른다. 기존 수동 배포 방법은 아래에 유지한다.
+GitHub의 `dev` 푸시 자동 검사와 버튼으로 실행하는 API·웹 배포 설정을 추가했다. 웹 최초 연결과 배포는 [웹 배포 안내](../docs/WEB-DEPLOYMENT.md)를 따른다. GitHub 기본 브랜치·서버 접속 Variables/Secrets 등록과 실제 Actions 첫 실행은 [GitHub 검사와 수동 배포](../docs/CI-CD.md)를 따른다. 기존 수동 배포 방법은 아래에 유지한다.
 
-현재는 **로컬 배포 이미지 및 테스트용 MySQL·Redis 검증까지** 진행했다. 실제 서버·도메인·EAS/Apple/Google 개발자 계정 연결과 공개 서비스 검증은 별도다. 가입 정책은 만 14세 이상이며 법정대리인 동의 기능은 제공하지 않는다. 실제 회원 탈퇴·지정 총무 인계·계정 정보 삭제는 구현했고, 공동 기록의 보유 기간과 운영 백업·정기 파기 절차는 확정해야 한다. 서버를 기동했다고 스토어 출시가 가능한 것은 아니다.
+현재 운영 서버에서 API 기동과 V35 마이그레이션 적용을 확인했다. 웹 공개는 DNS 연결과 첫 Deploy Web 실행이 남아 있으며, EAS/Apple/Google 개발자 계정 연결과 공개 서비스 전체 검증은 별도다. 가입 정책은 만 14세 이상이며 법정대리인 동의 기능은 제공하지 않는다. 실제 회원 탈퇴·지정 총무 인계·계정 정보 삭제는 구현했고, 공동 기록의 보유 기간과 운영 백업·정기 파기 절차는 확정해야 한다. 서버를 기동했다고 스토어 출시가 가능한 것은 아니다.
 
-현재 배포 방향은 **AWS Linux VM + Cloudflare DNS + 모바일 앱 우선**이다. 구매한 도메인은 `jeongchongmu.app`, API와 공개 안내 페이지의 목표 호스트는 `api.jeongchongmu.app`이다. AWS 인스턴스는 아직 생성 전이며 웹 프론트 배포·운영 웹용 CORS 변경은 보류한다. EC2 서버 준비·앱 연결 순서는 [AWS 모바일 배포](AWS-MOBILE.md), 자동 백업·복원은 [백업 안내](BACKUP.md)를 따른다.
+현재 서버는 **Oracle Ubuntu ARM64 VM + Cloudflare DNS**를 사용한다. 구매한 도메인은 `jeongchongmu.app`이며 웹은 루트 도메인, API와 공개 안내 페이지는 `api.jeongchongmu.app`을 사용한다. 웹 첫 공개 배포는 DNS 설정 후 Deploy Web으로 진행한다. 아래 AWS·Lightsail 문서는 이전 인프라 검토와 대안 구성 자료다. EC2 서버 준비·앱 연결 순서는 [AWS 모바일 배포](AWS-MOBILE.md), 자동 백업·복원은 [백업 안내](BACKUP.md)를 따른다.
 
 이후 확인한 월 서버 예산은 1만~2만원이다. `c7i-flex.large`의 장기 비용이 예산을 넘으므로 **Lightsail 2GB 월 $12**를 비용 절감 후보로 검토한다. 기존 4GB 설정은 유지하고 선택적인 [2GB 서버 구성](SMALL-SERVER.md)을 추가했다. 실제 서버 종류·리전·무료 크레딧 적용과 원화 총액은 아직 확정/검증하지 않았다.
 

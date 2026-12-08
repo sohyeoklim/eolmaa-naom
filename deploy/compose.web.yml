@@ -1,0 +1,8 @@
+# Append to the existing production Compose files; recreate only proxy.
+# Paths are relative to the first Compose file's directory (deploy/).
+services:
+  proxy:
+    volumes:
+      - ./Caddyfile.web:/etc/caddy/Caddyfile:ro
+      - ./Caddyfile:/etc/caddy/api.Caddyfile:ro
+      - ../web:/srv/web:ro
