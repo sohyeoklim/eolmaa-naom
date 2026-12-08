@@ -14,12 +14,13 @@ function appScreens(){
  const react={createElement:(type,props,...children)=>({type,props:{...props,children}}),Fragment:'Fragment',useState:value=>[value,()=>{}],useEffect:()=>{}};
  const module=evaluate(path.join(__dirname,'../src/pages/layouts/BottomTabs.js'),{
   react,'expo-router':{Tabs,useRouter:()=>({}),usePathname:()=>'/groups'},
-  '../../features/group/components/CreateGroupSheet':'CreateGroupSheet','../../features/friend/components/MemberFriendRequests':'MemberFriendRequests',
+  '../../features/group/components/CreateGroupSheet':'CreateGroupSheet','../../features/group/components/CreateGroupButton':'CreateGroupButton','../../features/friend/components/MemberFriendRequests':'MemberFriendRequests',
   'react-native':{Keyboard:{},Platform:{OS:'android'},Pressable:'Pressable',StyleSheet:{create:value=>value,flatten:styles=>Object.assign({},...styles)},Text:'Text',View:'View'},
   'react-native-safe-area-context':{useSafeAreaInsets:()=>({bottom:0})},'@expo/vector-icons/Ionicons':'Ionicons',
   '../../shared/components/ui/ScreenHeader':'ScreenHeader','../../shared/theme/tokens':{colors:{},layout:{},radius:{},spacing:{},typography:{size:{}}},
   '../../features/account/hooks/AccountProvider':{useAccount:()=>({notifications:{unread:0}}),useAccountRefreshBlock:()=>{}},
   '../../features/notification/api/device-notifications':{},
+  '../../features/notification/utils/ledger-notification':require('../src/features/notification/utils/ledger-notification'),
  },true);
  const tree=module.default(),tabs=tree.props.children.find(child=>child?.type===Tabs);
  return tabs.props.children.map(child=>child.props);

@@ -55,12 +55,14 @@ test('설치형 앱에서는 권한 요청·토큰 발급·알림 열기와 리�
   const state = load(false, notifications);
   assert.equal(state.api.supportsDeviceNotifications, true);
   assert.equal(await state.api.getDeviceNotificationToken(), 'test-token');
-  const unsubscribe = state.api.subscribeNotificationOpens(() => calls.push('opened'));
-  const response = { notification: { request: { content: { data: { notificationId: 'notice-1' } } } } };
+  let opened;
+  const unsubscribe = state.api.subscribeNotificationOpens(value => { opened=value;calls.push('opened'); });
+  const response = { notification: { request: { content: { data: { notificationId: 'notice-1',kind:'ledger_goal_reminder',eventId:'ledger:2027-01' } } } } };
   listener(response);
   listener(response);
   unsubscribe();
   listener({ notification: { request: { content: { data: { notificationId: 'notice-2' } } } } });
   assert.deepEqual(calls, ['handler', 'channel', 'permission', 'opened', 'removed']);
+  assert.equal(JSON.stringify(opened),JSON.stringify({notificationId:'notice-1',kind:'ledger_goal_reminder',eventId:'ledger:2027-01'}));
   assert.equal(state.imports, 1);
 });

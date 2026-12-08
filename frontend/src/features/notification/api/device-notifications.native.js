@@ -33,7 +33,8 @@ export function subscribeNotificationOpens(onOpen) {
     if (!active || typeof id !== 'string' || id === lastId) return;
     lastId = id;
     Notifications.clearLastNotificationResponseAsync().catch(() => {});
-    onOpen();
+    const data=response.notification.request.content.data;
+    onOpen({notificationId:id,kind:data.kind,eventId:data.eventId});
   }
   const listener = Notifications.addNotificationResponseReceivedListener(open);
   Notifications.getLastNotificationResponseAsync().then(open, () => {});

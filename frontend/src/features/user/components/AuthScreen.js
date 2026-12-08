@@ -24,7 +24,7 @@ function Field({ label, value, setValue, secret, email, placeholder, error }) {
 }
 
 function BirthDateField({value,onChange,error}) {
-  return <CalendarField label="생년월일 (선택)" value={value} onChange={onChange} minDate={BIRTH_DATE_MIN} maxDate={new Date().toISOString().slice(0,10)} allowClear yearSelection placeholder="생년월일 선택" error={error}/>;
+  return <CalendarField label="생년월일 (선택)" value={value} onChange={onChange} minDate={BIRTH_DATE_MIN} maxDate={new Date().toISOString().slice(0,10)} allowClear yearSelection showToday={false} placeholder="생년월일 선택" error={error}/>;
 }
 
 function GenderField({ value, onChange }) {

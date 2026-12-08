@@ -38,6 +38,7 @@ function RootStack() {
         <Stack.Screen name="expense/new" options={{ title: '지출 추가', presentation: 'modal' }}/>
         <Stack.Screen name="expense/[id]" options={{ title: '지출 상세' }}/>
         <Stack.Screen name="ledger/new" options={{ title: '가계부 기록' }}/>
+        <Stack.Screen name="ledger/day/[date]" options={{ title: '날짜별 내역' }}/>
         <Stack.Screen name="ledger/[id]" options={{ title: '가계부 내역' }}/>
       </Stack.Protected>
       <Stack.Screen name="join/[token]" options={{ title: '지난 모임 합류' }}/>

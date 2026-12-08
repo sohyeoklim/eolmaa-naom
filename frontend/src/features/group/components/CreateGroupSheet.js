@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, layout, spacing, typography } from '../../../shared/theme/tokens';
+import CreateGroupButton from './CreateGroupButton';
 
 const options = [
   { type: '모임', label: '모임 만들기', icon: 'people', color: colors.positive },
@@ -29,9 +30,7 @@ export default function CreateGroupSheet({ visible, onClose }) {
             <Text style={s.label}>{option.label}</Text>
           </Pressable>)}
         </ScrollView>
-        <Pressable accessibilityRole="button" accessibilityLabel="만들기 메뉴 닫기" onPress={onClose} style={({pressed}) => [s.close, pressed && s.optionPressed]}>
-          <Ionicons name="close-outline" size={layout.iconLarge + spacing.sm} color={colors.textPrimary}/>
-        </Pressable>
+        <CreateGroupButton expanded onPress={onClose}/>
       </View>
     </View>
   </Modal>;
@@ -45,5 +44,4 @@ const s = StyleSheet.create({
   option: { minHeight: layout.header + spacing.sm, flexDirection: 'row', alignItems: 'center', gap: spacing.lg, paddingHorizontal: spacing.xl, paddingVertical: spacing.lg },
   optionPressed: { backgroundColor: colors.surface },
   label: { flex: 1, fontFamily: typography.semibold, fontSize: typography.size.subtitle, lineHeight: typography.line.subtitle, color: colors.textPrimary },
-  close: { width: layout.fab, height: layout.fab, borderRadius: layout.fab / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
 });

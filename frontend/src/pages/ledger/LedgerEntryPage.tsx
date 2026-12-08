@@ -10,16 +10,17 @@ import {Button} from '../../shared/components/ui';
 import {useToast} from '../../shared/components/ui/ToastProvider';
 import {uid} from '../../shared/utils/workspace';
 const {ledgerToday:today} = require('../../features/ledger/utils/ledger');
+const {validDateKey}=require('../../shared/utils/calendar-dates');
 
 export default function LedgerEntryPage({editing=false}:{editing?:boolean}) {
-  const params = useLocalSearchParams<{id?:string;kind?:string}>();
+  const params = useLocalSearchParams<{id?:string;kind?:string;date?:string}>();
   const router = useRouter();
   const {requestAccount,session} = useAuth();
   const toast = useToast();
   const requestRef = useRef(requestAccount); requestRef.current = requestAccount;
   const token = session?.token;
   const [draftId] = useState(uid);
-  const [draftDate] = useState(today);
+  const [draftDate] = useState(()=>typeof params.date==='string'&&validDateKey(params.date)&&params.date>='1900-01-01'&&params.date<=today()?params.date:today());
   const [entry,setEntry] = useState<LedgerEntry|null>(null);
   const [error,setError] = useState('');
   const [loading,setLoading] = useState(editing);

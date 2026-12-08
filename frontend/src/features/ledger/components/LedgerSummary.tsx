@@ -3,11 +3,11 @@ import {StyleSheet, Text, View} from 'react-native';
 import {colors, radius, spacing, textStyles, typography} from '../../../shared/theme/tokens';
 const {formatWonAmount} = require('../../../shared/utils/won');
 import type {IntegratedLedger} from '../types/integrated-ledger';
+import LedgerGoalControl from './LedgerGoalControl';
 
-export default function LedgerSummary({summary,month}:{summary:IntegratedLedger;month:string}) {
+export default function LedgerSummary({summary,month,goalMonth,onGoalClose}:{summary:IntegratedLedger;month:string;goalMonth?:string;onGoalClose?:()=>void}) {
   return <View style={s.summary}>
-    <Text style={textStyles.label}>{Number(month.slice(5))}월 나의 실질 소비</Text>
-    <Text style={s.amount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} accessibilityLabel={`실질 소비 ${formatWonAmount(summary.expense)}`}>{formatWonAmount(summary.expense)}</Text>
+    <LedgerGoalControl month={month} expense={summary.expense} requestedMonth={goalMonth} onRequestClose={onGoalClose}/>
     <View style={s.row}><Text style={textStyles.secondary}>개인 지출</Text><Text style={textStyles.label}>{formatWonAmount(summary.personalExpense)}</Text></View>
     <View style={s.row}><Text style={textStyles.secondary}>모임 내 부담금</Text><Text style={textStyles.label}>{formatWonAmount(summary.groupExpense)}</Text></View>
     <View style={s.row}><Text style={textStyles.secondary}>수입</Text><Text style={s.income}>{formatWonAmount(summary.income)}</Text></View>

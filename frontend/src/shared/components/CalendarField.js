@@ -7,7 +7,7 @@ const {dateKey,dateInRange,monthInRange,initialCalendarDate}=require('../utils/c
 const weekdays=['일','월','화','수','목','금','토'];
 const dateLabel=value=>{const [year,month,day]=value.split('-').map(Number);return `${year}년 ${month}월 ${day}일`;};
 
-export function CalendarField({label,value,minDate,maxDate,onChange,allowClear=false,yearSelection=false,error='',placeholder='날짜 선택',compact=false,disabled=false}) {
+export function CalendarField({label,value,minDate,maxDate,onChange,allowClear=false,yearSelection=false,showToday=true,error='',placeholder='날짜 선택',compact=false,disabled=false}) {
   const insets=useSafeAreaInsets();
   const [visible,setVisible]=useState(false),[month,setMonth]=useState(()=>new Date()),[picker,setPicker]=useState('days');
   const now=new Date(),today=dateKey(now.getFullYear(),now.getMonth(),now.getDate());
@@ -57,7 +57,7 @@ export function CalendarField({label,value,minDate,maxDate,onChange,allowClear=f
             }}/>
           }
           {picker!=='days'&&<TouchableOpacity accessibilityRole="button" style={s.control} onPress={()=>setPicker('days')}><Text style={s.link}>날짜 선택으로 돌아가기</Text></TouchableOpacity>}
-          {dateInRange(today,minDate,maxDate)&&<TouchableOpacity accessibilityRole="button" style={s.control} onPress={()=>pick(today)}><Text style={s.link}>오늘 선택</Text></TouchableOpacity>}
+          {showToday&&dateInRange(today,minDate,maxDate)&&<TouchableOpacity accessibilityRole="button" style={s.control} onPress={()=>pick(today)}><Text style={s.link}>오늘 선택</Text></TouchableOpacity>}
           {allowClear&&!!value&&<TouchableOpacity accessibilityRole="button" accessibilityLabel={`${label} 선택 해제`} style={s.control} onPress={()=>pick('')}><Text style={s.link}>선택 해제</Text></TouchableOpacity>}
         </View>
       </View>

@@ -33,6 +33,7 @@ function Breakdown({ title, data, description, category = false }: any) {
 
 export default function SpendingView({ result, source, groups, mappingGroups, getMemberId, onMapMember, period, onPeriod, custom, onCustom, today, filters, onFilters, onOpenGroup, onOpenExpense, userName,categories,loading,onReload }: any) {
   const [picker, setPicker] = useState('');
+  const [filtering, setFiltering] = useState(false);
   const [mappingGroupId, setMappingGroupId] = useState('');
   const [mappingMemberId, setMappingMemberId] = useState('');
   const [mappingBusy, setMappingBusy] = useState(false);
@@ -61,6 +62,7 @@ export default function SpendingView({ result, source, groups, mappingGroups, ge
   const selectedGroup = groups.find((group: any) => group.id === filters.eventId);
   const selectedCategory = categories.find((category: any) => category.id === filters.categoryId);
   const hasActiveFilters = Boolean(filters.source!=='all'||filters.eventId || filters.categoryId);
+  const filterCount = Number(period!=='month') + Number(filters.source!=='all') + Number(!!filters.eventId) + Number(!!filters.categoryId);
   const mappingGroup = mappingGroups.find((group: any) => group.id === mappingGroupId);
   async function saveMapping() {
     if (mappingBusy) return;
@@ -73,15 +75,23 @@ export default function SpendingView({ result, source, groups, mappingGroups, ge
   const pickerData = picker === 'group' ? [{ id: '', name: '전체 모임' }, ...groups] : picker === 'category' ? [{ id: '', name: '전체 카테고리' }, ...categories.map((category: any) => ({ id: category.id, name: category.label }))] : picker === 'memberPeople' ? mappingGroup?.people || [] : mappingGroups;
   const changeFilter = (key: string, value: string) => onFilters({ ...filters, [key]: value,...(key==='eventId'&&value?{source:'group'}:{}) });
   const header = <View style={s.header}>
-    <Text style={s.caption}>개인 지출과 모임에서 내가 부담한 금액을 함께 확인하세요. 수입과 정산 송수금은 소비에 포함하지 않아요.</Text>
-    <View style={s.wrap} accessibilityRole="radiogroup" accessibilityLabel="소비 출처">{[{id:'all',label:'전체'},{id:'personal',label:'개인'},{id:'group',label:'모임'}].map(option=><Chip key={option.id} radio label={`${option.label} 소비`} selected={filters.source===option.id} onPress={()=>onFilters({...filters,source:option.id,eventId:''})}>{option.label}</Chip>)}</View>
-    <View style={s.wrap}>{[{ id: 'month', label: '이번 달' }, { id: 'lastMonth', label: '지난달' }, { id: 'year', label: '올해' }, { id: 'all', label: '전체' }, { id: 'custom', label: '직접 선택' }].map(option => <Chip key={option.id} selected={period === option.id} onPress={() => onPeriod(option.id)}>{option.label}</Chip>)}</View>
-    {period === 'custom' && <View style={s.section}><CalendarField label="시작일" value={custom.start} minDate={undefined} maxDate={today} yearSelection onChange={(start: string) => onCustom({ ...custom, start })}/><CalendarField label="종료일" value={custom.end} minDate={custom.start} maxDate={today} yearSelection onChange={(end: string) => onCustom({ ...custom, end })}/></View>}
-    <View style={s.wrap}>
-      {filters.source!=='personal'&&<Chip selected={!!filters.eventId} onPress={() => setPicker('group')}>{selectedGroup?.name || (filters.eventId ? '선택한 모임' : '전체 모임')} ▾</Chip>}
-      <Chip selected={!!filters.categoryId} onPress={() => setPicker('category')}>{selectedCategory?.label || '전체 카테고리'} ▾</Chip>
-      {hasActiveFilters && <Button variant="ghost" onPress={() => onFilters({ source:'all',eventId: '', categoryId: '' })}>필터 해제</Button>}
+    <View style={s.filterHeading}>
+      <Text accessibilityRole="header" style={[s.heading,s.grow]}>소비내역</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={`소비내역 필터 ${filtering?'접기':'펼치기'}`} accessibilityState={{expanded:filtering}} onPress={()=>setFiltering(value=>!value)} style={({pressed})=>[s.filterButton,pressed&&s.pressed]}>
+        <Ionicons name="options-outline" size={layout.icon} color={colors.positive}/><Text style={s.selectedText}>필터{filterCount?` ${filterCount}`:''}</Text>
+      </Pressable>
     </View>
+    <Text style={s.caption}>개인 지출과 모임에서 내가 부담한 금액을 함께 확인하세요. 수입과 정산 송수금은 소비에 포함하지 않아요.</Text>
+    {filtering && <View style={s.section}>
+      <View style={s.wrap} accessibilityRole="radiogroup" accessibilityLabel="소비 출처">{[{id:'all',label:'전체'},{id:'personal',label:'개인'},{id:'group',label:'모임'}].map(option=><Chip key={option.id} radio label={`${option.label} 소비`} selected={filters.source===option.id} onPress={()=>onFilters({...filters,source:option.id,eventId:''})}>{option.label}</Chip>)}</View>
+      <View style={s.wrap}>{[{ id: 'month', label: '이번 달' }, { id: 'lastMonth', label: '지난달' }, { id: 'year', label: '올해' }, { id: 'all', label: '전체' }, { id: 'custom', label: '직접 선택' }].map(option => <Chip key={option.id} selected={period === option.id} onPress={() => onPeriod(option.id)}>{option.label}</Chip>)}</View>
+      {period === 'custom' && <View style={s.section}><CalendarField label="시작일" value={custom.start} minDate={undefined} maxDate={today} yearSelection onChange={(start: string) => onCustom({ ...custom, start })}/><CalendarField label="종료일" value={custom.end} minDate={custom.start} maxDate={today} yearSelection onChange={(end: string) => onCustom({ ...custom, end })}/></View>}
+      <View style={s.wrap}>
+        {filters.source!=='personal'&&<Chip selected={!!filters.eventId} onPress={() => setPicker('group')}>{selectedGroup?.name || (filters.eventId ? '선택한 모임' : '전체 모임')} ▾</Chip>}
+        <Chip selected={!!filters.categoryId} onPress={() => setPicker('category')}>{selectedCategory?.label || '전체 카테고리'} ▾</Chip>
+        {hasActiveFilters && <Button variant="ghost" onPress={() => onFilters({ source:'all',eventId: '', categoryId: '' })}>필터 해제</Button>}
+      </View>
+    </View>}
     {source.missingGroups.length > 0 && <View style={s.notice}>
       <Text style={s.label}>내 멤버 확인이 필요한 모임 {source.missingGroups.length}개</Text>
       <Text style={s.caption}>본인이 누구인지 확인되지 않은 모임은 소비 통계에서 제외했어요.</Text>
@@ -102,7 +112,7 @@ export default function SpendingView({ result, source, groups, mappingGroups, ge
         <View style={s.row}><Text style={s.caption}>내가 결제한 금액</Text><AmountText value={0} formattedValue={won(summary.paid)} tone="neutral"/></View>
         <Text style={s.caption}>관련 지출 {summary.count}건{filters.source!=='personal'?` · 모임 ${summary.groupCount}개`:''}</Text>
       </View>
-      <MonthlySpendingChart data={trend} description="조회 기준일까지 최근 6개월 · 현재 출처·모임·카테고리 필터를 적용해요."/>
+      <MonthlySpendingChart data={trend}/>
       <CategorySpendingChart data={summary.categories}/>
       {filters.source!=='personal'&&<><Breakdown title={`${userName} 님의 모임별 사용금액`} data={groupBreakdowns.personal} description="선택한 기간·카테고리에서 내가 부담한 금액이에요."/>
       <Breakdown title="모임별 총지출" data={groupBreakdowns.total} description="선택한 기간·카테고리의 모든 멤버 지출을 합산해요. 내가 부담하지 않은 지출도 포함돼요."/></>}
@@ -161,6 +171,8 @@ export default function SpendingView({ result, source, groups, mappingGroups, ge
 const s = StyleSheet.create({
   content: { padding: spacing.lg, paddingBottom: layout.pageBottom, maxWidth: layout.content, width: '100%', alignSelf: 'center' },
   header: { gap: spacing.xl, marginBottom: spacing.md },
+  filterHeading: { flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:spacing.sm },
+  filterButton: { minHeight:layout.control,paddingHorizontal:spacing.lg,paddingVertical:spacing.md,borderRadius:radius.button,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:spacing.sm },
   section: { gap: spacing.md },
   statCard: { padding:spacing.lg,borderWidth:layout.border,borderColor:colors.border,borderRadius:radius.card,backgroundColor:colors.background },
   heading: { ...textStyles.label, fontSize: typography.size.subtitle, fontFamily: typography.semibold },

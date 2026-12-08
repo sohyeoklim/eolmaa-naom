@@ -1,4 +1,6 @@
-import type {LedgerEntry} from './ledger';
+import type {LedgerEntry,LedgerKind} from './ledger';
+
+export type LedgerHistoryFilters = {kind:'all'|LedgerKind;source:'all'|'personal'|'group';category:string};
 
 export type IntegratedEntry = (LedgerEntry & {source:'personal';key:string}) | {
   source:'group';key:string;id:string;eventId:string;eventName:string;title:string;kind:'expense';
