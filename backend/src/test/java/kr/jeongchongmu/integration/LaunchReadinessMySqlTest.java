@@ -47,7 +47,7 @@ class LaunchReadinessMySqlTest {
  List<Map<String,Object>> required(){return List.of(Map.of("documentId",terms,"accepted",true),Map.of("documentId",privacy,"accepted",true));}
  Map<String,Object> registration(){var r=new LinkedHashMap<String,Object>();r.put("email",UUID.randomUUID()+"@example.test");r.put("password","password1234");r.put("fullName","홍길동");r.put("consents",required());r.put("ageConfirmed",true);return r;}
  @Test @Order(1) void publicDocumentsAndExternalDeletionAreAccessibleWithoutSession()throws Exception{
-  var r=call("/public/privacy",null,null);status(200,r);assertTrue(r.body().contains("정총무"));assertTrue(r.body().contains("test-only"));
+  var r=call("/public/privacy",null,null);status(200,r);assertTrue(r.body().contains("얼마 나옴"));assertTrue(r.body().contains("test-only"));
   r=call("/public/delete-account",null,null);status(200,r);assertTrue(r.body().contains("가입 이메일"));assertTrue(r.headers().firstValue("Content-Security-Policy").orElse("").contains("frame-ancestors 'none'"));assertFalse(r.body().contains("localStorage"));
   status(401,call("/api/service/profile",null,null));status(401,call("/api/service/deletion",Map.of("confirmed",true,"password","password1234"),null));
  }
