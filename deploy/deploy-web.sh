@@ -95,10 +95,11 @@ mv -Tf -- "$web/current.next-$release_name" "$web/current"
 # Recreate only the proxy, keeping its existing Compose overrides and TLS volumes.
 compose up -d --no-deps --force-recreate proxy
 curl_options=(--fail --silent --show-error --max-time 15 --retry 8 --retry-delay 3 --retry-all-errors)
-marker=$(curl "${curl_options[@]}" "https://jeongchongmu.app/deployment.json?release=$release_name")
+marker=$(curl "${curl_options[@]}" "https://eolmaa.com/deployment.json?release=$release_name")
 [[ "$marker" == *"\"$revision\""* ]] || fail 'The public web host did not serve the checked release.'
-curl "${curl_options[@]}" https://jeongchongmu.app/account/admin -o /dev/null
-curl "${curl_options[@]}" https://jeongchongmu.app/health/ready
+curl "${curl_options[@]}" https://eolmaa.com/account/admin -o /dev/null
+curl "${curl_options[@]}" https://eolmaa.com/health/ready
+curl "${curl_options[@]}" https://api.eolmaa.com/health/ready
 curl "${curl_options[@]}" https://api.jeongchongmu.app/health/ready
 printf 'commit=%s\nrelease=%s\nprevious_target=%s\ndeployed_at=%s\n' "$revision" "$release_name" "$old_target" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$app/.last-web-deployment"
 trap - EXIT

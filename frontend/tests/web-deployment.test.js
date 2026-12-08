@@ -47,6 +47,7 @@ if [[ "$*" == *deployment.json* ]];then
   if [[ "$FIXTURE_MODE" == wrong-release ]];then printf 'old release';else printf '{"commit":"${revision}"}';fi
 fi
 [[ "$FIXTURE_MODE" != public-failure ]] || exit 22
+if [[ "$FIXTURE_MODE" == new-api-failure && "$*" == *https://api.eolmaa.com/health/ready* ]];then exit 22;fi
 `);
   write(path.join(bin,'flock'),'#!/bin/sh\nexit 0\n');
   if(process.platform==='win32'){
@@ -78,6 +79,8 @@ for(const existing of [false,true])test(`web deployment ${existing?'updates':'in
     const commands=f.commands();assert.match(commands,/compose\.small\.yml.*--no-deps --force-recreate proxy/);
     assert.doesNotMatch(commands,/ up .* api| down |backup|gradle/);
     assert.match(commands,/\/account\/admin/);assert.match(commands,/api\.jeongchongmu\.app\/health\/ready/);
+    assert.match(commands,/https:\/\/eolmaa\.com\/deployment\.json/);
+    assert.match(commands,/https:\/\/api\.eolmaa\.com\/health\/ready/);
     assert.match(fs.readFileSync(path.join(f.directory,'.last-web-deployment'),'utf8'),new RegExp(revision));
   }finally{f.cleanup();}
 });
@@ -90,7 +93,7 @@ test('invalid Caddy configuration leaves the current release untouched',()=>{
   const f=fixture('invalid-caddy');try{const result=f.run();assert.notEqual(result.status,0);assert.doesNotMatch(f.commands(),/ up /);assert.equal(fs.readFileSync(path.join(f.directory,'web/current/index.html'),'utf8'),'old web');}finally{f.cleanup();}
 });
 
-for(const mode of ['public-failure','wrong-release'])for(const existing of [true,false])test(`${mode} restores ${existing?'the old web version':'the original API-only proxy'}`,()=>{
+for(const mode of ['public-failure','wrong-release','new-api-failure'])for(const existing of [true,false])test(`${mode} restores ${existing?'the old web version':'the original API-only proxy'}`,()=>{
   const f=fixture(mode,existing);try{
     const result=f.run();assert.notEqual(result.status,0);
     if(existing){assert.equal(fs.readFileSync(path.join(f.directory,'web/current/index.html'),'utf8'),'old web');assert.equal(fs.readFileSync(path.join(f.directory,'deploy/Caddyfile.web'),'utf8'),'old web config');}

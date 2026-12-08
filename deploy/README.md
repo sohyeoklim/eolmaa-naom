@@ -4,7 +4,7 @@ GitHub의 `dev` 푸시 자동 검사와 버튼으로 실행하는 API·웹 배�
 
 현재 운영 서버에서 API 기동과 V35 마이그레이션 적용을 확인했다. 웹 공개는 DNS 연결과 첫 Deploy Web 실행이 남아 있으며, EAS/Apple/Google 개발자 계정 연결과 공개 서비스 전체 검증은 별도다. 가입 정책은 만 14세 이상이며 법정대리인 동의 기능은 제공하지 않는다. 실제 회원 탈퇴·지정 총무 인계·계정 정보 삭제는 구현했고, 공동 기록의 보유 기간과 운영 백업·정기 파기 절차는 확정해야 한다. 서버를 기동했다고 스토어 출시가 가능한 것은 아니다.
 
-현재 서버는 **Oracle Ubuntu ARM64 VM + Cloudflare DNS**를 사용한다. 구매한 도메인은 `jeongchongmu.app`이며 웹은 루트 도메인, API와 공개 안내 페이지는 `api.jeongchongmu.app`을 사용한다. 웹 첫 공개 배포는 DNS 설정 후 Deploy Web으로 진행한다. 아래 AWS·Lightsail 문서는 이전 인프라 검토와 대안 구성 자료다. EC2 서버 준비·앱 연결 순서는 [AWS 모바일 배포](AWS-MOBILE.md), 자동 백업·복원은 [백업 안내](BACKUP.md)를 따른다.
+현재 서버는 **Oracle Ubuntu ARM64 VM + Cloudflare DNS**를 사용한다. 새 웹 도메인은 `eolmaa.com`, 새 모바일 API와 공개 안내 페이지는 `api.eolmaa.com`이다. 기존 `api.jeongchongmu.app`은 설치된 앱을 위해 유지한다. DNS 두 레코드와 Deploy Web을 통한 전환은 [웹 배포 안내](../docs/WEB-DEPLOYMENT.md)를 따른다. 웹 첫 공개 배포는 DNS 설정 후 Deploy Web으로 진행한다. 아래 AWS·Lightsail 문서는 이전 인프라 검토와 대안 구성 자료다. EC2 서버 준비·앱 연결 순서는 [AWS 모바일 배포](AWS-MOBILE.md), 자동 백업·복원은 [백업 안내](BACKUP.md)를 따른다.
 
 이후 확인한 월 서버 예산은 1만~2만원이다. `c7i-flex.large`의 장기 비용이 예산을 넘으므로 **Lightsail 2GB 월 $12**를 비용 절감 후보로 검토한다. 기존 4GB 설정은 유지하고 선택적인 [2GB 서버 구성](SMALL-SERVER.md)을 추가했다. 실제 서버 종류·리전·무료 크레딧 적용과 원화 총액은 아직 확정/검증하지 않았다.
 
@@ -65,7 +65,7 @@ SMTP 587 STARTTLS는 `MAIL_SSL=false`, `MAIL_STARTTLS=true`, 일반적인 465 im
 
 Expo 대시보드의 해당 EAS 환경에 `EXPO_PUBLIC_API_URL`을 실제 API의 HTTPS 루트 주소로 등록한다. 로컬에서도 같은 값을 설정하여 먼저 확인할 수 있다.
 
-현재 preview·production의 공개 API 루트는 `frontend/eas.json`에 `https://api.jeongchongmu.app`으로 지정했다. 같은 이름의 EAS 환경변수를 따로 관리한다면 값이 일치하는지 확인한다. API의 실제 HTTPS 연결이 준비되기 전에는 이 설정만으로 앱 연결이 성공하지 않는다. development는 기존 로컬 설정을 유지한다.
+현재 preview·production의 공개 API 루트는 `frontend/eas.json`에 `https://api.eolmaa.com`으로 지정했다. 새 호스트는 도메인 전환 Deploy Web 이후 사용 가능하다. 같은 이름의 EAS 환경변수를 따로 관리한다면 값이 일치하는지 확인한다. API의 실제 HTTPS 연결이 준비되기 전에는 이 설정만으로 앱 연결이 성공하지 않는다. development는 기존 로컬 설정을 유지한다.
 
 ```powershell
 # 저장소 루트에서 시작

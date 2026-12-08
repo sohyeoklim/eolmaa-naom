@@ -1,7 +1,5 @@
-# Keep the existing API host, public policy pages and SSE configuration.
-import /etc/caddy/api.Caddyfile
-
-jeongchongmu.app {
+# The current API host stays available for already installed mobile apps.
+(web_app) {
 	header {
 		X-Content-Type-Options nosniff
 		Referrer-Policy no-referrer
@@ -39,5 +37,39 @@ jeongchongmu.app {
 		encode zstd gzip
 		try_files {path} /index.html
 		file_server
+	}
+}
+
+import /etc/caddy/api.Caddyfile
+
+eolmaa.com {
+	import web_app
+}
+
+# Keep API calls and hashed assets working for old, already open browser tabs.
+jeongchongmu.app {
+	@legacyPage not path /api/* /public/* /health/* /assets/* /_expo/*
+	redir @legacyPage https://eolmaa.com{uri} 308
+	import web_app
+}
+
+# New mobile builds and public API links use this alias to the same backend.
+api.eolmaa.com {
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	request_body {
+		max_size 9MB
+	}
+	@groupEvents path_regexp ^/api/shared-groups/[^/]+/events$
+	handle @groupEvents {
+		reverse_proxy api:8080
+	}
+	handle {
+		encode zstd gzip
+		reverse_proxy api:8080
 	}
 }

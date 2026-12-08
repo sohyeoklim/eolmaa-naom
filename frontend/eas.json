@@ -2,7 +2,7 @@
   "cli": {"appVersionSource":"local"},
   "build": {
     "development": {"environment":"development","distribution":"internal","android":{"buildType":"apk"}},
-    "preview": {"environment":"preview","distribution":"internal","env":{"EXPO_PUBLIC_API_URL":"https://api.jeongchongmu.app"},"android":{"buildType":"apk"}},
-    "production": {"environment":"production","env":{"EXPO_PUBLIC_API_URL":"https://api.jeongchongmu.app"},"android":{"buildType":"app-bundle"}}
+    "preview": {"environment":"preview","distribution":"internal","env":{"EXPO_PUBLIC_API_URL":"https://api.eolmaa.com"},"android":{"buildType":"apk"}},
+    "production": {"environment":"production","env":{"EXPO_PUBLIC_API_URL":"https://api.eolmaa.com"},"android":{"buildType":"app-bundle"}}
   }
 }

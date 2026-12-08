@@ -35,13 +35,13 @@ jobs:
       - run: npx tsc --noEmit
       - name: Export web, Android and iOS bundles
         env:
-          EXPO_PUBLIC_API_URL: https://api.jeongchongmu.app
+          EXPO_PUBLIC_API_URL: https://api.eolmaa.com
           CI: '1'
         run: npx expo export --platform all --output-dir dist/ci-check
       - name: Export production web with same-origin API
         if: inputs.web_release == true
         env:
-          EXPO_PUBLIC_API_URL: https://jeongchongmu.app
+          EXPO_PUBLIC_API_URL: https://eolmaa.com
           EXPO_PUBLIC_USER_TEST_FEEDBACK: ${{ vars.USER_TEST_FEEDBACK_ENABLED || 'true' }}
           CI: '1'
         run: |
