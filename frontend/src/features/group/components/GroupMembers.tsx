@@ -77,12 +77,14 @@ export default function GroupMembers({event,onChange,onFinish,finishing=false,di
   }
 
   return <>
-    <Pressable accessibilityRole="button" accessibilityLabel="모임 관리 메뉴" accessibilityState={{expanded:open,disabled}} disabled={disabled} onPress={()=>setPanel('menu')} style={styles.menuButton}><Ionicons name="ellipsis-horizontal" size={layout.iconLarge} color={colors.textPrimary}/></Pressable>
+    <View style={styles.headerActions}>
+      {canAdd&&<Button variant="ghost" style={styles.finishButton} busy={finishing} disabled={disabled} onPress={onFinish}>{event.type==='여행'?'여행 끝내기':'모임 끝내기'}</Button>}
+      <Pressable accessibilityRole="button" accessibilityLabel="모임 관리 메뉴" accessibilityState={{expanded:open,disabled}} disabled={disabled} onPress={()=>setPanel('menu')} style={styles.menuButton}><Ionicons name="ellipsis-horizontal" size={layout.iconLarge} color={colors.textPrimary}/></Pressable>
+    </View>
     <Sheet visible={open} title={panel==='menu'?'모임 관리':panel==='link'?'모임 합류 링크':disconnectAction?(disconnectAction.kind==='request'?'연결 해제를 요청할까요?':disconnectAction.kind==='approve'?'연결 해제를 승인할까요?':'연결 해제 요청을 거절할까요?'):inviteMember?'회원 연결 초대':remove?'회원 연결을 해제할까요?':addingMember?'멤버 추가':'멤버 관리'} onClose={close}>
       {panel==='menu'?<>
         <Button variant="ghost" onPress={()=>setPanel('members')}>멤버 관리 · {event.people.length}명</Button>
         {manager&&event.closed&&<Button variant="ghost" onPress={()=>setPanel('link')}>모임 합류 링크</Button>}
-        {canAdd&&<View style={styles.finishAction}><Button variant="accent" busy={finishing} disabled={disabled} onPress={()=>{setPanel(null);onFinish();}}>{event.type==='여행'?'여행 끝내기':'모임 끝내기'}</Button></View>}
       </>:panel==='link'?<ClosedGroupJoinLink event={event} embedded/>:<>
       <Banner message={disconnect.error} onRetry={disconnect.busy?undefined:disconnect.reload}/>
       {inviteMember?<GroupMemberInvite key={inviteMember} event={event} memberId={inviteMember} ownerId={ownerId} onClose={()=>setInviteMember('')}/>:disconnectAction?<View style={s.box}>
@@ -166,8 +168,9 @@ const badge = {
   paddingVertical: spacing.xs,
 };
 const styles = StyleSheet.create({
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   menuButton: { minWidth: layout.touch, minHeight: layout.touch, alignItems: 'center', justifyContent: 'center' },
-  finishAction: { borderTopWidth: layout.border, borderColor: colors.border, paddingTop: spacing.md, marginTop: spacing.xs },
+  finishButton: { minHeight: layout.touch, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderWidth: layout.border, borderColor: colors.border, backgroundColor: colors.surface },
   memberHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
   ownerBadge: { ...badge, color: '#805400', backgroundColor: '#FFF1C2' },
   connectedBadge: { ...badge, color: '#17684C', backgroundColor: colors.primarySoft },

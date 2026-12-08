@@ -37,6 +37,7 @@ function RootStack() {
         <Stack.Screen name="friend/[id]" options={{ title: '친구 상세' }}/>
         <Stack.Screen name="notifications" options={{ title: '알림' }}/>
         <Stack.Screen name="account/[section]" options={{ title: '마이페이지' }}/>
+        <Stack.Screen name="feature-guide" options={{ title: '기능 설명' }}/>
         <Stack.Screen name="settle/[id]" options={{ title: '중간정산' }}/>
         <Stack.Screen name="expense/new" options={{ title: '지출 추가', presentation: 'modal' }}/>
         <Stack.Screen name="expense/[id]" options={{ title: '지출 상세' }}/>
