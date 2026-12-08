@@ -100,7 +100,7 @@ public class NotificationPush {
                 return;
             }
             var response = request("send", Map.of("to", delivery.token(), "title", delivery.title(),
-                "body", delivery.kind().equals("ledger_goal_reminder")?delivery.body():"정총무에서 내역을 확인해 주세요.", "channelId", "settlement", "ttl", 86400,
+                "body", delivery.kind().equals("ledger_goal_reminder")?delivery.body():"얼마 나옴에서 내역을 확인해 주세요.", "channelId", "settlement", "ttl", 86400,
                 "data", Map.of("notificationId", delivery.id(),"kind",delivery.kind(),"eventId",delivery.eventId()==null?"":delivery.eventId()))).path("data");
             if (response.path("status").asText().equals("ok") && !response.path("id").asText().isBlank()) {
                 jdbc.update("UPDATE notification_push SET ticket=?,attempts=0,next_at=? WHERE notification_id=? AND token=?",

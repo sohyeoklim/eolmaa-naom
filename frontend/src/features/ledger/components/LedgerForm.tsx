@@ -45,7 +45,7 @@ export default function LedgerForm({initial,onSave,onDelete,onReload}:Props) {
     } finally {lock.current = false; setBusy(false);}
   }
   return <View style={s.form}>
-    {draft.kind==='expense'&&<Text style={textStyles.secondary}>정총무에 기록한 모임 지출 중 내 부담액은 가계부에 자동으로 반영돼요. 같은 지출을 다시 입력하지 않아도 돼요.</Text>}
+    {draft.kind==='expense'&&<Text style={textStyles.secondary}>얼마 나옴에 기록한 모임 지출 중 내 부담액은 가계부에 자동으로 반영돼요. 같은 지출을 다시 입력하지 않아도 돼요.</Text>}
     <View style={[s.row,stacked&&s.stacked]}>
       <View accessibilityRole="radiogroup" accessibilityLabel="기록 종류" style={[s.row,s.grow,stacked&&s.fullWidth]}>{(['expense','income'] as const).map(value=><Pressable key={value} accessibilityRole="radio" accessibilityState={{checked:draft.kind===value,disabled:busy}} disabled={busy} onPress={()=>kind(value)} style={[s.kind,draft.kind===value&&s.selected]}><Text style={textStyles.label}>{value==='expense'?'지출':'수입'}</Text></Pressable>)}</View>
       <View style={[s.grow,stacked&&s.fullWidth]}><CalendarField label="발생일" value={draft.date} minDate="1900-01-01" maxDate={today()} onChange={(value:string)=>change('date',value)} yearSelection compact disabled={busy} error={errors.date}/></View>

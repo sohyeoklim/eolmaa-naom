@@ -118,7 +118,7 @@ export default function AuthScreen({ onLoginComplete, disabled = false, initialM
   }
 
   return <View style={s.page}>
-    {!profileOnly&&<><Text style={s.hero}>{!session && register ? '딱 필요한 정보로,\n간편하게 가입해요' : session ? '정총무 계정' : '정총무 로그인'}</Text>
+    {!profileOnly&&<><Text style={s.hero}>{!session && register ? '딱 필요한 정보로,\n간편하게 가입해요' : session ? '얼마 나옴 계정' : '얼마 나옴 로그인'}</Text>
     {session&&<Text style={s.subtitle}>내 계정의 모임과 지출을 서버에 저장해요. 모임에서는 실명을 사용해요.</Text>}</>}
     {!busy&&retryAction&&<Action quiet onPress={()=>({localLogin,logout,saveProfile}[retryAction]())}>다시 시도</Action>}
     {restoring ? <Loading label="로그인 상태를 확인하고 있어요…" variant="form"/> : session ? <>

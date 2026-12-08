@@ -40,7 +40,7 @@ public class AuthEmailSender {
             var message=transport.createMimeMessage();
             var helper=new MimeMessageHelper(message,MimeMessageHelper.MULTIPART_MODE_MIXED,StandardCharsets.UTF_8.name());
             var content=AuthEmailTemplate.render(mail);
-            helper.setFrom(from,"정총무");helper.setTo(mail.email());
+            helper.setFrom(from,"얼마 나옴");helper.setTo(mail.email());
             helper.setSubject(content.subject());
             helper.setText(content.text(),content.html());
             transport.send(message);

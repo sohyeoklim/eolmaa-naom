@@ -43,10 +43,10 @@ class AuthEmailSenderTest {
             captured.getValue().saveChanges();captured.getValue().writeTo(bytes);
             var message=new MimeMessage(Session.getInstance(new Properties()),new ByteArrayInputStream(bytes.toByteArray()));
             var from=(InternetAddress)message.getFrom()[0];
-            assertEquals("no-reply@example.com",from.getAddress());assertEquals("정총무",from.getPersonal());
+            assertEquals("no-reply@example.com",from.getAddress());assertEquals("얼마 나옴",from.getPersonal());
             assertEquals("member@example.com",((InternetAddress)message.getAllRecipients()[0]).getAddress());
             String label=purpose.equals("reset")?"비밀번호 재설정":"이메일 인증";
-            assertEquals("[정총무] "+label+" 인증번호",message.getSubject());
+            assertEquals("[얼마 나옴] "+label+" 인증번호",message.getSubject());
             var root=(Multipart)message.getContent();
             assertEquals(1,root.getCount());
             var alternative=root.getBodyPart(0);

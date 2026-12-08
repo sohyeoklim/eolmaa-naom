@@ -7,7 +7,7 @@ function connectionError(code,message,method,path){
   if(typeof __DEV__!=='undefined'&&__DEV__){
     let server='invalid';try{server=new URL(API_URL).origin;}catch{}
     // No credentials, request bodies, tokens, query strings or native exception details.
-    console.warn('[정총무 API 연결]',{code,method,server,operation:path==='/api/auth/login'?'login':path==='/api/auth/register'?'register':'request'});
+    console.warn('[얼마 나옴 API 연결]',{code,method,server,operation:path==='/api/auth/login'?'login':path==='/api/auth/register'?'register':'request'});
   }
   return Object.assign(Error(message),{code});
 }

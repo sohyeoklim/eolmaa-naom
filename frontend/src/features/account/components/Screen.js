@@ -8,7 +8,7 @@ import { s } from '../../../shared/components/workspace-ui';
 
 export function AccountReady({ children, variant = 'cards' }) {
   const { ready, error, loadData } = useAccount();
-  if (!ready) return <View style={s.shell}>{error ? <Banner message={error} onRetry={loadData}/> : <Loading label="정총무 기록을 불러오고 있어요…" variant={variant}/>}</View>;
+  if (!ready) return <View style={s.shell}>{error ? <Banner message={error} onRetry={loadData}/> : <Loading label="얼마 나옴 기록을 불러오고 있어요…" variant={variant}/>}</View>;
   return children;
 }
 

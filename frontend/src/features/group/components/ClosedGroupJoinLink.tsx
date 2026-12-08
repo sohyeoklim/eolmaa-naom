@@ -13,11 +13,11 @@ type Person = { id: string; name: string };
 function webBase() {
   const origin = Platform.OS === 'web' ? globalThis.location?.origin : undefined;
   const configured = process.env.EXPO_PUBLIC_WEB_URL?.trim() || origin;
-  if (!configured) throw Error('모임 링크를 만들려면 정총무 웹 주소가 필요해요.');
+  if (!configured) throw Error('모임 링크를 만들려면 얼마 나옴 웹 주소가 필요해요.');
   const base = new URL(configured);
   const development = base.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(base.hostname);
-  if (base.protocol !== 'https:' && !development) throw Error('정총무 웹 주소는 HTTPS를 사용해야 해요.');
-  if (base.username || base.password || base.search || base.hash) throw Error('정총무 웹 주소를 확인해 주세요.');
+  if (base.protocol !== 'https:' && !development) throw Error('얼마 나옴 웹 주소는 HTTPS를 사용해야 해요.');
+  if (base.username || base.password || base.search || base.hash) throw Error('얼마 나옴 웹 주소를 확인해 주세요.');
   if (!base.pathname.endsWith('/')) base.pathname += '/';
   return base;
 }

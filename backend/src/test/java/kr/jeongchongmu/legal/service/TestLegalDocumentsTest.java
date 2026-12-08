@@ -61,7 +61,7 @@ public class TestLegalDocumentsTest {
    assertEquals("2026-12-08.1",document.get("version"));assertEquals(true,document.get("published"));assertEquals(false,document.get("testDocument"));
    String body=(String)document.get("body");assertFalse(body.contains("{{"));
    String file="terms".equals(document.get("type"))?"TERMS.md":"PRIVACY.md";
-   assertEquals(Files.readString(Path.of("../docs/legal",file)).trim(),body);
+   assertEquals(Files.readString(Path.of("../docs/legal/archive",file.replace(".md","-2026-12-08.1.md"))).trim(),body);
   }
   assertFalse(legal.operator().path("legalReviewed").asBoolean());assertTrue(legal.operator().path("publicationApproved").asBoolean());
   var request=registration(legal);String registeredEmail=(String)request.get("email");

@@ -56,6 +56,29 @@ class FormalRegistrationMigrationTest {
         assertFalse(operator.path("legalReviewed").asBoolean());assertTrue(operator.path("processors").asText().contains("Expo"));
         assertNotNull(new V36__formal_registration_documents().getChecksum());
     }
+    @Test void brandingRevisionKeepsPublishedOriginalsAndConsentsWithoutRequiringAcceptanceAgain()throws Exception {
+        migrate();
+        try(var connection=ds.getConnection()){
+            var context=mock(Context.class);when(context.getConnection()).thenReturn(connection);
+            new kr.jeongchongmu.global.config.migration.V38__publish_registration_policy().migrate(context);
+            jdbc.update("INSERT INTO `user` VALUES ('member')");
+            String original=jdbc.queryForObject("SELECT id FROM legal_document WHERE document_type='terms' AND published=TRUE",String.class);
+            String originalBody=jdbc.queryForObject("SELECT body FROM legal_document WHERE id=?",String.class,original);
+            jdbc.update("INSERT INTO user_consent(user_id,document_id,accepted_at) VALUES ('member',?,CURRENT_TIMESTAMP)",original);
+            var migration=new kr.jeongchongmu.global.config.migration.V39__rename_service_brand();migration.migrate(context);migration.migrate(context);
+            var legal=new LegalService(jdbc,mapper);assertEquals(2,legal.current().size());
+            for(var document:legal.current()){
+                assertEquals("2026-12-08.2",document.get("version"));assertEquals(false,document.get("reconfirm"));
+                assertFalse(document.get("body").toString().contains("정총무"));assertTrue(document.get("title").toString().startsWith("얼마 나옴"));
+                String file="terms".equals(document.get("type"))?"TERMS.md":"PRIVACY.md";
+                assertEquals(Files.readString(Path.of("../docs/legal",file)).trim(),document.get("body"));
+            }
+            assertEquals(originalBody,jdbc.queryForObject("SELECT body FROM legal_document WHERE id=? AND published=TRUE",String.class,original));
+            assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM user_consent",Integer.class));assertEquals(4,jdbc.queryForObject("SELECT COUNT(*) FROM legal_document WHERE published=TRUE",Integer.class));
+            assertDoesNotThrow(()->LegalService.requirePostingConsent(jdbc,"member"));
+            assertEquals("jeongchongmu00@gmail.com",legal.operator().path("contactEmail").asText());assertFalse(legal.operator().path("processors").asText().contains("정총무"));
+        }
+    }
     @Test void preservesPublishedDocumentsConsentHistoryAndNonemptyOperatorEditsAcrossRepeatedRuns()throws Exception {
         jdbc.update("INSERT INTO `user` VALUES ('member')");
         jdbc.update("INSERT INTO legal_document VALUES ('old','terms','old-version','기존 약관','기존 본문',CURRENT_TIMESTAMP,TRUE,TRUE,FALSE,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)");

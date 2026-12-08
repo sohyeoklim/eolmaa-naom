@@ -10,7 +10,7 @@ import kr.jeongchongmu.user.service.UserProfileService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-/** 이메일 가입·로그인과 정총무 세션 API를 제공한다. */
+/** 이메일 가입·로그인과 서비스 세션 API를 제공한다. */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {

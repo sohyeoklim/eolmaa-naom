@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "정총무",
+    "name": "얼마 나옴",
     "slug": "jeong-chongmu",
     "scheme": "jeongchongmu",
-    "icon": "./assets/jeongchongmu-icon.png",
+    "icon": "./assets/eolmaa-mascot.png",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -18,10 +18,10 @@
       "blockedPermissions": ["android.permission.CAMERA","android.permission.RECORD_AUDIO","android.permission.READ_MEDIA_IMAGES","android.permission.READ_MEDIA_VIDEO","android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.SYSTEM_ALERT_WINDOW"]
     },
     "web": {
-      "name": "얼마 나옴¿ | 모임 정산, 가계부 이번 달 지출 다해서 얼마 나옴?",
+      "name": "얼마 나옴 | 모임 정산, 가계부 이번 달 지출 다해서 얼마 나옴?",
       "bundler": "metro",
       "output": "single",
-      "favicon": "./assets/jeongchongmu-icon.png"
+      "favicon": "./assets/eolmaa-mascot.png"
     },
     "experiments": { "typedRoutes": true },
     "plugins": [

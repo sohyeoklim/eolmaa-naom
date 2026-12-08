@@ -4,9 +4,9 @@ const {generateImageAsync,getPngInfo}=require('@expo/image-utils');
 
 async function main(){
   const projectRoot=path.resolve(__dirname,'..');
-  const target=path.join(projectRoot,'assets/jeongchongmu-icon.png');
+  const target=path.join(projectRoot,'assets/eolmaa-icon.png');
   const {source}=await generateImageAsync({projectRoot,cacheType:'brand-icon'}, {
-    src:path.join(projectRoot,'assets/jeongchongmu-logo.png'),width:1024,height:1024,
+    src:path.join(projectRoot,'assets/eolmaa-mascot.png'),width:1024,height:1024,
     resizeMode:'contain',backgroundColor:'#FFFFFF',removeTransparency:true,
   });
   await fs.writeFile(target,source);

@@ -32,7 +32,7 @@ test('Expo Go에서는 알림 모듈·권한·푸시 리스너를 초기화하�
     assert.equal(state.api.supportsDeviceNotifications, false);
     const unsubscribe = state.api.subscribeNotificationOpens(() => assert.fail('Unexpected notification'));
     unsubscribe();
-    await assert.rejects(state.api.getDeviceNotificationToken(), /설치한 정총무 앱/);
+    await assert.rejects(state.api.getDeviceNotificationToken(), /설치한 얼마 나옴 앱/);
     assert.equal(state.imports, 0);
   }
 });
