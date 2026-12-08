@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
+import {useRouter} from 'expo-router';
 import { FlatList, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAccount } from '../../account/hooks/AccountProvider';
+import {useAuth} from '../../user/hooks/AuthProvider';
 import { s as fieldStyles } from '../../../shared/components/workspace-ui';
 import { Button, EmptyState } from '../../../shared/components/ui';
 import Sheet from '../../../shared/components/ui/Sheet';
@@ -12,6 +14,7 @@ const { friendEmail }=require('../utils/member-friends');
 type FriendRequest = { id: string; userId: string; name: string };
 
 export default function MemberFriendRequests() {
+  const {session}=useAuth(),router=useRouter();
   const { memberFriends, friendBusy, friendError, refreshMemberFriends, memberFriendAction, setToast } = useAccount();
   const [email, setEmail] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -20,6 +23,12 @@ export default function MemberFriendRequests() {
   const [chooseInitialTab,setChooseInitialTab]=useState(false);
   const refreshingRef=useRef(false);
   const incomingCount=memberFriends.incoming.length;
+  function verifyEmail(){
+    Keyboard.dismiss();setOpen(false);setChooseInitialTab(false);
+    setToast('친구 요청을 보내거나 받으려면 이메일 인증을 완료해 주세요.','info');
+    router.push('/account/security');
+  }
+  function requireVerifiedEmail(){if(session?.user.emailVerified)return true;verifyEmail();return false;}
 
   useEffect(()=>{
     if(open&&chooseInitialTab&&!refreshing){
@@ -28,6 +37,7 @@ export default function MemberFriendRequests() {
   },[open,chooseInitialTab,refreshing,incomingCount]);
 
   function show() {
+    if(!requireVerifiedEmail())return;
     setTab(incomingCount>0?'incoming':'outgoing');setChooseInitialTab(true);setOpen(true);
     reload(false);
   }
@@ -50,6 +60,7 @@ export default function MemberFriendRequests() {
   }
 
   async function sendRequest() {
+    if(!requireVerifiedEmail())return;
     const normalized = friendEmail(email);
     if(!normalized){setToast('올바른 가입 이메일을 입력해 주세요.','error');return;}
     try {
@@ -61,16 +72,19 @@ export default function MemberFriendRequests() {
       else if (next.requestStatus==='outgoing') setToast('이미 보낸 요청이 있어요. 상대방의 수락을 기다려 주세요.', 'info');
       else setToast('친구 요청을 보냈어요.');
     } catch (error: any) {
+      if(error.code==='EMAIL_VERIFICATION_REQUIRED'){verifyEmail();return;}
       setToast(error.message || '친구 요청을 보내지 못했어요. 다시 시도해 주세요.', 'error');
     }
   }
 
   async function respond(request: FriendRequest, action: 'accept' | 'decline' | 'remove') {
+    if(action==='accept'&&!requireVerifiedEmail())return;
     try {
       const next = await memberFriendAction(`/requests/${encodeURIComponent(request.id)}/${action}`, {});
       if (!next) return;
       setToast(action === 'accept' ? `${request.name}님과 연결됐어요.` : action === 'decline' ? '요청을 거절했어요.' : '보낸 요청을 취소했어요.');
     } catch (error:any) {
+      if(error.code==='EMAIL_VERIFICATION_REQUIRED'){verifyEmail();return;}
       setToast(error.message || '요청을 처리하지 못했어요. 새로고침 후 다시 시도해 주세요.', 'error');
     }
   }

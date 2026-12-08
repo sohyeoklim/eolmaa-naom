@@ -54,11 +54,11 @@ class MemberFriendAccessTest {
         var transactions = new DataSourceTransactionManager(ds);
         jdbc = new JdbcTemplate(ds);
         jdbc.execute("CREATE TABLE `user`(id CHAR(36) PRIMARY KEY,nickname VARCHAR(50),deleted_at DATETIME(6))");
-        jdbc.execute("CREATE TABLE local_account(user_id CHAR(36) PRIMARY KEY,email VARCHAR(254) UNIQUE)");
+        jdbc.execute("CREATE TABLE local_account(user_id CHAR(36) PRIMARY KEY,email VARCHAR(254) UNIQUE,email_verified_at DATETIME(6))");
         jdbc.execute("CREATE TABLE auth_session(token_hash CHAR(64) PRIMARY KEY,user_id CHAR(36),expires_at DATETIME(6))");
         for (String id : List.of(A, B, C)) {
             jdbc.update("INSERT INTO `user`(id,nickname) VALUES (?,?)", id, id);
-            jdbc.update("INSERT INTO local_account(user_id,email) VALUES (?,?)",id,email(id));
+            jdbc.update("INSERT INTO local_account(user_id,email,email_verified_at) VALUES (?,?,?)",id,email(id),ServiceValues.now());
         }
         for (String migration : List.of("V8__account_data.sql", "V9__shared_group.sql", "V11__member_friendship.sql", "V13__group_notifications.sql", "V16__account_support_and_release.sql", "V27__friend_request_limits.sql")) {
             String sql = Files.readString(Path.of("src/main/resources/db/migration/mysql", migration)).replaceAll("(?m)--.*$", "").replace(" CHARACTER SET ascii COLLATE ascii_bin", "");
@@ -139,6 +139,50 @@ class MemberFriendAccessTest {
         String declinedId = friendRequest(A, B);
         postAs(B, FRIENDS + "/requests/" + declinedId + "/decline", Map.of()).andExpect(status().isOk());
         assertTrue(getAs(A, FRIENDS).path("outgoing").isEmpty());
+    }
+
+    @Test void unverifiedSenderCannotSendOrSpoofVerificationAndDoesNotConsumeQuota() throws Exception {
+        jdbc.update("UPDATE local_account SET email_verified_at=NULL WHERE user_id=?",A);
+        postAs(A,FRIENDS+"/requests",Map.of("email",email(B),"emailVerified",true))
+            .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("EMAIL_VERIFICATION_REQUIRED"));
+        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM friend_request_attempt",Integer.class));
+        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM member_friendship",Integer.class));
+        jdbc.update("UPDATE local_account SET email_verified_at=? WHERE user_id=?",ServiceValues.now(),A);
+        friendRequest(A,B);
+    }
+
+    @Test void unverifiedRecipientCannotReceiveNewRequestsUntilVerified() throws Exception {
+        jdbc.update("UPDATE local_account SET email_verified_at=NULL WHERE user_id=?",B);
+        postAs(A,FRIENDS+"/requests",Map.of("email",email(B))).andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("상대방이 이메일 인증")));
+        assertTrue(getAs(B,FRIENDS).path("incoming").isEmpty());
+        assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM friend_request_attempt",Integer.class));
+        jdbc.update("UPDATE local_account SET email_verified_at=? WHERE user_id=?",ServiceValues.now(),B);
+        friendRequest(A,B);
+    }
+
+    @Test void legacyPendingRequestRequiresRecipientVerificationButCanStillBeDeclinedOrCancelled() throws Exception {
+        String id=friendRequest(A,B);
+        jdbc.update("UPDATE local_account SET email_verified_at=NULL WHERE user_id=?",B);
+        postAs(B,FRIENDS+"/requests/"+id+"/accept",Map.of()).andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.code").value("EMAIL_VERIFICATION_REQUIRED"));
+        assertEquals("pending",jdbc.queryForObject("SELECT status FROM member_friendship WHERE id=?",String.class,id));
+        postAs(B,FRIENDS+"/requests/"+id+"/decline",Map.of()).andExpect(status().isOk());
+        expireCooldowns();jdbc.update("UPDATE local_account SET email_verified_at=? WHERE user_id=?",ServiceValues.now(),B);
+        String next=friendRequest(A,B);
+        jdbc.update("UPDATE local_account SET email_verified_at=NULL WHERE user_id=?",A);
+        postAs(A,FRIENDS+"/requests/"+next+"/remove",Map.of()).andExpect(status().isOk());
+    }
+
+    @Test void legacyRequestCanBeAcceptedOnlyAfterBothAccountsVerifyAndExistingFriendsRemainVisible() throws Exception {
+        String id=friendRequest(A,B);
+        jdbc.update("UPDATE local_account SET email_verified_at=NULL WHERE user_id=?",A);
+        postAs(B,FRIENDS+"/requests/"+id+"/accept",Map.of()).andExpect(status().isBadRequest());
+        jdbc.update("UPDATE local_account SET email_verified_at=? WHERE user_id=?",ServiceValues.now(),A);
+        postAs(B,FRIENDS+"/requests/"+id+"/accept",Map.of()).andExpect(status().isOk());
+        jdbc.update("UPDATE local_account SET email_verified_at=NULL WHERE user_id IN (?,?)",A,B);
+        assertEquals(1,getAs(A,FRIENDS).path("friends").size());
+        postAs(B,FRIENDS+"/requests/"+id+"/remove",Map.of()).andExpect(status().isOk());
     }
 
     @Test void emailLookupUsesExactAddressAndKeepsTheAccountAfterEmailChanges() throws Exception {

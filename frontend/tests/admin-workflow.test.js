@@ -40,6 +40,7 @@ test('관리자 화면은 미저장 변경이 있을 때 탭 전환을 확인하
   '../../../shared/components/workspace-ui':styles,'../../../shared/components/service-ui':{Body:'Body',Result:'Result'},
   '../../../shared/components/ui/ToastProvider':{useToast:()=>()=>{}},'../../../shared/utils/workspace':{confirm:(title,body,act)=>{confirmation=act;}},
   './AdminFields':{Field:'Field'},'./AdminPublishing':{ArticleEditor:'ArticleEditor',LegalEditor:'LegalEditor'},'./AdminSupport':'AdminSupport','./AdminConfiguration':'AdminConfiguration','./AdminReadiness':'AdminReadiness','./AdminVersion':'AdminVersion','../utils/admin-forms':forms,
+  '../../support/utils/test-feedback':require('../src/features/support/utils/test-feedback'),
  });
  const view=()=>render().props.children[0](data);
  find(view(),'ArticleEditor').onDirty();
@@ -48,5 +49,9 @@ test('관리자 화면은 미저장 변경이 있을 때 탭 전환을 확인하
  const result=await find(view(),'ArticleEditor').mutate('/save',{},'저장');assert.equal(result,false);
  confirmation=null;all(view(),'Button').find(button=>button.children.includes('문의')).onPress();assert.ok(confirmation);
  confirmation();assert.equal(find(view(),'AdminSupport').kind,'tickets');assert.equal(requests,1);
+ all(view(),'Button').find(button=>button.children.includes('사용자 테스트 의견')).onPress();
+ assert.equal(find(view(),'Field').value,'[사용자 테스트]');
+ all(view(),'Button').find(button=>button.children.includes('전체 문의')).onPress();
+ assert.equal(find(view(),'Field').value,'');
  fail=false;assert.equal(await find(view(),'AdminSupport').mutate('/save',{},'저장'),true);
 });

@@ -19,6 +19,10 @@ public class MemberFriendRepository {
         var rows=jdbc.queryForList("SELECT a.user_id FROM local_account a JOIN `user` u ON u.id=a.user_id WHERE a.email=? AND u.deleted_at IS NULL",String.class,email);
         return rows.isEmpty()?null:rows.getFirst();
     }
+    public boolean emailVerified(String user) {
+        // Verification is monotonic; avoid adding a reverse lock order with auth's account locks.
+        return !jdbc.queryForList("SELECT user_id FROM local_account WHERE user_id=? AND email_verified_at IS NOT NULL",String.class,user).isEmpty();
+    }
     public List<Map<String,String>> list(String user) {
         return jdbc.query("""
             SELECT f.id,f.status,f.requested_by,u.id AS friend_id,u.nickname

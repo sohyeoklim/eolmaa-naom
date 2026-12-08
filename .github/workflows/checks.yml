@@ -42,6 +42,7 @@ jobs:
         if: inputs.web_release == true
         env:
           EXPO_PUBLIC_API_URL: https://jeongchongmu.app
+          EXPO_PUBLIC_USER_TEST_FEEDBACK: ${{ vars.USER_TEST_FEEDBACK_ENABLED || 'true' }}
           CI: '1'
         run: |
           npx expo export --platform web --output-dir dist/web-release

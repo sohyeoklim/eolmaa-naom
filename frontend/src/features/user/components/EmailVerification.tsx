@@ -30,7 +30,7 @@ export default function EmailVerification({disabled=false}:{disabled?:boolean}) 
     <Text style={s.label}>이메일 인증 {session?.user.emailVerified?'· 완료':'· 미인증'}</Text>
     <Text style={s.body}>{session?.user.email}</Text>
     {session?.user.emailVerified?<Text style={s.hint}>인증된 이메일이에요. 비밀번호 재설정 시에는 안전을 위해 이메일을 다시 확인해요.</Text>:<>
-      <Text style={s.hint}>인증하지 않아도 정총무를 사용할 수 있어요. 비밀번호를 재설정하려면 이메일 확인이 필요해요.</Text>
+      <Text style={s.hint}>친구 요청을 보내거나 받으려면 이메일 인증이 필요해요. 비밀번호 재설정에도 이메일 확인을 사용해요.</Text>
       <Banner message={error}/>
       {challenge?<EmailCodeFields code={code} onCode={setCode} onConfirm={confirm} onResend={send} sentAt={sentAt} busy={busy} disabled={disabled}/>:<Button variant="ghost" busy={busy} disabled={disabled} onPress={send}>이메일 인증하기</Button>}
     </>}

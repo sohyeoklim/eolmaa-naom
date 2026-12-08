@@ -28,11 +28,11 @@ export async function callAuthApi(path,body,token) {
   finally{clearTimeout(timeout);}
   if(!response.ok){
     const messages={400:'입력한 내용을 확인해 주세요.',401:'로그인 정보가 올바르지 않거나 만료되었습니다.',403:'이 모임은 총무만 변경할 수 있어요.',404:'초대 또는 모임을 찾을 수 없어요.',409:path==='/api/auth/register'?'이미 가입된 이메일입니다.':'기록이나 초대 상태가 바뀌었어요. 새로고침 후 다시 확인해 주세요.',429:'요청이 많아요. 잠시 후 다시 시도해 주세요.',503:'서비스를 잠시 사용할 수 없어요. 다시 시도해 주세요.'};
-    let message=messages[response.status]||'서버 요청에 실패했습니다. 다시 시도해 주세요.';
+    let message=messages[response.status]||'서버 요청에 실패했습니다. 다시 시도해 주세요.',code;
     if(path.startsWith('/api/service/')||path.startsWith('/api/auth/')||path.startsWith('/api/member-friends')||path.startsWith('/api/expense-categories')||path.startsWith('/api/ledger/')||path==='/api/account-data'){
-      try{const detail=await response.json();if(typeof detail.message==='string'&&detail.message.length<=250)message=detail.message;}catch{}
+      try{const detail=await response.json();if(typeof detail.message==='string'&&detail.message.length<=250)message=detail.message;if(typeof detail.code==='string'&&/^[A-Z_]{1,80}$/.test(detail.code))code=detail.code;}catch{}
     }
-    throw Object.assign(Error(message),{status:response.status});
+    throw Object.assign(Error(message),{status:response.status,...(code?{code}:{})});
   }
   if(response.status===204)return null;
   try{return await response.json();}

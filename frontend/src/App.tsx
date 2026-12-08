@@ -12,6 +12,8 @@ import { Loading } from './shared/components/feedback';
 import ToastProvider from './shared/components/ui/ToastProvider';
 import AppVersionNotice from './features/user/components/AppVersionNotice';
 import CategoryProvider from './features/expense/hooks/CategoryProvider';
+import UserTestFeedback from './features/support/components/UserTestFeedback';
+import { View } from 'react-native';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 export const unstable_settings = { anchor: '(tabs)' };
@@ -59,6 +61,6 @@ export default function RootLayout() {
   useEffect(() => { SplashScreen.hideAsync().catch(() => {}); }, []);
   return <SafeAreaProvider><ToastProvider><StatusBar style="dark"/>
     {!loaded && !error ? <SafeAreaView style={{flex:1,backgroundColor:colors.background}}><Loading label="정총무를 열고 있어요"/></SafeAreaView>
-      : <AuthProvider><RootStack/></AuthProvider>}
+      : <AuthProvider><View style={{flex:1}}><RootStack/><UserTestFeedback/></View></AuthProvider>}
   </ToastProvider></SafeAreaProvider>;
 }

@@ -40,6 +40,7 @@ public class MemberFriendService {
         Pair pair=Pair.of(user,target);lock(pair);
         if(!target.equals(friends.userByEmail(email)))throw ServiceValues.error(HttpStatus.BAD_REQUEST,"상대방의 가입 이메일을 확인해 주세요.");
         requireInteraction(pair);
+        requireVerifiedPair(user,target);
         var existing=friends.pair(pair.low(),pair.high());
         if(existing!=null)return "accepted".equals(existing.get("status"))?"friends":user.equals(existing.get("requested_by"))?"outgoing":"incoming";
         if(friends.coolingDown(pair.low(),pair.high(),ServiceValues.now()))
@@ -53,7 +54,8 @@ public class MemberFriendService {
         requireInteraction(pair);
         if(user.equals(request.get("requested_by")))throw unavailable();
         if("accepted".equals(request.get("status"))) { if(accept)return;throw unavailable(); }
-        if(accept)friends.accept(id);else { friends.remove(id);friends.cooldown(pair.low(),pair.high(),ServiceValues.now().plusDays(1)); }
+        if(accept){requireVerifiedPair(user,user.equals(pair.low())?pair.high():pair.low());friends.accept(id);}
+        else { friends.remove(id);friends.cooldown(pair.low(),pair.high(),ServiceValues.now().plusDays(1)); }
     }
     @Transactional
     public void remove(String user,String id) {
@@ -71,5 +73,9 @@ public class MemberFriendService {
     private static Pair pair(Map<String,Object> row) { return new Pair((String)row.get("user_low"),(String)row.get("user_high")); }
     private void lock(Pair pair) { if(friends.lockPair(pair.low(),pair.high()).size()!=2)throw unavailable(); }
     private void requireInteraction(Pair pair) { if(friends.blocked(pair.low(),pair.high()))throw ServiceValues.error(HttpStatus.FORBIDDEN,"이 회원과 새 요청을 주고받을 수 없어요."); }
+    private void requireVerifiedPair(String user,String target) {
+        if(!friends.emailVerified(user))throw new FriendEmailVerificationRequired();
+        if(!friends.emailVerified(target))throw ServiceValues.error(HttpStatus.BAD_REQUEST,"상대방이 이메일 인증을 완료한 뒤 친구 요청을 주고받을 수 있어요.");
+    }
     private static ResponseStatusException unavailable() { return ServiceValues.error(HttpStatus.NOT_FOUND,"친구 요청을 찾을 수 없어요."); }
 }

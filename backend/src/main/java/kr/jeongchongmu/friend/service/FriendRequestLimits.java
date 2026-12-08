@@ -15,6 +15,7 @@ public class FriendRequestLimits {
     @Transactional(propagation=Propagation.REQUIRES_NEW)
     public void consume(String user) {
         if(!friends.lockUser(user))throw ServiceValues.error(HttpStatus.UNAUTHORIZED,"다시 로그인해 주세요.");
+        if(!friends.emailVerified(user))throw new FriendEmailVerificationRequired();
         var now=ServiceValues.now();
         friends.pruneAttempts(user,now.minusDays(1));
         if(friends.attempts(user,now.minusMinutes(1))>=5)

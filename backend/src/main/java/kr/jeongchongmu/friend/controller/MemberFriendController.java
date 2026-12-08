@@ -6,6 +6,8 @@ import kr.jeongchongmu.auth.service.AuthService;
 import kr.jeongchongmu.global.config.ServiceApi;
 import kr.jeongchongmu.friend.dto.FriendRequest;
 import kr.jeongchongmu.friend.service.MemberFriendService;
+import kr.jeongchongmu.friend.service.FriendEmailVerificationRequired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -45,5 +47,10 @@ public class MemberFriendController {
 
     private String user(String authorization) {
         return (String) auth.me(authorization).get("id");
+    }
+
+    @ExceptionHandler(FriendEmailVerificationRequired.class)
+    public ResponseEntity<Map<String,String>> emailVerificationRequired(FriendEmailVerificationRequired error) {
+        return ResponseEntity.status(error.getStatusCode()).body(Map.of("code","EMAIL_VERIFICATION_REQUIRED","message",error.getReason()));
     }
 }
