@@ -7,12 +7,12 @@ import {AmountText,Button,EmptyState} from '../../../shared/components/ui';
 import {colors,layout,radius,spacing,textStyles} from '../../../shared/theme/tokens';
 const {formatWonAmount:won}=require('../../../shared/utils/won');
 
-type Props={date:string;entries:IntegratedEntry[]|null;filtered:boolean;feedback:ReactNode;refreshing:boolean;onRefresh:()=>void;onOpen:(entry:IntegratedEntry)=>void;onNew:()=>void};
+type Props={date:string;entries:IntegratedEntry[]|null;filtered:boolean;feedback:ReactNode;onOpen:(entry:IntegratedEntry)=>void;onNew:()=>void};
 
-export default function LedgerDayHistory({date,entries,filtered,feedback,refreshing,onRefresh,onOpen,onNew}:Props) {
+export default function LedgerDayHistory({date,entries,filtered,feedback,onOpen,onNew}:Props) {
   const totals=(entries||[]).reduce((sum,entry)=>({...sum,[entry.kind]:sum[entry.kind]+BigInt(entry.amount)}),{expense:0n,income:0n});
   return <SafeAreaView style={s.safe} edges={['bottom','left','right']}>
-    <FlatList data={entries||[]} keyExtractor={entry=>entry.key} refreshing={refreshing} onRefresh={onRefresh} contentContainerStyle={s.content}
+    <FlatList data={entries||[]} keyExtractor={entry=>entry.key} contentContainerStyle={s.content}
       ListHeaderComponent={<View style={s.header}>
         <Text accessibilityRole="header" style={textStyles.title}>{date.replace('-','년 ').replace('-','월 ')}일</Text>
         {feedback}

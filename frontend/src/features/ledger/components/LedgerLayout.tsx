@@ -1,13 +1,12 @@
 import React, {type ReactNode} from 'react';
-import {KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet} from 'react-native';
+import {KeyboardAvoidingView, Platform, ScrollView, StyleSheet} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {colors, layout, spacing} from '../../../shared/theme/tokens';
 
-export default function LedgerLayout({children,refreshing=false,onRefresh,compact=false}:{children:ReactNode;refreshing?:boolean;onRefresh?:()=>void;compact?:boolean}) {
+export default function LedgerLayout({children,compact=false}:{children:ReactNode;compact?:boolean}) {
   return <SafeAreaView style={s.safe} edges={['bottom','left','right']}>
     <KeyboardAvoidingView style={s.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={[s.content,compact&&s.compact]}
-        refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.positive}/> : undefined}>{children}</ScrollView>
+      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={[s.content,compact&&s.compact]}>{children}</ScrollView>
     </KeyboardAvoidingView>
   </SafeAreaView>;
 }

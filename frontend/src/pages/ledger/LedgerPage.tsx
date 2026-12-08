@@ -22,7 +22,7 @@ export default function LedgerPage() {
   const summary = state.result;
   const goalMonth=typeof params.goalMonth==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(params.goalMonth)&&params.goalMonth>='1900-01'&&params.goalMonth<=shiftLedgerMonth(today().slice(0,7),1)?params.goalMonth:undefined;
   const newEntry = () => router.push('/ledger/new');
-  return <LedgerLayout refreshing={state.loading} onRefresh={state.reload}>
+  return <LedgerLayout>
     <View style={s.month}><Button variant="ghost" accessibilityLabel="이전 달" disabled={month<='1900-01'} onPress={()=>setMonth(shiftLedgerMonth(month,-1))}>‹</Button><Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[textStyles.title,{flexShrink:1,textAlign:'center'}]}>{month.replace('-','년 ')}월</Text><Button variant="ghost" accessibilityLabel="다음 달" disabled={month>=today().slice(0,7)} onPress={()=>setMonth(shiftLedgerMonth(month,1))}>›</Button></View>
     <Banner message={state.error} onRetry={state.retry}/>
     <Banner message={categories.error} onRetry={categories.reload}/>

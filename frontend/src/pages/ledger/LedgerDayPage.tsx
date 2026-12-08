@@ -30,7 +30,6 @@ function LedgerDayContent({date,filters}:{date:string;filters:LedgerHistoryFilte
   const result=state.result;
   const entries=result?filterLedgerEntries(result.entries,filters).filter(entry=>entry.date===date):null;
   return <LedgerDayHistory date={date} entries={entries} filtered={filters.kind!=='all'||filters.source!=='all'||!!filters.category}
-    refreshing={state.loading} onRefresh={()=>{state.reload();categories.reload();}}
     feedback={<><Banner message={state.error} onRetry={state.retry}/><Banner message={categories.error} onRetry={categories.reload}/>
       {state.loading&&!result&&<Loading label="이 날짜의 내역을 불러오고 있어요"/>}
       {result&&<LedgerSourceNotice result={result} onReview={()=>router.push('/spending')}/>}</>}
