@@ -37,7 +37,9 @@ jobs:
         env:
           EXPO_PUBLIC_API_URL: https://api.eolmaa.com
           CI: '1'
-        run: npx expo export --platform all --output-dir dist/ci-check
+        run: |
+          npx expo export --platform all --output-dir dist/ci-check
+          node scripts/version-web-favicon.cjs dist/ci-check
       - name: Export production web with same-origin API
         if: inputs.web_release == true
         env:
@@ -46,6 +48,7 @@ jobs:
           CI: '1'
         run: |
           npx expo export --platform web --output-dir dist/web-release
+          node scripts/version-web-favicon.cjs dist/web-release
           node -e 'require("node:fs").writeFileSync("dist/web-release/deployment.json", JSON.stringify({commit:process.env.GITHUB_SHA})+"\n")'
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: inputs.web_release == true

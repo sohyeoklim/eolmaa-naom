@@ -47,3 +47,7 @@
 ## 이전 도메인 종료 시점
 
 이번 전환은 새 주소 추가와 웹 접속 이동이며, DB·서버 폴더·Java 패키지·앱 식별자를 바꾸지 않는다. 기존 앱의 API 주소와 Deploy API의 호환성 health check가 api.jeongchongmu.app을 사용하므로 그 DNS·등록을 당장 종료하지 않는다. 기존 앱 업데이트가 충분히 이루어진 뒤 API 배포 확인 주소, Caddy의 이전 호스트·이동 규칙 및 서버 PUBLIC_DOMAIN/PUBLIC_BASE_URL을 함께 새 주소로 정리하고 이전 도메인을 종료한다.
+
+## 브라우저 파비콘
+
+Expo는 app.json의 web.favicon에서 새 마스코트 아이콘을 생성한다. 워크플로는 export 후 `node scripts/version-web-favicon.cjs <dist 출력 경로>`를 실행하여 아이콘 내용의 해시가 붙은 `/assets/brand/favicon-<hash>.ico`를 만들고 HTML의 아이콘 링크를 갱신한다. 이미지가 바뀌면 주소도 바뀌므로 이전 `/favicon.ico` 캐시와 구분된다. 이 파일은 다른 공유 자산과 함께 보존되어 이미 열린 탭에서도 계속 접근할 수 있다.

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {useRouter} from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlatList, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAccount } from '../../account/hooks/AccountProvider';
 import {useAuth} from '../../user/hooks/AuthProvider';
@@ -13,7 +14,7 @@ const { friendEmail }=require('../utils/member-friends');
 
 type FriendRequest = { id: string; userId: string; name: string };
 
-export default function MemberFriendRequests() {
+export default function MemberFriendRequests({compact=false}:{compact?:boolean}={}) {
   const {session}=useAuth(),router=useRouter();
   const { memberFriends, friendBusy, friendError, refreshMemberFriends, memberFriendAction, setToast } = useAccount();
   const [email, setEmail] = useState('');
@@ -98,9 +99,9 @@ export default function MemberFriendRequests() {
 
   return <>
     <Pressable accessibilityRole="button" accessibilityLabel={`친구 요청, 받은 요청 ${incomingCount}개`} accessibilityState={{expanded:open,disabled:friendBusy}}
-      disabled={friendBusy} onPress={show} style={({pressed})=>[s.trigger,pressed&&s.pressed]}>
-      <Text style={s.triggerLabel}>친구 요청</Text>
-      {incomingCount>0&&<View style={s.badge}><Text style={s.badgeLabel}>{incomingCount>99?'99+':incomingCount}</Text></View>}
+      disabled={friendBusy} onPress={show} style={({pressed})=>[s.trigger,compact&&s.compactTrigger,pressed&&s.pressed]}>
+      {compact?<Ionicons name="person-add-outline" size={layout.iconLarge} color={colors.positive}/>:<Text style={s.triggerLabel}>친구 요청</Text>}
+      {incomingCount>0&&<View style={[s.badge,compact&&s.compactBadge]}><Text style={s.badgeLabel}>{incomingCount>99?'99+':incomingCount}</Text></View>}
     </Pressable>
     <Sheet visible={open} title="친구 요청" onClose={close} size="large">
       <View accessibilityRole="tablist" style={s.tabs}>
@@ -143,6 +144,8 @@ export default function MemberFriendRequests() {
 
 const s = StyleSheet.create({
   trigger: { minHeight:layout.touch,flexDirection:'row',alignItems:'center',gap:spacing.xs,paddingHorizontal:spacing.sm,borderRadius:radius.button,backgroundColor:colors.primarySoft },
+  compactTrigger: { width:layout.touch,height:layout.touch,paddingHorizontal:0,justifyContent:'center' },
+  compactBadge: { position:'absolute',top:0,right:0 },
   triggerLabel: { ...textStyles.label,color:colors.textPrimary },
   pressed: { backgroundColor:colors.border },
   badge: { minWidth:20,paddingHorizontal:spacing.xs,borderRadius:radius.full,backgroundColor:colors.negative },

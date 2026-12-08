@@ -5,6 +5,7 @@ function screen(verified=true){
   const account={memberFriends:{incoming:[],outgoing:[],friends:[]},friendBusy:false,friendError:'',refreshMemberFriends:async()=>true,
     memberFriendAction:async(path,body)=>{actions.push({path,body});return {requestStatus:'sent'};},setToast:(...args)=>toasts.push(args)};
   const render=component(require.resolve('../src/features/friend/components/MemberFriendRequests.tsx'),{
+    '@expo/vector-icons/Ionicons':'Icon',
     'react-native':{FlatList:'FlatList',Pressable:'Pressable',Text:'Text',TextInput:'TextInput',View:'View',Keyboard:{dismiss(){}},StyleSheet:{create:v=>v}},
     'expo-router':{useRouter:()=>({push:path=>navigation.push(path)})},'../../account/hooks/AccountProvider':{useAccount:()=>account},'../../user/hooks/AuthProvider':{useAuth:()=>auth},
     '../../../shared/components/workspace-ui':{s:{}},'../../../shared/components/ui':{Button:'Button',EmptyState:'Empty'},'../../../shared/components/ui/Sheet':'Sheet',

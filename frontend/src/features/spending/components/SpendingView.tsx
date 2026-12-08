@@ -34,6 +34,7 @@ function Breakdown({ title, data, description, category = false }: any) {
 export default function SpendingView({ result, source, groups, mappingGroups, getMemberId, onMapMember, period, onPeriod, custom, onCustom, today, filters, onFilters, onOpenGroup, onOpenExpense, userName,categories,loading,onReload }: any) {
   const [picker, setPicker] = useState('');
   const [filtering, setFiltering] = useState(false);
+  const [showComposition, setShowComposition] = useState(false);
   const [mappingGroupId, setMappingGroupId] = useState('');
   const [mappingMemberId, setMappingMemberId] = useState('');
   const [mappingBusy, setMappingBusy] = useState(false);
@@ -103,14 +104,43 @@ export default function SpendingView({ result, source, groups, mappingGroups, ge
     {loading&&!error&&!summary&&<Loading label="소비 내역을 불러오고 있어요"/>}
     {summary && <>
       <View style={s.total} accessibilityLiveRegion="polite">
-        <Text style={s.caption}>{range.start ? `${range.start} ~ ${range.end}` : `기록 시작 ~ ${range.end}`}</Text>
-        <Text style={s.label}>{filters.source==='personal'?'개인 소비 금액':filters.source==='group'?'모임의 내 소비 금액':'전체 소비 금액'}</Text>
-        <AmountText value={0} formattedValue={won(summary.amount)} tone="neutral" large/>
-        {filters.source==='all'&&<Text style={s.caption}>개인 {won(summary.personalExpense)} + 모임 내 부담 {won(summary.groupExpense)}</Text>}
-        {previous && <Text style={s.caption}>{range.comparison.label}보다 {difference === 0n ? '같아요' : `${won(difference<0n?-difference:difference)} ${difference > 0n ? '더 썼어요' : '덜 썼어요'}`}</Text>}
-        {previous && <Text style={s.caption}>비교 기간 {range.comparison.start} ~ {range.comparison.end} · {won(previous.amount)}</Text>}
-        <View style={s.row}><Text style={s.caption}>내가 결제한 금액</Text><AmountText value={0} formattedValue={won(summary.paid)} tone="neutral"/></View>
-        <Text style={s.caption}>관련 지출 {summary.count}건{filters.source!=='personal'?` · 모임 ${summary.groupCount}개`:''}</Text>
+        <View style={s.totalMain}>
+          <Text accessibilityRole="header" style={s.label}>{filters.source==='personal'?'개인 소비 금액':filters.source==='group'?'모임의 내 소비 금액':'전체 소비 금액'}</Text>
+          <Text style={s.caption}>{range.start ? `${range.start} ~ ${range.end}` : `기록 시작 ~ ${range.end}`}</Text>
+          <AmountText value={0} formattedValue={won(summary.amount)} tone="neutral" large/>
+        </View>
+        {previous && <View style={s.summaryPanel}>
+          <Text style={s.caption}>{range.comparison.label} 대비</Text>
+          <View style={s.comparisonValue}>
+            <Ionicons name={difference>0n?'trending-up-outline':difference<0n?'trending-down-outline':'remove-outline'} size={layout.icon} color={difference>0n?colors.negative:difference<0n?colors.positive:colors.textSecondary}/>
+            <Text style={[s.comparisonAmount,{color:difference>0n?colors.negative:difference<0n?colors.positive:colors.textPrimary}]}>{difference===0n?'변동 없음':`${won(difference<0n?-difference:difference)} ${difference>0n?'증가':'감소'}`}</Text>
+          </View>
+          <View style={s.comparisonPrevious}>
+            <Text style={s.caption}>{range.comparison.start} ~ {range.comparison.end}</Text>
+            <AmountText value={0} formattedValue={won(previous.amount)} tone="neutral"/>
+          </View>
+        </View>}
+        <View style={s.summaryMetrics}>
+          <View style={[s.summaryPanel,s.summaryMetric]}>
+            <Text style={s.caption}>내가 결제한 금액</Text>
+            <AmountText value={0} formattedValue={won(summary.paid)} tone="neutral"/>
+          </View>
+          <View style={[s.summaryPanel,s.summaryMetric]}>
+            <Text style={s.caption}>관련 지출</Text>
+            <Text style={s.metricValue}>{summary.count}건</Text>
+            {filters.source!=='personal'&&<Text style={s.caption}>모임 {summary.groupCount}개 포함</Text>}
+          </View>
+        </View>
+        {filters.source==='all'&&<View style={s.summaryComposition}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`금액 구성 ${showComposition?'접기':'보기'}`} accessibilityState={{expanded:showComposition}} onPress={()=>setShowComposition(value=>!value)} style={({pressed})=>[s.compositionToggle,pressed&&s.pressed]}>
+            <Text style={s.label}>금액 구성 {showComposition?'접기':'보기'}</Text>
+            <Ionicons name={showComposition?'chevron-up-outline':'chevron-down-outline'} size={layout.iconSmall} color={colors.textSecondary}/>
+          </Pressable>
+          {showComposition&&<View style={s.summaryPanel}>
+            <View style={s.row}><Text style={s.caption}>개인 소비</Text><AmountText value={0} formattedValue={won(summary.personalExpense)} tone="neutral"/></View>
+            <View style={s.row}><Text style={s.caption}>모임 내 부담</Text><AmountText value={0} formattedValue={won(summary.groupExpense)} tone="neutral"/></View>
+          </View>}
+        </View>}
       </View>
       <MonthlySpendingChart data={trend}/>
       <CategorySpendingChart data={summary.categories}/>
@@ -187,6 +217,16 @@ const s = StyleSheet.create({
   chipOn: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
   selectedText: { ...textStyles.label, color: colors.positive },
   total: { gap: spacing.md, padding: spacing.lg, borderRadius: radius.card, backgroundColor: colors.primarySoft },
+  totalMain: { gap:spacing.xs,paddingBottom:spacing.sm },
+  summaryPanel: { gap:spacing.sm,padding:spacing.md,borderRadius:radius.button,backgroundColor:colors.background },
+  comparisonValue: { flexDirection:'row',alignItems:'center',gap:spacing.sm },
+  comparisonAmount: { ...textStyles.label,fontSize:typography.size.subtitle,fontVariant:typography.tabular,flexShrink:1 },
+  comparisonPrevious: { flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:spacing.sm,borderTopWidth:layout.border,borderColor:colors.border,paddingTop:spacing.sm },
+  summaryMetrics: { flexDirection:'row',flexWrap:'wrap',gap:spacing.sm },
+  summaryMetric: { flexGrow:1,flexShrink:1,flexBasis:140,minWidth:0 },
+  metricValue: { ...textStyles.label,fontVariant:typography.tabular },
+  summaryComposition: { gap:spacing.xs,borderTopWidth:layout.border,borderColor:colors.border,paddingTop:spacing.xs },
+  compositionToggle: { flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:spacing.sm,minHeight:layout.touch,borderRadius:radius.button },
   notice: { gap: spacing.sm, padding: spacing.lg, borderRadius: radius.card, backgroundColor: colors.surface },
   breakdown: { gap: spacing.sm, paddingVertical: spacing.sm, paddingHorizontal: spacing.xs },
   track: { height: spacing.sm, backgroundColor: colors.surface, borderRadius: radius.full, overflow: 'hidden' },

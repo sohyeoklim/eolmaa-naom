@@ -16,10 +16,11 @@ function Check({label,checked,disabled,onPress,strong=false}){
 export default function SignupConsent({onChange,disabled=false}){
  const [policy,setPolicy]=useState(null),[error,setError]=useState(''),[selected,setSelected]=useState({}),[age,setAge]=useState(false),[attempt,setAttempt]=useState(0),[opened,setOpened]=useState(null);
  useEffect(()=>{let active=true;setPolicy(null);setError('');setSelected({});setAge(false);setOpened(null);
-  callAuthApi('/api/service/legal',null).then(data=>{if(active)setPolicy(data);},failure=>{if(active)setError(failure.message);});return()=>{active=false;};
+  callAuthApi('/api/service/legal',null).then(data=>{if(active)setPolicy(data);},failure=>{if(active)setError(failure?.message||'약관을 불러오지 못했어요. 다시 시도해 주세요.');});return()=>{active=false;};
  },[attempt]);
  const docs=policy?.documents||[];
  const available=!!policy?.registrationReady&&docs.some(d=>d.type==='terms')&&docs.some(d=>d.type==='privacy')&&docs.every(d=>typeof d.body==='string'&&d.body.trim());
+ const loadError=error||(policy?.registrationReady&&!available?'약관 내용을 모두 불러오지 못했어요. 다시 시도해 주세요.':'');
  const required=docs.filter(d=>d.required||d.type==='terms'||d.type==='privacy');
  const requiredAccepted=available&&required.every(d=>selected[d.id])&&age;
  useEffect(()=>{
@@ -32,7 +33,7 @@ export default function SignupConsent({onChange,disabled=false}){
  return <View style={s.card}>
   <Text accessibilityRole="header" style={textStyles.label}>가입 약관 확인</Text>
   <Text style={textStyles.secondary}>약관은 보기에서 확인할 수 있어요. 필수 항목에 동의하면 가입할 수 있어요.</Text>
-  {error?<><Text accessibilityRole="alert" style={s.error}>{error}</Text><Button variant="ghost" disabled={disabled} onPress={reload}>약관 다시 불러오기</Button></>:!policy?<Text style={textStyles.secondary}>약관을 불러오고 있어요…</Text>:<>
+  {loadError?<><Text accessibilityRole="alert" style={s.error}>{loadError}</Text><Button variant="ghost" disabled={disabled} onPress={reload}>다시 불러오기</Button></>:!policy?<Text style={textStyles.secondary}>약관을 불러오고 있어요…</Text>:<>
    {!available&&<Text accessibilityRole="alert" style={s.notice}>가입용 문서의 게시를 준비하고 있어요. 아래에서 본문을 미리 읽을 수 있으며, 게시가 완료되면 동의하고 가입할 수 있어요.</Text>}
    {docs.some(d=>d.testDocument)&&<Text style={s.notice}>개발 환경의 테스트 안내입니다. 정식 문서 동의로 전환되지 않습니다.</Text>}
    <Check label="필수 항목 모두 동의" checked={!!requiredAccepted} disabled={blocked} strong onPress={()=>{const accept=!requiredAccepted;setSelected(current=>({...current,...Object.fromEntries(required.map(d=>[d.id,accept]))}));setAge(accept);}}/>
@@ -44,7 +45,6 @@ export default function SignupConsent({onChange,disabled=false}){
     </View>)}
    </View>
    {!!docs.some(d=>d.type==='optional_profile')&&<Text style={textStyles.secondary}>선택 정보에 동의하지 않아도 가입과 기본 기능을 이용할 수 있어요.</Text>}
-   <Button variant="ghost" disabled={disabled} onPress={reload}>{available?'약관 다시 확인':'게시 상태 다시 확인'}</Button>
   </>}
   <Sheet visible={!!opened} title={opened?.title||'가입 문서'} onClose={()=>setOpened(null)} size="large">
    {opened&&<>

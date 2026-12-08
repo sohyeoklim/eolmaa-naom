@@ -40,14 +40,14 @@ export default function LedgerSummary({summary,month,goalMonth,onGoalClose}:{sum
   </View>;
 }
 const s=StyleSheet.create({
-  summary:{backgroundColor:colors.primarySoft,borderRadius:radius.card,padding:spacing.xl,gap:spacing.lg},
-  composition:{padding:spacing.lg,borderRadius:radius.button,backgroundColor:colors.background,gap:spacing.md},
-  sectionLabel:{...textStyles.label},metrics:{flexDirection:'row',gap:spacing.md},source:{flex:1,minWidth:0,gap:spacing.sm},
+  summary:{backgroundColor:colors.primarySoft,borderRadius:radius.card,padding:spacing.lg,gap:spacing.md},
+  composition:{padding:spacing.md,borderRadius:radius.button,backgroundColor:colors.background,gap:spacing.sm},
+  sectionLabel:{...textStyles.label},metrics:{flexDirection:'row',gap:spacing.md},source:{flex:1,minWidth:0,gap:spacing.xs},
   groupSource:{borderLeftWidth:layout.border,borderLeftColor:colors.border,paddingLeft:spacing.md},
   sourceLabel:{flexDirection:'row',alignItems:'center',gap:spacing.xs,flexWrap:'wrap'},dot:{width:spacing.sm,height:spacing.sm,borderRadius:radius.full},
   sourceAmount:{fontFamily:typography.semibold,fontSize:typography.size.subtitle},
   track:{height:spacing.sm,borderRadius:radius.full,backgroundColor:colors.border,overflow:'hidden',flexDirection:'row'},
-  overview:{flexDirection:'row',gap:spacing.md},metric:{flex:1,minWidth:0,gap:spacing.sm},
+  overview:{flexDirection:'row',gap:spacing.md},metric:{flex:1,minWidth:0,gap:spacing.xs},
   toggle:{alignSelf:'flex-end',minHeight:layout.touch,flexDirection:'row',alignItems:'center',gap:spacing.xs},toggleLabel:{...textStyles.label,color:colors.positive},
   details:{padding:spacing.lg,borderRadius:radius.button,backgroundColor:colors.background,gap:spacing.lg},detail:{gap:spacing.xs},
 });
