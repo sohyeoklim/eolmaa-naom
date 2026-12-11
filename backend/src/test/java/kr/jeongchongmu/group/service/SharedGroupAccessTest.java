@@ -58,7 +58,7 @@ class SharedGroupAccessTest {
         jdbc.execute("CREATE TABLE auth_session(token_hash CHAR(64) PRIMARY KEY,user_id CHAR(36),expires_at DATETIME(6))");
         jdbc.execute("CREATE TABLE account_data_head(user_id CHAR(36) PRIMARY KEY,revision BIGINT)");
         jdbc.execute("CREATE TABLE account_data(user_id CHAR(36),revision BIGINT,payload LONGTEXT,created_at DATETIME(6),PRIMARY KEY(user_id,revision))");
-        for (String file : List.of("V9__shared_group.sql", "V11__member_friendship.sql", "V12__closed_group_join_links.sql", "V13__group_notifications.sql", "V16__account_support_and_release.sql", "V26__group_disconnect_requests.sql")) {
+        for (String file : List.of("V9__shared_group.sql", "V11__member_friendship.sql", "V12__closed_group_join_links.sql", "V13__group_notifications.sql", "V16__account_support_and_release.sql", "V17__group_leave_history.sql", "V26__group_disconnect_requests.sql")) {
             String migration = Files.readString(Path.of("src/main/resources/db/migration/mysql", file)).replaceAll("(?m)--.*$", "").replace(" CHARACTER SET ascii COLLATE ascii_bin", "");
             for (String statement : migration.split(";")) if (!statement.isBlank()) jdbc.execute(statement);
         }
@@ -169,8 +169,11 @@ class SharedGroupAccessTest {
 
     @Test void oldRequestCannotDisconnectARelinkedAccountAndCurrentOwnerMustApprove() {
         String id=joinedGroup(),old=disconnectRequest(id);
+        var joinedAt=jdbc.queryForObject("SELECT joined_at FROM shared_group_member WHERE group_id=? AND user_id=?",java.sql.Timestamp.class,id,member);
         service.removeMember(owner,id,member);
         var invitation=invite();service.respond(member,iid(invitation),true);
+        // Model a rapid rejoin that collides at the database timestamp precision.
+        jdbc.update("UPDATE shared_group_member SET joined_at=? WHERE group_id=? AND user_id=?",joinedAt,id,member);
         assertEquals("cancelled",disconnects.decide(owner,id,old,true).get("status"));
         assertNotNull(service.detail(member,id));
         String request=disconnectRequest(id);
@@ -194,6 +197,17 @@ class SharedGroupAccessTest {
             assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM group_disconnect_request WHERE group_id=?",Integer.class,id));
             assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM account_notification WHERE user_id=? AND kind='disconnect_resolved'",Integer.class,member));
         }
+    }
+
+    @Test void voluntaryLeaveCancelsRequestsBeforeTheSameAccountCanRejoin() {
+        String group=joinedGroup(),request=disconnectRequest(group);
+        var membership=new GroupMembershipService(jdbc,mapper,service,notifications,new AccountDataRepository(jdbc,mapper,event->{}));
+        new org.springframework.transaction.support.TransactionTemplate(transactions).executeWithoutResult(status->membership.leave(member,group));
+        assertEquals("cancelled",jdbc.queryForObject("SELECT status FROM group_disconnect_request WHERE id=?",String.class,request));
+        assertEquals(1,membership.archives(member).size());
+        var invitation=invite();service.respond(member,iid(invitation),true);
+        assertEquals("cancelled",disconnects.decide(owner,group,request,true).get("status"));
+        assertNotNull(service.detail(member,group));
     }
 
     @Test void failedApprovalRollsBackMembershipAndRequestState() {

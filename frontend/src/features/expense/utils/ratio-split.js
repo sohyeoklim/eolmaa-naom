@@ -45,4 +45,14 @@ function ratioPreview(amount, ratios, ids, order = ids) {
   }));
 }
 
-module.exports = { ratioUnits, equalRatios, validateRatios, ratioAllocations, ratioPreview };
+function fillRemainingRatios(ratios,ids) {
+  const empty=ids.filter(id=>String(ratios?.[id]??'').trim()==='');
+  if(!empty.length)return null;
+  const filled=ids.filter(id=>!empty.includes(id)).map(id=>ratioUnits(ratios[id]));
+  if(filled.some(value=>value===null))return null;
+  const remaining=10000-filled.reduce((sum,value)=>sum+value,0);
+  if(remaining<0)return null;
+  const base=Math.floor(remaining/empty.length),rest=remaining%empty.length;
+  return Object.fromEntries(ids.map(id=>[id,empty.includes(id)?String((base+(empty.indexOf(id)<rest?1:0))/100):ratios[id]]));
+}
+module.exports = { ratioUnits, equalRatios, validateRatios, ratioAllocations, ratioPreview,fillRemainingRatios };

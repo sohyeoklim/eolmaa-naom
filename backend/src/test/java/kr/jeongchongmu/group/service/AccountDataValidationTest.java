@@ -95,12 +95,84 @@ class AccountDataValidationTest {
         save(0, data).andExpect(status().isBadRequest()); assertUnchanged();
     }
 
+    @Test void netSettlementCanConfirmCancelReconfirmAndFinalizeWithoutRewritingHistory() throws Exception {
+        var data=data();event(data).put("closed",true).put("settlementMethod","net");
+        save(0,data).andExpect(status().isOk());
+        var wrong=data.deepCopy();
+        event(wrong).withArray("payments").addObject().put("id","wrong").put("from","a").put("to","b").put("amount",45000);
+        save(1,wrong).andExpect(status().isConflict());
+        var payment=event(data).withArray("payments").addObject().put("id","first").put("from","b").put("to","a").put("amount",45000);
+        save(1,data).andExpect(status().isOk());
+        assertTrue(SettlementCalculation.transfers(event(data)).isEmpty());
+        var changed=data.deepCopy();event(changed).put("settlementMethod","legacy");
+        save(2,changed).andExpect(status().isConflict());
+        changed=data.deepCopy();((ObjectNode)event(changed).path("payments").get(0)).put("amount",1);
+        save(2,changed).andExpect(status().isConflict());
+        changed=data.deepCopy();event(changed).putArray("payments");
+        save(2,changed).andExpect(status().isConflict());
+        payment.put("voided",true).put("voidedAt","2026-12-09T01:00:00Z");
+        save(2,data).andExpect(status().isOk());
+        assertEquals(45000,SettlementCalculation.transfers(event(data)).getFirst().amount());
+        changed=data.deepCopy();event(changed).put("settlementFinalized",true);
+        save(3,changed).andExpect(status().isConflict());
+        event(data).withArray("payments").addObject().put("id","second").put("from","b").put("to","a").put("amount",45000);
+        save(3,data).andExpect(status().isOk());
+        event(data).put("settlementFinalized",true);
+        save(4,data).andExpect(status().isOk());
+        var stored=fixture.mapper.readTree(fixture.jdbc.queryForObject("SELECT payload FROM account_data WHERE user_id='owner' ORDER BY revision DESC LIMIT 1",String.class));
+        assertTrue(event(stored).path("settlementFinalized").asBoolean());
+        assertEquals("net",event(stored).path("settlementMethod").asText());
+        assertEquals(2,event(stored).path("payments").size());
+        assertTrue(event(stored).path("payments").get(0).path("voided").asBoolean());
+        assertTrue(SettlementCalculation.transfers(event(stored)).isEmpty());
+        ((ObjectNode)event(data).path("payments").get(1)).put("voided",true);
+        save(5,data).andExpect(status().isConflict());
+    }
+
     @Test void invalidPaymentRecordsAreRejectedEvenWhenVoided() throws Exception {
         for (boolean voided : List.of(false, true)) {
             var data = data();
             event(data).withArray("payments").addObject().put("id", "bad").put("from", "missing").put("to", "a").put("amount", -1).put("voided", voided);
             save(0, data).andExpect(status().isBadRequest()); assertUnchanged();
         }
+    }
+
+    @Test void malformedNetAllocationWithANewPaymentReturnsValidationErrorInsteadOfServerError() throws Exception {
+        var data=data();event(data).put("settlementMethod","net");
+        item(data).put("mode","ratio").putObject("ratios").put("a","60").put("b","30");
+        event(data).withArray("payments").addObject().put("id","new").put("from","b").put("to","a").put("amount",45000);
+        save(0,data).andExpect(status().isBadRequest());assertUnchanged();
+    }
+
+    @Test void expenseNameLimitAppliesToNewEditsWhileUnchangedLegacyNamesRemainReadable() throws Exception {
+        var data=data();expense(data).put("name","가".repeat(101));
+        save(0,data).andExpect(status().isBadRequest());assertUnchanged();
+        fixture.saveRaw("owner",1,data);
+        ((tools.jackson.databind.node.ArrayNode)data.path("friends")).addObject().put("id","new").put("name","친구");
+        save(1,data).andExpect(status().isOk());
+        expense(data).put("name","가".repeat(102));save(2,data).andExpect(status().isBadRequest());
+        expense(data).put("name","수정한 식사");save(2,data).andExpect(status().isOk());
+    }
+
+    @Test void simultaneousNetPaymentSavesAcceptOneRevisionAndKeepMembersReadOnly() throws Exception {
+        String group=fixture.joinedGroup();
+        var data=data();event(data).put("closed",true).put("settlementMethod","net");
+        save(0,data).andExpect(status().isOk());
+        fixture.mvc.perform(get("/api/shared-groups/"+group).header("Authorization","Bearer outsider")).andExpect(status().isNotFound());
+        fixture.mvc.perform(post("/api/shared-groups/"+group).header("Authorization","Bearer member").contentType("application/json").content("{\"role\":\"owner\",\"payments\":[]}")).andExpect(status().isMethodNotAllowed());
+        var paid=data.deepCopy();event(paid).withArray("payments").addObject().put("id","confirmed").put("from","b").put("to","a").put("amount",45000);
+        var start=new java.util.concurrent.CountDownLatch(1);
+        try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var attempts=new ArrayList<java.util.concurrent.Future<Integer>>();
+            for(int i=0;i<2;i++)attempts.add(pool.submit(()->{start.await();return save(1,paid).andReturn().getResponse().getStatus();}));
+            start.countDown();var statuses=new ArrayList<Integer>();for(var attempt:attempts)statuses.add(attempt.get(15,java.util.concurrent.TimeUnit.SECONDS));
+            Collections.sort(statuses);assertEquals(List.of(200,409),statuses);
+        }
+        assertEquals(2,fixture.jdbc.queryForObject("SELECT revision FROM account_data_head WHERE user_id='owner'",Integer.class));
+        var visible=fixture.mapper.readTree(fixture.mvc.perform(get("/api/shared-groups/"+group).header("Authorization","Bearer member")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertEquals("net",visible.path("settlementMethod").asText());assertEquals(1,visible.path("payments").size());
+        assertTrue(visible.path("readOnly").asBoolean());assertTrue(SettlementCalculation.transfers(visible).isEmpty());
+        assertFalse(visible.toString().contains("private-friend"));
     }
 
     @Test void legitimateSponsoredZeroCostAlcoholRoundAndForeignExpensesRemainSupported() throws Exception {

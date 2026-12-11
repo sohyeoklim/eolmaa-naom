@@ -2,7 +2,7 @@ import { colors as designColors, spacing as space, radius as radii, typography a
 import { InlineError, Help, PersonSelect, Segments } from '../../../shared/components/feedback';
 import React, { useState } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { AmountText, AvatarStack, Button as AppButton } from '../../../shared/components/ui';
+import { AmountText } from '../../../shared/components/ui';
 import { default as CategoryPicker } from './CategoryPicker';
 import {useCategories} from '../hooks/CategoryProvider';
 import { colors, layout, radius, spacing, typography } from '../../../shared/theme/tokens';
@@ -12,43 +12,63 @@ import RatioSplitFields from './RatioSplitFields';
 import InfoTip from '../../../shared/components/ui/InfoTip';
 import { styles, Action, Input, MoneyInput, People } from '../../../shared/components/form-ui';
 const { equalRatios, validateRatios } = require('../utils/ratio-split');
-const { allocations } = require('../../settlement/utils/settlement');
-const { normalizeExpense, directItemTotal, directItems, hasAlcoholSplit, baseSplitItems, alcoholParticipants, replaceBaseSplitItems, setAlcoholCondition } = require('../utils/expense-draft');
-const { describeExpense, expenseItemLabel } = require('../../settlement/utils/settlement-summary');
+const { allocations, itemAllocations } = require('../../settlement/utils/settlement');
+const { EXPENSE_NAME_MAX,normalizeExpense, directItemTotal, directItems, hasAlcoholSplit, baseSplitItems, alcoholParticipants, replaceBaseSplitItems, setAlcoholCondition } = require('../utils/expense-draft');
+const { expenseItemLabel } = require('../../settlement/utils/settlement-summary');
 const { wonDigits, formatWonDigits } = require('../../../shared/utils/won');
 const { alcoholCategoryId, expenseCategory } = require('../utils/expense-categories');
 const {expenseDateBounds}=require('../utils/expense-dates');
-const { isForeignCurrency, parseForeignAmount, foreignMoney, foreignDirectTotal, seedForeignShares, rateDescription } = require('../utils/travel-expenses');
+const { isForeignCurrency, parseForeignAmount, formatForeignAmount, foreignMoney, foreignDirectTotal, seedForeignShares, rateDescription } = require('../utils/travel-expenses');
 const { currencyInfo } = require('../utils/currencies');
+const {displayDate}=require('../../../shared/utils/display-date');
 const money = n => `${Number(n || 0).toLocaleString('ko-KR')}원`;
 const t={...styles,...StyleSheet.create({
   page:{gap:spacing.lg+spacing.xs},
   card:{...styles.card,padding:spacing.md,gap:spacing.sm},
+  paymentCard:{gap:0},
+  embeddedItem:{gap:0},
+  itemSeparator:{height:spacing.xs,borderBottomWidth:layout.border,borderColor:colors.border,marginBottom:spacing.xs},
   total:{...styles.total,padding:spacing.md,gap:spacing.sm},
   title:{...styles.title,fontSize:typography.size.body},
-  cardSeparator:{height:spacing.lg+spacing.xs},
+  detailRow:{flexDirection:'row',alignItems:'center',gap:spacing.sm,minHeight:layout.touch},
+  detailName:{flex:1,minWidth:0},
+  detailValue:{width:'48%',alignItems:'flex-end',minWidth:0},
+  detailAmount:{maxWidth:'100%'},
 })};
-function displayDate(date) {
-  const [year, month, day] = date.split('-');
-  if (!month || !day) return date;
-  const prefix = Number(year) === new Date().getFullYear() ? '' : `${year}년 `;
-  return `${prefix}${Number(month)}월 ${Number(day)}일`;
-}
-
 export function ExpenseDetails({ expense, event }) {
   const categories=useCategories();
-  const { payment, split, items } = describeExpense(expense, event.people);
+  const order=event.people.map(person=>person.id),shares=allocations(expense,order);
+  const payer=event.people.find(person=>person.id===expense.payer);
+  const items=expense.sponsored?[]:expense.items;
+  const row=(person,amount,detail='',original)=> <View key={person.id} style={t.detailRow}>
+    <View style={t.detailName}><Text style={t.subtitle}>{person.name}</Text>{!!detail&&<Text style={t.small}>{detail}</Text>}</View>
+    <View style={t.detailValue}><AmountText value={amount} formattedValue={money(amount)} tone="neutral" style={t.detailAmount}/>{original!=null&&expense.foreignPayment&&<Text numberOfLines={1} adjustsFontSizeToFit style={t.small}>{foreignMoney({currency:expense.foreignPayment.currency,minorAmount:original})}</Text>}</View>
+  </View>;
   return (
     <View style={t.page}>
       <Text style={t.hero} accessibilityRole="header">{expense.name}</Text>
       <Text style={t.tag}>{expenseCategory(expense.category,categories.items,expense.categoryLabel).label}</Text>
       <View style={t.card}>
         <Text style={t.small}>{displayDate(expense.date)}</Text>
-        <Text style={t.title}>{payment}</Text>
+        <Text style={t.title}>결제</Text>
+        {row(payer,expense.amount)}
+        {expense.foreignPayment&&<Text style={t.small}>결제 원금 {foreignMoney(expense.foreignPayment)}</Text>}
         {expense.foreignPayment&&<Text style={t.small}>{rateDescription(expense.foreignPayment)}</Text>}
-        <Text style={t.subtitle}>{split}</Text>
-        {items.map((item, index) => <Text key={index} style={t.small}>{item}</Text>)}
       </View>
+      <View style={t.card}>
+        <Text style={t.title}>부담</Text>
+        {event.people.filter(person=>shares[person.id]>0).map(person=>row(person,shares[person.id]))}
+        {expense.sponsored&&<Text style={t.small}>결제자가 전액 부담해요. 다른 사람에게는 청구하지 않아요.</Text>}
+      </View>
+      {items.map((item,index)=>({item,index})).filter(({item})=>items.length>1||!!item.name||!!item.foreignShares||item.mode==='ratio').map(({item,index})=>{
+        const amounts=itemAllocations(item,order),alcohol=hasAlcoholSplit(expense)&&index===items.length-1;
+        return <View key={item.id||index} style={t.card}>
+          <View style={t.detailRow}><Text style={[t.title,t.detailName]}>{expenseItemLabel(expense,item,index)}</Text><View style={t.detailValue}><AmountText value={item.amount} formattedValue={money(item.amount)} tone="neutral" style={t.detailAmount}/></View></View>
+          {Number.isSafeInteger(item.foreignMinorAmount)&&expense.foreignPayment&&<Text style={t.small}>원금 {foreignMoney({currency:expense.foreignPayment.currency,minorAmount:item.foreignMinorAmount})}</Text>}
+          {event.people.filter(person=>Object.hasOwn(amounts,person.id)||!['direct','ratio'].includes(item.mode)&&item.exempt?.includes(person.id)).map(person=>row(person,amounts[person.id]||0,
+            !['direct','ratio'].includes(item.mode)&&item.exempt?.includes(person.id)?alcohol?'술값 제외':'비용 제외':item.mode==='ratio'?`${item.ratios[person.id]}% 분담`:'',item.foreignShares?.[person.id]))}
+        </View>;
+      })}
       <Text style={t.small}>{event.readOnly?'공유 모임의 멤버는 조회만 가능해요. 지출 수정은 총무가 할 수 있어요.':'종료한 일정의 지출은 수정할 수 없어요.'}</Text>
     </View>
   );
@@ -88,7 +108,7 @@ function Options({ children, title, open, onToggle }) {
   );
 }
 
-function ItemEditor({ item, index, people, showFields, canRemove, onChange, onRemove, segment=false, submitted, currency }) {
+function ItemEditor({ item, index, people, showFields, canRemove, onChange, onRemove, segment=false, menu=false, embedded=false, submitted, currency,ratioControls=true,fields }) {
   const exemptions = item.exempt || [];
   const participants = item.people || [];
   const selected = participants.filter(id => !exemptions.includes(id));
@@ -103,12 +123,12 @@ function ItemEditor({ item, index, people, showFields, canRemove, onChange, onRe
     onChange({ people: next, exempt: exemptions.filter(value => value !== id), ...(ratio ? { ratios: Object.fromEntries(next.map(memberId => [memberId, item.ratios?.[memberId] ?? ''])) } : {}) });
   };
   return (
-    <View style={t.card}>
+    <View style={embedded?t.embeddedItem:t.card}>
       {showFields && (
         <>
-          {canRemove && <View style={t.row}><Text style={t.title}>항목 {index + 1}</Text><Text accessibilityRole="button" style={t.error} onPress={onRemove}>삭제</Text></View>}
-          {(segment||canRemove)&&!!item.name&&<Text style={t.title}>{item.name}</Text>}
-          {!direct && <Input label={segment?`${item.name} 금액 (원)`:'항목 금액 (원)'} numeric value={item.amount} onChangeText={amount => onChange({ amount })} placeholder="0" />}
+          {(menu||canRemove) && <View style={t.row}><Text style={t.title}>{menu?'메뉴':'항목'} {index + 1}</Text>{canRemove&&<Text accessibilityRole="button" accessibilityLabel={`${menu?'메뉴':'항목'} ${index+1} 삭제`} style={t.error} onPress={onRemove}>삭제</Text>}</View>}
+          {menu?<Input inputRef={node=>{if(fields)fields.current[`menu:${item.id}:name`]=node;}} maxLength={EXPENSE_NAME_MAX} label="메뉴명" value={item.name} onChangeText={name=>onChange({name})} placeholder="예: 김치찌개" error={submitted&&!item.name?.trim()?'메뉴명을 입력해 주세요.':''}/>:<>{(segment||canRemove)&&!!item.name&&<Text style={t.title}>{item.name}</Text>}</>}
+          {!direct && <Input inputRef={node=>{if(fields)fields.current[`menu:${item.id}:amount`]=node;}} label={menu?`가격 (${unit})`:segment?`${item.name} 금액 (원)`:'항목 금액 (원)'} numeric={!(menu&&foreign)} inputMode={menu&&foreign&&currencyInfo(currency).digits?'decimal':'numeric'} value={menu&&foreign?item.foreignAmount:item.amount} onChangeText={amount => onChange({ [menu&&foreign?'foreignAmount':'amount']:amount })} placeholder="0" />}
         </>
       )}
       {direct ? (
@@ -126,9 +146,10 @@ function ItemEditor({ item, index, people, showFields, canRemove, onChange, onRe
         </>
       ) : (
         <>
-          <InfoTip title="함께 나눌 멤버" label="함께 나눌 멤버 선택 활용 예시" message={'이 지출을 실제로 부담할 멤버만 선택하세요. 선택하지 않은 멤버에게는 이 항목을 청구하지 않아요.\n\n예시 1 · 식사비는 A·B·C 모두 선택하고, 다음 술자리에 C가 빠졌다면 술자리 지출은 A·B만 선택하세요.\n\n예시 2 · B·C만 택시를 탔다면 택시비 지출에서는 B·C만 선택하세요.\n\n지출마다 다르게 선택할 수 있어요. 다른 지출과 모임 멤버 목록은 바뀌지 않아요. 술값만 빼줄 때는 술값 제외 조건을 사용하세요.'}/>
+          {menu?<><Text style={t.label}>이 메뉴를 계산할 멤버</Text><Text style={t.hint}>선택한 멤버끼리 메뉴 가격을 균등하게 나눠요.</Text></>:<InfoTip title="함께 나눌 멤버" label="함께 나눌 멤버 선택 활용 예시" message={'이 지출을 실제로 부담할 멤버만 선택하세요. 선택하지 않은 멤버에게는 이 항목을 청구하지 않아요.\n\n예시 1 · 식사비는 A·B·C 모두 선택하고, 다음 술자리에 C가 빠졌다면 술자리 지출은 A·B만 선택하세요.\n\n예시 2 · B·C만 택시를 탔다면 택시비 지출에서는 B·C만 선택하세요.\n\n지출마다 다르게 선택할 수 있어요. 다른 지출과 모임 멤버 목록은 바뀌지 않아요. 술값만 빼줄 때는 술값 제외 조건을 사용하세요.'}/>}
           <People people={people} selected={selected} onPress={togglePerson} />
-          {ratio && <RatioSplitFields item={item} people={people} onChange={onChange} submitted={submitted}/>}
+          {menu&&submitted&&!selected.length&&<InlineError>계산할 멤버를 한 명 이상 선택해 주세요.</InlineError>}
+          {ratio && ratioControls&&<RatioSplitFields item={item} people={people} onChange={onChange} submitted={submitted}/>}
         </>
       )}
     </View>
@@ -142,7 +163,7 @@ export function ExpenseEditor({ draft, setDraft, event, preview, onDelete, ask, 
   const rawBaseItems=baseSplitItems(draft);
   const alcoholWon=foreign?preview.expense?.items.at(-1)?.amount:alcoholItem?.amount;
   const commonAmount=alcoholSplit&&/^\d+$/.test(String(alcoholWon))&&Number(alcoholWon)<=Number(draft.amount)?String(Number(draft.amount)-Number(alcoholWon)):draft.amount;
-  const baseItems=alcoholSplit&&draft.splitMode!=='segments'&&rawBaseItems.length===1&&rawBaseItems[0].mode!=='direct'
+  const baseItems=alcoholSplit&&!['segments','menus'].includes(draft.splitMode)&&rawBaseItems.length===1&&rawBaseItems[0].mode!=='direct'
     ? rawBaseItems.map(item=>({...item,amount:commonAmount})):rawBaseItems;
   const firstItem = baseItems[0];
   const nonDrinkers = alcoholItem?.exempt || [];
@@ -152,9 +173,10 @@ export function ExpenseEditor({ draft, setDraft, event, preview, onDelete, ask, 
   const [advancedOpen,setAdvancedOpen]=useState(draft.splitMode==='segments');
   const showFields = baseItems.some(item => item.mode === 'direct');
   const segmentSplit=draft.splitMode==='segments';
+  const menuSplit=draft.splitMode==='menus';
   const ratioSplit=firstItem?.mode==='ratio';
   const defaultMembers=()=>event.people.map(person=>person.id);
-  const splitHint=segmentSplit?'구간별 금액과 멤버는 고급 분배 설정에서 확인해요.':ratioSplit?'선택한 멤버의 비율 합계를 100%로 맞춰 주세요.':'균등은 선택한 멤버끼리 나누고, 금액은 부담액을, 비율은 퍼센트를 직접 입력해요.';
+  const splitHint=menuSplit?'메뉴명과 가격을 입력하고 메뉴마다 계산할 멤버를 선택해 주세요.':segmentSplit?'구간별 금액과 멤버는 고급 분배 설정에서 확인해요.':ratioSplit?'선택한 멤버의 비율 합계를 100%로 맞춰 주세요.':'균등은 선택한 멤버끼리 나누고, 메뉴별 계산은 메뉴마다 부담할 멤버를, 비율은 퍼센트를 정해요.';
   const participants=items=>alcoholParticipants(foreign&&!segmentSplit?items.map(item=>({...item,shares:item.foreignShares})):items);
   const setBaseItems=(items,patch={})=>{
     let next=replaceBaseSplitItems(draft,items,patch);
@@ -171,10 +193,10 @@ export function ExpenseEditor({ draft, setDraft, event, preview, onDelete, ask, 
   };
   const updateAmount = amount => {
     onAmountChange?.(amount);
-    const followTotal = !alcoholSplit && !segmentSplit && draft.items.length === 1 && firstItem.mode !== 'direct' && (!firstItem.amount || String(firstItem.amount) === String(draft.amount));
+    const followTotal = !alcoholSplit && !segmentSplit && !menuSplit && draft.items.length === 1 && firstItem.mode !== 'direct' && (!firstItem.amount || String(firstItem.amount) === String(draft.amount));
     setDraft({ ...draft, amount, items: followTotal ? [{ ...firstItem, amount }] : draft.items });
   };
-  const hasDetails = showFields||segmentSplit||ratioSplit;
+  const hasDetails = showFields||segmentSplit||ratioSplit||menuSplit;
   const currentMembers = () => {
     const included = showFields
       ? baseItems.flatMap(item => Object.entries((foreign&&!segmentSplit?item.foreignShares:item.shares) || {}).filter(([, value]) => String(value).trim() !== '').map(([id]) => id))
@@ -197,11 +219,21 @@ export function ExpenseEditor({ draft, setDraft, event, preview, onDelete, ask, 
       const selected=currentMembers(),members=selected.length?selected:defaultMembers();
       setBaseItems([{...newItem(members),amount:commonAmount,mode:'ratio',ratios:equalRatios(members)}],{splitMode:undefined});
     };
-    if(showFields||segmentSplit)ask('비율로 나눌까요?','공동 비용의 분배 항목을 하나로 합치고 현재 멤버의 균등 비율로 시작해요. 술값 제외 설정은 유지해요.',convert);
+    if(showFields||segmentSplit||menuSplit)ask('비율로 나눌까요?','공동 비용의 분배 항목을 하나로 합치고 현재 멤버의 균등 비율로 시작해요. 술값 제외 설정은 유지해요.',convert);
+    else convert();
+  };
+  const chooseMenus = () => {
+    if(menuSplit)return;
+    const convert=()=>{
+      const selected=currentMembers(),members=selected.length?selected:defaultMembers();
+      const commonMinor=alcoholSplit?minorAmount-(parseForeignAmount(alcoholItem.foreignAmount,currency)??0):minorAmount;
+      setBaseItems([{...newItem(members),amount:commonAmount,...(foreign?{foreignAmount:Number.isSafeInteger(commonMinor)&&commonMinor>0?formatForeignAmount(currency,commonMinor,false):''}:{})}],{splitMode:'menus'});
+    };
+    if(hasDetails)ask('메뉴별 계산으로 바꿀까요?','기존 분배 항목을 하나로 합쳐요. 메뉴명과 가격, 메뉴마다 계산할 멤버를 다시 확인해 주세요.',convert);
     else convert();
   };
   const withoutAlcohol = category => {
-    let next={...setAlcoholCondition(foreign&&preview.expense?preview.expense:draft,false),category};
+    let next={...setAlcoholCondition(foreign&&!menuSplit&&preview.expense?preview.expense:draft,false),category};
     if(foreign&&showFields&&!segmentSplit)next={...next,items:seedForeignShares(next.items.map(({foreignShares,...item})=>item),currency,minorAmount)};
     return next;
   };
@@ -226,59 +258,67 @@ export function ExpenseEditor({ draft, setDraft, event, preview, onDelete, ask, 
     next.items[next.items.length-1].people=participants(baseItems);
     setDraft(next);
   };
-  const splitActions = { equal: chooseSimple, direct: chooseDirect, ratio: chooseRatio, segments: () => setAdvancedOpen(true) };
+  const splitActions = { equal: chooseSimple, menus:chooseMenus, direct: chooseDirect, ratio: chooseRatio, segments: () => setAdvancedOpen(true) };
 
   return (
     <View style={t.page} ref={anchor('root')} collapsable={false}>
+      <View style={[t.card,t.paymentCard]}>
+        <View ref={anchor('amount')} collapsable={false}>
+          {currencyControls}
+          {!foreign && <MoneyInput large label="총 결제 금액 (원)" value={draft.amount} onChangeText={updateAmount} placeholder="0"
+            inputRef={anchor('amountInput')}
+            error={fieldError('amount') || (submitted && (!Number.isSafeInteger(Number(draft.amount)) || Number(draft.amount)<=0) ? '총 결제 금액을 0원보다 큰 정수로 입력해 주세요.' : '')}/>}
+          {totalNotice}
+        </View>
+        <View ref={anchor('payer')} collapsable={false}>
+          <PersonSelect compact people={event.people} value={draft.payer} onChange={payer=>setDraft({...draft,payer})}/>
+          <InlineError>{fieldError('payer')}</InlineError>
+        </View>
+        {!draft.sponsored&&<View ref={anchor('split')} collapsable={false}>
+          <Text style={t.title}>분할 방식</Text>
+          <Segments options={[{value:'equal',label:'균등'},{value:'menus',label:'메뉴별 계산'},{value:'ratio',label:'비율'},
+            ...(showFields&&!segmentSplit?[{value:'direct',label:'기존 금액 입력'}]:[]),
+            ...(segmentSplit?[{value:'segments',label:'구간별 사용 중'}]:[])]}
+            value={menuSplit?'menus':segmentSplit?'segments':ratioSplit?'ratio':showFields?'direct':'equal'}
+            onChange={value=>splitActions[value]()}/>
+          {segmentSplit&&<Text style={t.hint}>{splitHint}</Text>}
+          {foreign&&segmentSplit&&<Text style={t.hint}>기존 구간별 금액은 원화예요. 현지 통화로 입력하려면 메뉴별 계산으로 바꾸고 메뉴 가격과 멤버를 확인해 주세요.</Text>}
+          {alcoholSplit&&<Text style={t.hint}>선택한 분할 방식은 술값을 제외한 공동 비용에 적용돼요. 술값은 마신 멤버끼리 균등하게 추가 부담해요.</Text>}
+          <InlineError>{fieldError('split')}</InlineError>
+          {!showFields&&!segmentSplit&&!menuSplit&&<View><ItemEditor embedded item={firstItem} index={0} people={event.people} showFields={false} canRemove={false} submitted={submitted} ratioControls={false} onChange={patch=>changeItem(firstItem.id,patch)}/></View>}
+          {ratioSplit&&<View ref={anchor('ratio')} collapsable={false}><RatioSplitFields inputRef={anchor('ratioInput')} item={firstItem} people={event.people} submitted={submitted} onChange={patch=>changeItem(firstItem.id,patch)}/></View>}
+          {showFields&&!segmentSplit&&<FlatList scrollEnabled={false} data={baseItems} ItemSeparatorComponent={()=> <View style={t.itemSeparator}/>} keyExtractor={item=>item.id} renderItem={({item,index})=><ItemEditor embedded item={item} index={index} people={event.people} showFields currency={currency} canRemove={baseItems.length>1} onChange={patch=>changeItem(item.id,patch)} onRemove={()=>setBaseItems(baseItems.filter(value=>value.id!==item.id))}/>}/>}
+          {segmentSplit&&<Options title="기존 항목별 부담 설정" open={advancedOpen} onToggle={()=>setAdvancedOpen(!advancedOpen)}>
+            <Text style={t.small}>이전에 저장한 항목과 부담 멤버예요. 항목별로 수정할 수 있으며, 균등·메뉴별 계산·비율로 바꾸기 전까지 기존 분배를 유지해요.</Text>
+            <FlatList scrollEnabled={false} data={baseItems} ItemSeparatorComponent={()=> <View style={t.itemSeparator}/>} keyExtractor={item=>item.id} renderItem={({item,index})=><ItemEditor embedded item={item} index={index} people={event.people} showFields segment canRemove={baseItems.length>1} onChange={patch=>changeItem(item.id,patch)} onRemove={()=>setBaseItems(baseItems.filter(value=>value.id!==item.id))}/>}/>
+          </Options>}
+          {menuSplit&&<>
+            <FlatList scrollEnabled={false} data={baseItems} ItemSeparatorComponent={()=> <View style={t.itemSeparator}/>} keyExtractor={item=>item.id} renderItem={({item,index})=><ItemEditor fields={fields} embedded item={item} index={index} people={event.people} showFields menu submitted={submitted} currency={currency} canRemove={baseItems.length>1} onChange={patch=>changeItem(item.id,patch)} onRemove={()=>setBaseItems(baseItems.filter(value=>value.id!==item.id))}/>}/>
+            <Action quiet onPress={()=>setBaseItems([...baseItems,{...newItem([]),...(foreign?{foreignAmount:''}:{})}])}>메뉴 추가</Action>
+          </>}
+        </View>}
+      </View>
       <View style={t.card}>
-        <View style={t.row}><Text style={t.title}>함께한 멤버</Text><AvatarStack people={event.people}/></View>
-        <Text style={t.small}>{event.people.map(person=>person.name).join(' · ')}</Text>
-      </View>
-      <View style={t.card} ref={anchor('amount')} collapsable={false}>
-        {currencyControls}
-        {!foreign && <MoneyInput large label="총 결제 금액 (원)" value={draft.amount} onChangeText={updateAmount} placeholder="0"
-          error={fieldError('amount') || (submitted && (!Number.isSafeInteger(Number(draft.amount)) || Number(draft.amount)<=0) ? '총 결제 금액을 0원보다 큰 정수로 입력해 주세요.' : '')}/>}
-        {totalNotice}
-      </View>
-      <View style={t.card} ref={anchor('payer')} collapsable={false}>
-        <PersonSelect people={event.people} value={draft.payer} onChange={payer=>setDraft({...draft,payer})}/>
-        <InlineError>{fieldError('payer')}</InlineError>
-      </View>
-      {!draft.sponsored&&!hasDetails&&<FlatList scrollEnabled={false} data={baseItems} ItemSeparatorComponent={()=> <View style={t.cardSeparator}/>} keyExtractor={item=>item.id} renderItem={({item,index})=><ItemEditor item={item} index={index} people={event.people} showFields={false} canRemove={false} onChange={patch=>changeItem(item.id,patch)}/>}/>}
-      <View style={t.card}>
-        <View ref={anchor('name')} collapsable={false}><Input label="지출 이름" value={draft.name} onChangeText={name => setDraft({ ...draft, name })} placeholder="예: 첫날 저녁 식사" error={fieldError('name') || (submitted && !draft.name.trim() ? '지출 이름을 입력해 주세요.' : '')}/></View>
+        <View ref={anchor('name')} collapsable={false}><Input inputRef={anchor('nameInput')} maxLength={EXPENSE_NAME_MAX} label="지출 이름" value={draft.name} onChangeText={name => setDraft({ ...draft, name })} placeholder="예: 첫날 저녁 식사" error={fieldError('name') || (submitted && !draft.name.trim() ? '지출 이름을 입력해 주세요.' : '')}/></View>
         <View ref={anchor('category')} collapsable={false}><CategoryPicker value={draft.category} snapshotLabel={draft.categoryLabel} onChange={chooseCategory} error={fieldError('category') || (submitted && !expenseCategory(draft.category,categories.items,draft.categoryLabel).id ? '카테고리를 선택해 주세요.' : '')}/></View>
         {event.type==='여행'&&<View ref={anchor('date')} collapsable={false} style={t.stack}>
           <CalendarField label="날짜" value={draft.date} {...expenseDateBounds(event)} onChange={date => setDraft({ ...draft, date })} error={fieldError('date')}/>
         </View>}
       </View>
-      {!draft.sponsored&&<View style={t.stack} ref={anchor('split')} collapsable={false}>
-        <Text style={t.title}>분할 방식</Text>
-        <Segments options={[{value:'equal',label:'균등'},{value:'direct',label:'금액'},{value:'ratio',label:'비율'},
-          ...(segmentSplit?[{value:'segments',label:'구간별 사용 중'}]:[])]}
-          value={segmentSplit?'segments':ratioSplit?'ratio':showFields?'direct':'equal'}
-          onChange={value=>splitActions[value]()}/>
-        <Text style={t.hint}>{splitHint}</Text>
-        {foreign&&segmentSplit&&<Text style={t.hint}>기존 구간별 금액은 원화예요. 현지 통화로 입력하려면 금액 분할을 선택해 주세요.</Text>}
-        {alcoholSplit&&<Text style={t.hint}>선택한 분할 방식은 술값을 제외한 공동 비용에 적용돼요. 술값은 마신 멤버끼리 균등하게 추가 부담해요.</Text>}
-        <InlineError>{fieldError('split')}</InlineError>
-      </View>}
-      {!draft.sponsored&&draft.category===alcoholCategoryId&&<TouchableOpacity accessibilityRole="switch" accessibilityLabel="술값 제외 추가 조건" accessibilityState={{checked:alcoholSplit}}
-        style={[t.card,alcoholSplit&&{borderColor:colors.primary}]} onPress={chooseAlcohol}>
+      {!draft.sponsored&&draft.category===alcoholCategoryId&&<View style={[t.card,alcoholSplit&&{borderColor:colors.primary}]}>
+      <TouchableOpacity accessibilityRole="switch" accessibilityLabel="술값 제외 추가 조건" accessibilityState={{checked:alcoholSplit,expanded:alcoholSplit}} onPress={chooseAlcohol}>
         <View style={t.row}><View style={t.grow}><Text style={t.title}>술값 제외</Text><Text style={t.small}>분할 방식에 추가하는 조건 · 술값만 따로 나누기</Text></View>
           <View style={[t.toggle,alcoholSplit&&t.toggleOn]}><View style={t.toggleDot}/></View>
         </View>
-      </TouchableOpacity>}
-      {!draft.sponsored&&ratioSplit&&<View ref={anchor('ratio')} collapsable={false}><ItemEditor item={firstItem} index={0} people={event.people} showFields={false} canRemove={false} submitted={submitted} onChange={patch=>changeItem(firstItem.id,patch)}/></View>}
-      {!draft.sponsored && alcoholSplit && alcoholItem && <View style={t.card}>
+      </TouchableOpacity>
+      {alcoholSplit && alcoholItem && <View style={t.stack}>
         <View ref={anchor('alcoholPeople')} collapsable={false}>
-          <Text style={t.label}>술값 별도 분담</Text>
           <Text style={t.hint}>공동 비용은 위에서 선택한 방식으로 나누고, 술값은 아래에서 제외한 멤버를 빼고 균등하게 나눠요.</Text>
           {showFields&&<Text style={t.hint}>멤버별 금액에는 술값을 제외한 공동 비용 부담액을 입력해 주세요.</Text>}
           <InlineError>{alcoholError('alcoholPeople')}</InlineError>
         </View>
         <View ref={anchor('alcoholAmount')} collapsable={false}>
-          <Input label={`술값 (${foreign?currency:'원'})`} numeric={!foreign} inputMode={foreign&&currencyInfo(currency).digits?'decimal':'numeric'} value={foreign?alcoholItem.foreignAmount:alcoholItem.amount} onChangeText={amount=>changeItem(alcoholItem.id,{[foreign?'foreignAmount':'amount']:amount})} placeholder="총 결제 금액에 포함된 술값" error={alcoholError('alcoholAmount')}/>
+          <Input inputRef={anchor('alcoholAmountInput')} label={`술값 (${foreign?currency:'원'})`} numeric={!foreign} inputMode={foreign&&currencyInfo(currency).digits?'decimal':'numeric'} value={foreign?alcoholItem.foreignAmount:alcoholItem.amount} onChangeText={amount=>changeItem(alcoholItem.id,{[foreign?'foreignAmount':'amount']:amount})} placeholder="총 결제 금액에 포함된 술값" error={alcoholError('alcoholAmount')}/>
         </View>
         <View ref={anchor('alcoholMembers')} collapsable={false}>
           <Text style={t.label}>술을 마시지 않은 멤버</Text>
@@ -287,18 +327,7 @@ export function ExpenseEditor({ draft, setDraft, event, preview, onDelete, ask, 
           <InlineError>{alcoholError('alcoholMembers')}</InlineError>
         </View>
       </View>}
-
-      {!draft.sponsored && (
-        <>
-          <View style={t.stack}>
-            {showFields&&!segmentSplit&&<FlatList scrollEnabled={false} data={baseItems} ItemSeparatorComponent={()=> <View style={t.cardSeparator}/>} keyExtractor={item=>item.id} renderItem={({item,index})=><ItemEditor item={item} index={index} people={event.people} showFields={true} currency={currency} canRemove={baseItems.length > 1} onChange={patch => changeItem(item.id, patch)} onRemove={() => setBaseItems(baseItems.filter(value => value.id !== item.id))} />}/>}
-          </View>
-          {segmentSplit&&<Options title="기존 항목별 부담 설정" open={advancedOpen} onToggle={()=>setAdvancedOpen(!advancedOpen)}><View style={t.page}>
-            <Text style={t.small}>이전에 저장한 항목과 부담 멤버예요. 항목별로 수정할 수 있으며, 균등·금액·비율로 바꾸기 전까지 기존 분배를 유지해요.</Text>
-            <FlatList scrollEnabled={false} data={baseItems} ItemSeparatorComponent={()=> <View style={t.cardSeparator}/>} keyExtractor={item=>item.id} renderItem={({item,index})=><ItemEditor item={item} index={index} people={event.people} showFields={true} segment canRemove={baseItems.length>1} onChange={patch=>changeItem(item.id,patch)} onRemove={()=>setBaseItems(baseItems.filter(value=>value.id!==item.id))}/>}/>
-          </View></Options>}
-        </>
-      )}
+      </View>}
 
       <TouchableOpacity accessibilityRole="switch" accessibilityState={{ checked: !!draft.sponsored }} style={[t.card, draft.sponsored && t.mutedCard]} onPress={() => setDraft({ ...draft, sponsored: !draft.sponsored })}>
         <View style={t.row}>

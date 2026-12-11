@@ -11,7 +11,7 @@ import { useSharedGroupUpdates } from '../../features/group/hooks/useSharedGroup
 import SharedGroupUpdateNotice from '../../features/group/components/SharedGroupUpdateNotice';
 import {useAuth} from '../../features/user/hooks/AuthProvider';
 const {spendingMemberId}=require('../../features/spending/utils/spending');
-const {settle}=require('../../features/settlement/utils/settlement');
+const {settleEvent}=require('../../features/settlement/utils/settlement');
 const {settlementSummary}=require('../../features/settlement/utils/settlement-summary');
 const {canEditGroup}=require('../../features/group/utils/shared-groups');
 export default function SettleScreen(){
@@ -28,12 +28,12 @@ export default function SettleScreen(){
  const updates=useSharedGroupUpdates(db.events.find(value=>value.id===id),id);
  const event=updates.event;
  if(!event)return <Missing/>;
- const result=settle(event.people,event.expenses,event.payments);
+ const result=settleEvent(event);
  const canFinalize=canEditGroup(event)&&event.closed&&!event.settlementFinalized&&result.transfers.length===0;
  const name=id=>event.people.find(p=>p.id===id)?.name||'알 수 없음';
  const summary=()=>settlementSummary(event,result.transfers);
  async function savePayment(action) {
-   if(savingPayment.current||!event.closed||event.readOnly||event.settlementFinalized||!updates.canUseCurrent())return;
+   if(savingPayment.current||!event.closed||!canEditGroup(event)||event.settlementFinalized||!updates.canUseCurrent())return;
    savingPayment.current=true;
    setPending(action);
    setPaymentError(null);

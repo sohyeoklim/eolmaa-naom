@@ -55,10 +55,10 @@ export default function AuthScreen({ onLoginComplete, disabled = false, initialM
   const [passwordConfirmation,setPasswordConfirmation]=useState('');
   const [birthDate, setBirthDate] = useState('');
   const [gender, setGender] = useState('');
-  const [editingProfile,setEditingProfile]=useState(profileOnly);
+  const [editingProfile,setEditingProfile]=useState(false);
   const [consent,setConsent]=useState({consents:[],ready:false,ageConfirmed:false,optionalAvailable:false,optionalAccepted:false});
   const [resetting,setResetting]=useState(false);
-  useFocusEffect(React.useCallback(()=>{setEditingProfile(profileOnly);},[profileOnly]));
+  useFocusEffect(React.useCallback(()=>{setEditingProfile(false);},[]));
   const [requestBusy, setBusy] = useState(false);
   const busy=requestBusy||disabled;
   useEffect(() => {
@@ -118,7 +118,7 @@ export default function AuthScreen({ onLoginComplete, disabled = false, initialM
   }
 
   return <View style={s.page}>
-    {!profileOnly&&<><Text style={s.hero}>{!session && register ? '딱 필요한 정보로,\n간편하게 가입해요' : session ? '얼마 나옴 계정' : '얼마 나옴 로그인'}</Text>
+    {!profileOnly&&<><Text style={s.hero}>{!session&&resetting?'비밀번호 찾기':!session && register ? '딱 필요한 정보로,\n간편하게 가입해요' : session ? '얼마 나옴 계정' : '얼마 나옴 로그인'}</Text>
     {session&&<Text style={s.subtitle}>내 계정의 모임과 지출을 서버에 저장해요. 모임에서는 실명을 사용해요.</Text>}</>}
     {!busy&&retryAction&&<Action quiet onPress={()=>({localLogin,logout,saveProfile}[retryAction]())}>다시 시도</Action>}
     {restoring ? <Loading label="로그인 상태를 확인하고 있어요…" variant="form"/> : session ? <>
@@ -137,7 +137,7 @@ export default function AuthScreen({ onLoginComplete, disabled = false, initialM
         <Action quiet disabled={busy} onPress={()=>{setFullName(session.user.fullName||'');setBirthDate(session.user.birthDate||'');setGender(session.user.gender||'');setSubmitted(false);setRetryAction(null);setEditingProfile(false);}}>수정 취소</Action>
       </View>}
       {!profileOnly&&<Action quiet disabled={busy} busy={busy&&busyAction==='logout'} onPress={logout}>{busy&&busyAction==='logout'?'로그아웃 중…':'로그아웃'}</Action>}
-    </> : resetting ? <PasswordResetForm initialEmail={email} disabled={busy} onCancel={()=>setResetting(false)} onComplete={()=>setResetting(false)}/> : <>
+    </> : resetting ? <PasswordResetForm initialEmail={email} disabled={busy} cancelLabel="로그인으로 돌아가기" onCancel={()=>setResetting(false)} onComplete={verifiedEmail=>{setEmail(verifiedEmail);setPassword('');setPasswordConfirmation('');setSubmitted(false);setRetryAction(null);setRegister(false);setResetting(false);}}/> : <>
       <View style={s.card}>
         {register && <Text style={s.tag}>빠르고 간편한 가입</Text>}
         <Text style={s.title}>{register ? '이메일로 간편가입' : '이메일로 로그인'}</Text>
@@ -154,7 +154,7 @@ export default function AuthScreen({ onLoginComplete, disabled = false, initialM
         </>}
         {register&&<SignupConsent onChange={setConsent} disabled={busy}/>}
         <Action disabled={busy} busy={busy&&busyAction==='login'} onPress={localLogin}>{busy&&busyAction==='login'?'처리 중…':register ? '간편가입하고 시작하기' : '로그인'}</Action>
-        {!register&&<Action quiet disabled={busy} onPress={()=>{setPassword('');setPasswordConfirmation('');setRetryAction(null);setResetting(true);}}>비밀번호를 잊으셨나요?</Action>}
+        {!register&&<Action quiet disabled={busy} onPress={()=>{if(busy)return;setPassword('');setPasswordConfirmation('');setRetryAction(null);setSubmitted(false);setResetting(true);}}>비밀번호 찾기</Action>}
         <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => { setSubmitted(false);setRetryAction(null);setRegister(!register);setPasswordConfirmation(''); }}>
           <Text style={s.link}>{register ? '이미 계정이 있나요? 로그인' : '처음이신가요? 간편가입'}</Text>
         </TouchableOpacity>

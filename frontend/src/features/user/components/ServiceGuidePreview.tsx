@@ -3,23 +3,26 @@ import {StyleSheet,Text,View} from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {colors,layout,radius,spacing,textStyles,typography} from '../../../shared/theme/tokens';
 import type {GuideFeatureId} from '../utils/service-guide';
+import {welcomeSettlementExample} from '../utils/service-guide';
+const {settle}=require('../../settlement/utils/settlement');
 
 function SampleRow({label,value,positive=false}:{label:string;value:string;positive?:boolean}) {
-  return <View style={s.row}><Text style={s.small}>{label}</Text><Text style={[s.value,positive&&s.positive]}>{value}</Text></View>;
+  return <View style={s.amountRow}><Text style={[s.small,s.rowLabel]}>{label}</Text><Text numberOfLines={1} adjustsFontSizeToFit style={[s.value,positive&&s.positive]}>{value}</Text></View>;
 }
 
 export default function ServiceGuidePreview({feature}:{feature:GuideFeatureId|'hero'}) {
+  const example=welcomeSettlementExample;
+  const transfers=feature==='hero'?settle(example.people,example.expenses).transfers:[];
+  const name=(id:string)=>example.people.find(person=>person.id===id)?.name;
   return <View style={s.card}>
-    <View style={s.row}><Text style={s.label}>{feature==='hero'?'친구 넷의 저녁 식사':feature==='group'?'금요일 저녁 모임':feature==='travel'?'일본 여행 · 2일차':feature==='ledger'?'나의 소비 달력':feature==='friends'?'친구에서 모임으로':'최근 6개월 소비'}</Text><Text style={s.sample}>예시 화면</Text></View>
+    <View style={s.row}><Text style={s.label}>{feature==='hero'?'셋이 따로 결제한 하루':feature==='group'?'금요일 저녁 모임':feature==='travel'?'일본 여행 · 2일차':feature==='ledger'?'나의 소비 달력':feature==='friends'?'친구에서 모임으로':'최근 6개월 소비'}</Text><Text style={s.sample}>예시 화면</Text></View>
     {feature==='hero'?<>
-      <Text style={s.small}>식사비를 내가 모두 결제했다면?</Text>
-      <Text style={s.total}>120,000<Text style={s.unit}>원</Text></Text>
+      {example.expenses.map(expense=><SampleRow key={expense.id} label={`${expense.name} · ${name(expense.payer)} 결제`} value={`${expense.amount.toLocaleString('ko-KR')}원`}/>)}
+      <Text style={s.hint}>식사·카페는 셋이, 택시는 가람·나래만 나눠요.</Text>
       <View style={s.divider}/>
-      <View style={s.metrics}>
-        <View style={s.metric}><Text style={s.small}>내 소비</Text><Text style={s.amount}>30,000원</Text></View>
-        <View style={s.metric}><Text style={s.small}>받을 돈</Text><Text style={[s.amount,s.positive]}>90,000원</Text></View>
-      </View>
-      <View style={s.note}><Ionicons name="checkmark-circle" color={colors.positive} size={layout.icon}/><Text style={[s.small,s.flex]}>모임의 내 몫은 가계부에도 자동 반영</Text></View>
+      <Text style={s.label}>정산해서 보낼 돈</Text>
+      {transfers.map((transfer:{from:string;to:string;amount:number})=><SampleRow key={`${transfer.from}:${transfer.to}`} label={`${name(transfer.from)} → ${name(transfer.to)}`} value={`${transfer.amount.toLocaleString('ko-KR')}원`} positive/>)}
+      <View style={s.note}><Ionicons name="copy-outline" color={colors.positive} size={layout.icon}/><Text style={[s.small,s.flex]}>정산 내역을 복사해 카톡에 붙여넣을 수 있어요.</Text></View>
     </>:feature==='group'?<>
       <SampleRow label="저녁 식사 · 4명" value="120,000원"/>
       <SampleRow label="카페 · 3명" value="18,000원"/>
@@ -59,10 +62,11 @@ export default function ServiceGuidePreview({feature}:{feature:GuideFeatureId|'h
 const s=StyleSheet.create({
   card:{backgroundColor:colors.background,borderRadius:radius.card+4,padding:spacing.lg,gap:spacing.md,borderWidth:layout.border,borderColor:colors.border,width:'100%'},
   row:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:spacing.sm,flexWrap:'wrap'},
-  label:{...textStyles.label},small:{...textStyles.secondary},value:{...textStyles.label},positive:{color:'#23775D'},
+  amountRow:{flexDirection:'row',alignItems:'center',gap:spacing.sm},rowLabel:{flex:1,minWidth:0},
+  label:{...textStyles.label},small:{...textStyles.secondary},value:{...textStyles.label,width:'44%',textAlign:'right',fontVariant:typography.tabular},positive:{color:'#23775D'},
   sample:{...textStyles.secondary,fontSize:typography.size.caption,backgroundColor:colors.surface,paddingHorizontal:spacing.sm,paddingVertical:spacing.xs,borderRadius:radius.full},
-  total:{...textStyles.title,fontSize:32,lineHeight:42},unit:{fontSize:typography.size.subtitle},divider:{height:layout.border,backgroundColor:colors.border},
-  metrics:{flexDirection:'row',gap:spacing.sm,flexWrap:'wrap'},metric:{flex:1,minWidth:100,gap:spacing.xs},amount:{...textStyles.title,fontSize:22,lineHeight:30},
+  total:{...textStyles.title,fontSize:32,lineHeight:42},divider:{height:layout.border,backgroundColor:colors.border},
+  metrics:{flexDirection:'row',gap:spacing.sm,flexWrap:'wrap'},
   note:{flexDirection:'row',alignItems:'center',gap:spacing.sm,backgroundColor:colors.primarySoft,padding:spacing.md,borderRadius:radius.button},flex:{flex:1},hint:{...textStyles.secondary,lineHeight:20},
   week:{flexDirection:'row'},dayLabel:{...textStyles.secondary,flex:1,textAlign:'center'},day:{flex:1,minHeight:52,alignItems:'center',paddingVertical:spacing.sm,gap:spacing.xs,borderRadius:radius.button},dayNumber:{...textStyles.label},selectedDay:{backgroundColor:colors.primarySoft},dayAmount:{fontFamily:typography.semibold,fontSize:10,color:'#23775D'},
   friendGroup:{backgroundColor:colors.surface,padding:spacing.md,borderRadius:radius.button,gap:spacing.sm},names:{flexDirection:'row',gap:spacing.sm,flexWrap:'wrap'},nameChip:{backgroundColor:colors.background,paddingHorizontal:spacing.md,paddingVertical:spacing.xs,borderRadius:radius.full},

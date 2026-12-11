@@ -40,9 +40,10 @@ function removeEventPerson(form, id, user) {
 function closeEvent(event, revisionId, at) {
   if (!event || event.closed || event.settlementFinalized || event.readOnly)
     throw Error('모임 상태가 바뀌었어요. 모임을 다시 확인해 주세요.');
-  const result = require('../../settlement/utils/settlement').settle(event.people, event.expenses, event.payments);
-  const revision = { id: revisionId, at, expenses: event.expenses, payments: event.payments, result };
-  return { ...event, closed: true, dirty: false, revisions: [...(event.revisions || []), revision] };
+  const {settleEvent,settlementMethod}=require('../../settlement/utils/settlement');
+  const method=settlementMethod(event),result=settleEvent(event);
+  const revision = { id: revisionId, at, expenses: event.expenses, payments: event.payments, result, settlementMethod:method };
+  return { ...event, closed: true, dirty: false, settlementMethod:method, revisions: [...(event.revisions || []), revision] };
 }
 
 module.exports = { eventPeople, selfParticipant, addEventFriends, addEventPerson, removeEventPerson, closeEvent };

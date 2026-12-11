@@ -438,6 +438,8 @@ public class SharedGroupService {
         if (!slots.isEmpty()) jdbc.update("DELETE FROM group_join_link_slot WHERE group_id=? AND member_id=?", groupId, slots.getFirst());
         int count=jdbc.update("DELETE FROM shared_group_member WHERE group_id=? AND user_id=?",groupId,memberUserId);
         require(count==1,HttpStatus.NOT_FOUND,"연결된 회원을 찾을 수 없습니다.");
+        // Cancel the old binding's requests now, even if a rapid rejoin has the same stored timestamp.
+        jdbc.update("UPDATE group_disconnect_request SET status='cancelled',resolved_by=?,resolved_at=? WHERE group_id=? AND user_id=? AND status='pending'",userId,now(),groupId,memberUserId);
         jdbc.update("DELETE FROM settlement_reminder WHERE user_id=? AND group_id=?", memberUserId, groupId);
         // Guest allocations stay unchanged; an old accepted invitation cannot grant access again.
         jdbc.update("UPDATE group_invitation SET status='revoked',responded_at=? WHERE group_id=? AND target_user_id=? AND status IN ('pending','accepted')",now(),groupId,memberUserId);

@@ -68,6 +68,7 @@ export default function GroupScreen() {
   };
   return <>
     <Stack.Screen options={{headerRight:()=> <GroupMembers key={event.id} event={event} disabled={updates.blocked||finishing||deleting||finalizing} finishing={finishing} onFinish={finish}
+      onReport={()=>{if(updates.canUseCurrent())router.push({pathname:'/account/[section]',params:{section:'report',groupId:event.sharing.id}});}}
       onChange={options=>commitEvent(event.id,false,current=>changeMember(current,{...options,id:uid(),personId:uid()},new Date().toISOString()))}/>}}/>
     <SharedGroupUpdateNotice updates={updates}/>
     <View style={{flex:1}} pointerEvents={updates.blocked?'none':'auto'} accessibilityElementsHidden={!!(updates.changed||updates.unavailable)} importantForAccessibility={updates.changed||updates.unavailable?'no-hide-descendants':'auto'}>
@@ -75,7 +76,6 @@ export default function GroupScreen() {
       onDeleteExpense={expense=>{if(!finishLock.current)setSelection({kind:'expense',expense});}}
       onDeleteGroup={()=>{if(!finishLock.current)setSelection({kind:'group'});}} onFinalize={finalize}
       onAdd={()=>router.push({pathname:'/expense/new',params:{groupId:event.id}})}
-      onReport={()=>{if(updates.canUseCurrent())router.push({pathname:'/account/[section]',params:{section:'report',groupId:event.sharing.id}});}}
       onOpenExpense={expense=>{if(updates.canUseCurrent())router.push(event.closed||event.readOnly ? {pathname:'/expense/[id]',params:{id:expense.id,groupId:event.id}} : {pathname:'/expense/new',params:{groupId:event.id,expenseId:expense.id}});}}
       onFinish={finish}
       onResult={openResult}/>

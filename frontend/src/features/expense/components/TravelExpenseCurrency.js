@@ -8,7 +8,7 @@ import { colors, spacing } from '../../../shared/theme/tokens';
 const { isForeignCurrency } = require('../utils/travel-expenses');
 const { currencyInfo } = require('../utils/currencies');
 
-export default function TravelExpenseCurrency({ currency, amount, onAmount, quote, date, wonAmount, status, message, onRetry, error }) {
+export default function TravelExpenseCurrency({ currency, amount, onAmount, quote, date, wonAmount, status, message, onRetry, error,inputRef }) {
   const foreign = isForeignCurrency(currency);
   const info = currencyInfo(currency);
   const label = `결제한 ${currency} 금액`;
@@ -17,7 +17,7 @@ export default function TravelExpenseCurrency({ currency, amount, onAmount, quot
       <Text style={styles.label}>외화로 결제한 금액 · {currency}</Text>
       <View style={[styles.moneyField, { gap: spacing.sm }]}>
         <Text accessible={false} style={styles.mutedText}>{info.symbol}</Text>
-        <TextInput accessibilityLabel={label} style={styles.moneyInput} value={amount} onChangeText={onAmount}
+        <TextInput ref={inputRef} accessibilityLabel={label} style={styles.moneyInput} value={amount} onChangeText={onAmount}
           inputMode={info.digits?'decimal':'numeric'} keyboardType={info.digits?'decimal-pad':'number-pad'}
           placeholder={info.digits?`0.${'0'.repeat(info.digits)}`:'0'} placeholderTextColor={colors.textSecondary}/>
       </View>

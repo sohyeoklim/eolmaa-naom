@@ -20,7 +20,7 @@ export function Banner({ message, onRetry, success, actionLabel = '다시 시도
 }
 export function Help({ title, children }) {
   const [open, setOpen] = useState(false);
-  return <View><TouchableOpacity accessibilityRole="button" accessibilityState={{expanded:open}} style={s.action} onPress={()=>setOpen(!open)}><Text style={s.link}>ⓘ {title}</Text></TouchableOpacity>{open && <Text style={s.body}>{children}</Text>}</View>;
+  return <View><TouchableOpacity accessibilityRole="button" accessibilityState={{expanded:open}} style={[s.action,{alignSelf:'flex-start',maxWidth:'100%'}]} onPress={()=>setOpen(!open)}><Text style={s.link}>ⓘ {title}</Text></TouchableOpacity>{open && <Text style={s.body}>{children}</Text>}</View>;
 }
 export function Loading({ label, variant = 'cards' }) {
   return <View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityState={{ busy: true }} style={s.skeleton}>
@@ -38,10 +38,18 @@ export function Loading({ label, variant = 'cards' }) {
 export function Segments({ options, value, onChange }) {
   return <View style={s.segments} accessibilityRole="radiogroup">{options.map(option=><TouchableOpacity key={option.value} accessibilityRole="radio" disabled={option.disabled} accessibilityState={{checked:value===option.value,disabled:!!option.disabled}} accessibilityLabel={option.disabled?`${option.label} · 준비 중`:option.label} onPress={()=>onChange(option.value)} style={[s.segment,value===option.value&&s.selected]}><Text style={[s.body,value===option.value&&s.link]}>{option.label}{option.disabled?' · 준비 중':''}</Text></TouchableOpacity>)}</View>;
 }
-export function PersonSelect({ people, value, onChange }) {
+export function PersonSelect({ people, value, onChange, compact=false }) {
   const insets=useSafeAreaInsets();
   const [open,setOpen]=useState(false);
-  return <View><Text style={s.title}>결제한 멤버</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="결제한 멤버 선택" accessibilityState={{expanded:open}} style={s.select} onPress={()=>setOpen(true)}><Text style={s.body}>{people.find(p=>p.id===value)?.name||'선택해 주세요'}</Text><Text style={s.link}>변경 ▾</Text></TouchableOpacity><Modal visible={open} transparent animationType="slide" onRequestClose={()=>setOpen(false)}><View style={s.overlay}><View style={[s.sheet,{paddingBottom:insets.bottom+spacing.xl}]} accessibilityViewIsModal><Text accessibilityRole="header" style={s.title}>결제한 멤버 선택</Text><FlatList data={people} keyExtractor={person=>person.id} renderItem={({item:person,index})=><TouchableOpacity key={person.id} accessibilityRole="radio" accessibilityState={{checked:person.id===value}} accessibilityLabel={`${person.name}, 멤버 ${index+1}`} style={s.select} onPress={()=>{onChange(person.id);setOpen(false);}}><Text style={s.body}>{person.name}</Text><Text style={s.link}>{person.id===value?'✓':'○'}</Text></TouchableOpacity>}/><TouchableOpacity accessibilityRole="button" onPress={()=>setOpen(false)} style={s.action}><Text style={s.link}>닫기</Text></TouchableOpacity></View></View></Modal></View>;
+  return <View>
+    {!compact&&<Text style={s.title}>결제한 멤버</Text>}
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel="결제한 멤버 선택" accessibilityState={{expanded:open}} style={[s.select,compact&&{paddingHorizontal:0,paddingVertical:0,minHeight:measures.touch}]} onPress={()=>setOpen(true)}>
+      {compact&&<Text style={s.title}>결제한 멤버</Text>}
+      <Text style={[s.body,{flex:1,flexShrink:1,textAlign:compact?'right':'left'}]}>{people.find(p=>p.id===value)?.name||'선택해 주세요'}</Text>
+      <Text style={s.link}>변경 ▾</Text>
+    </TouchableOpacity>
+    <Modal visible={open} transparent animationType="slide" onRequestClose={()=>setOpen(false)}><View style={s.overlay}><View style={[s.sheet,{paddingBottom:insets.bottom+spacing.xl}]} accessibilityViewIsModal><Text accessibilityRole="header" style={s.title}>결제한 멤버 선택</Text><FlatList data={people} keyExtractor={person=>person.id} renderItem={({item:person,index})=><TouchableOpacity key={person.id} accessibilityRole="radio" accessibilityState={{checked:person.id===value}} accessibilityLabel={`${person.name}, 멤버 ${index+1}`} style={s.select} onPress={()=>{onChange(person.id);setOpen(false);}}><Text style={s.body}>{person.name}</Text><Text style={s.link}>{person.id===value?'✓':'○'}</Text></TouchableOpacity>}/><TouchableOpacity accessibilityRole="button" onPress={()=>setOpen(false)} style={s.action}><Text style={s.link}>닫기</Text></TouchableOpacity></View></View></Modal>
+  </View>;
 }
 const s=StyleSheet.create({
   skeleton:{width:'100%',maxWidth:measures.content,alignSelf:'center',paddingHorizontal:space.xl,paddingVertical:space.lg,gap:space.md},

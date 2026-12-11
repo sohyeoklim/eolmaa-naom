@@ -3,11 +3,15 @@ import {AppState} from 'react-native';
 import {useAuth} from '../../user/hooks/AuthProvider';
 import {categoriesApi} from '../api/categories';
 import type {CategoryInput,UserCategory} from '../types/categories';
-type State={items:UserCategory[];loading:boolean;error:string;busy:boolean;reload:()=>Promise<void>;save:(value:CategoryInput)=>Promise<UserCategory>};
+import {useAccount} from '../../account/hooks/AccountProvider';
+const {expenseFavoriteIds,toggleExpenseFavorite}=require('../utils/expense-categories');
+type State={items:UserCategory[];loading:boolean;error:string;busy:boolean;reload:()=>Promise<void>;save:(value:CategoryInput)=>Promise<UserCategory>;favorites:string[];favoriteBusy:boolean;favoritesReady:boolean;toggleFavorite:(id:string)=>Promise<void>};
 const Context=createContext<State|null>(null);
 export function useCategories(){const value=useContext(Context);if(!value)throw Error('CategoryProvider is required');return value;}
 export default function CategoryProvider({children}:{children:ReactNode}){
  const {session,requestAccount}=useAuth();const token=session?.token;
+ const {db,ready,commitAccount}=useAccount();
+ const [favoriteBusy,setFavoriteBusy]=useState(false),favoriteLock=useRef(false);
  const request=useRef(requestAccount);request.current=requestAccount;
  const [items,setItems]=useState<UserCategory[]>([]),[loading,setLoading]=useState(!!token),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const active=useRef(true),epoch=useRef(0),lock=useRef(false);
@@ -24,5 +28,14 @@ export default function CategoryProvider({children}:{children:ReactNode}){
   try{const next=await categoriesApi(request.current,token).save(value);if(active.current){setItems(current=>[...current.filter(item=>item.id!==next.id),next]);setError('');}return next;}
   finally{lock.current=false;if(active.current)setBusy(false);}
  },[token]);
- return <Context.Provider value={{items,loading,error,busy,reload,save}}>{children}</Context.Provider>;
+ const favorites=expenseFavoriteIds(db.favoriteExpenseCategoryIds,items);
+ async function toggleFavorite(id:string){
+  if(!token||!ready)throw Error('계정 기록을 불러온 뒤 다시 시도해 주세요.');
+  if(error)throw Error('카테고리 목록을 불러온 뒤 다시 시도해 주세요.');
+  if(favoriteLock.current)return;
+  favoriteLock.current=true;setFavoriteBusy(true);
+  try{await commitAccount((current:any)=>({...current,favoriteExpenseCategoryIds:toggleExpenseFavorite(current.favoriteExpenseCategoryIds,id,items)}));}
+  finally{favoriteLock.current=false;if(active.current)setFavoriteBusy(false);}
+ }
+ return <Context.Provider value={{items,loading,error,busy,reload,save,favorites,favoriteBusy,favoritesReady:ready&&!loading&&!error,toggleFavorite}}>{children}</Context.Provider>;
 }

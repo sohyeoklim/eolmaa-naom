@@ -9,6 +9,7 @@ import { useAccount } from '../../features/account/hooks/AccountProvider';
 import { AccountReady } from '../../features/account/components/Screen';
 import { getDeviceNotificationToken, supportsDeviceNotifications } from '../../features/notification/api/device-notifications';
 const {ledgerNotificationTarget}=require('../../features/notification/utils/ledger-notification');
+const {relativeDate}=require('../../shared/utils/display-date');
 
 const groupKinds = new Set(['member_joined', 'ready_to_finalize', 'owner_transferred', 'disconnect_requested', 'disconnect_resolved']);
 
@@ -91,7 +92,7 @@ export default function NotificationsScreen() {
       style={({pressed})=>[s.card,!item.read&&s.unread,pressed&&s.pressed]}>
       <View style={s.top}><Text style={s.label}>{item.title}</Text><Ionicons name="chevron-forward-outline" color={colors.textSecondary} size={layout.iconSmall}/></View>
       <Text style={s.body}>{item.body}</Text>
-      <Text style={s.caption}>{new Date(item.createdAt).toLocaleString('ko-KR')}</Text>
+      <Text style={s.caption}>{relativeDate(item.createdAt)}</Text>
       {openingId===item.id&&<Loading variant="line" label="알림을 열고 있어요"/>}
     </Pressable>}
   /></AccountReady>;

@@ -59,9 +59,18 @@ test('N빵에서 직접 입력으로 바꿔도 나머지 1원과 면제된 사�
 
 test('저장 시 빠진 입력을 구체적으로 안내한다', () => {
   const draft = { name: '', payer: 'a', amount: '', items: [{ mode: 'equal', amount: '', people: [] }] };
-  assert.throws(() => validateExpenseDraft(draft, ['a']), /지출 이름/);
+  assert.throws(() => validateExpenseDraft(draft, ['a']), error=>error.field==='amount'&&/총 결제 금액/.test(error.message));
   assert.throws(() => validateExpenseDraft({ ...draft, name: '식사' }, ['a']), /총 결제 금액/);
   assert.throws(() => validateExpenseDraft({ ...draft, name: '식사', category: 'meal', amount: '1000', items: [{ mode: 'direct', shares: {} }] }, ['a']), /멤버별 부담액/);
+});
+
+test('화면 순서대로 결제자·분담·이름·카테고리를 안내하고 이름 길이를 검증한다',()=>{
+ const value={name:'',payer:'missing',amount:'1000',items:[{amount:'1000',people:[]}]};
+ assert.throws(()=>validateExpenseDraft(value,['a']),error=>error.field==='payer');value.payer='a';
+ assert.throws(()=>validateExpenseDraft(value,['a']),error=>error.field==='split');value.items[0].people=['a'];
+ assert.throws(()=>validateExpenseDraft(value,['a']),error=>error.field==='name');value.name='가'.repeat(101);
+ assert.throws(()=>validateExpenseDraft(value,['a']),/100자/);value.name='식사';
+ assert.throws(()=>validateExpenseDraft(value,['a']),error=>error.field==='category');
 });
 
 test('유효한 카테고리가 있어야 저장할 수 있고 기존 미분류 지출은 계속 정산된다', () => {

@@ -1,7 +1,6 @@
 import React,{useState} from 'react';
 import {ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
-import {useRouter,useSegments} from 'expo-router';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {useRouter} from 'expo-router';
 import {useAuth} from '../../user/hooks/AuthProvider';
 import {useTestFeedback} from '../hooks/useTestFeedback';
 import {TEST_FEEDBACK_LIMIT} from '../utils/test-feedback';
@@ -14,14 +13,11 @@ type Props={token?:string;restoring:boolean;requestAccount:Parameters<typeof use
 
 function FeedbackControl({token,restoring,requestAccount}:Props){
   const [open,setOpen]=useState(false),form=useTestFeedback(requestAccount,token);
-  const insets=useSafeAreaInsets(),segments=useSegments(),router=useRouter(),toast=useToast();
-  const tabbed=segments[0]==='(tabs)';
+  const router=useRouter(),toast=useToast();
   const close=()=>{if(!form.busy)setOpen(false);};
   async function send(){if(await form.submit()){setOpen(false);toast('의견을 남겨주셔서 감사합니다!');}}
   return <>
-    <View pointerEvents="box-none" style={[s.launcher,{left:insets.left+spacing.md,bottom:insets.bottom+spacing.md+(tabbed?layout.tabBar:0)}]}>
-      <Button style={s.trigger} accessibilityLabel="사용자 테스트 의견 남기기" onPress={()=>setOpen(true)}>의견 남기기</Button>
-    </View>
+    <Button variant="ghost" accessibilityLabel="사용자 테스트 의견 남기기" onPress={()=>setOpen(true)}>의견 남기기</Button>
     <Sheet visible={open} title="의견 남기기" onClose={close}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.form}>
         <Text style={textStyles.body}>불편했던 점, 좋았던 점, 바라는 기능을 자유롭게 알려주세요.</Text>
@@ -51,9 +47,6 @@ export default function UserTestFeedback(){
 }
 
 const s=StyleSheet.create({
-  launcher:{position:'absolute',zIndex:50,elevation:8},
-  trigger:{minHeight:layout.touch,paddingHorizontal:spacing.md,paddingVertical:spacing.sm,borderRadius:radius.full,
-    backgroundColor:colors.primarySoft,borderWidth:1,borderColor:colors.primary},
   form:{gap:spacing.md,paddingBottom:spacing.sm},
   input:{...textStyles.body,minHeight:160,borderWidth:1,borderColor:colors.border,borderRadius:radius.button,
     backgroundColor:colors.surface,padding:spacing.md,textAlignVertical:'top'},

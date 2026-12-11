@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-10",
+  "scope": "Review phases 2, 3, 4 and automated pre-release checks; no production deployment",
+  "frontend": {
+    "total": 391,
+    "passed": 391,
+    "failed": 0,
+    "skipped": 0,
+    "includesDeploymentFixtureTests": true,
+    "execution": "Windows, outside sandbox for Git Bash/junction tests"
+  },
+  "backend": {
+    "total": 220,
+    "passed": 220,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0
+  },
+  "infrastructure": {
+    "existingDatabasesUsed": false,
+    "schemaUpgrade": "Dedicated empty schema, V25 to V39",
+    "cache": "Disposable Redis 8",
+    "database": "Disposable MySQL 8.4"
+  },
+  "builds": {
+    "web": "passed",
+    "htmlLanguage": "ko",
+    "androidBundle": "passed",
+    "iosBundle": "passed",
+    "bootJar": "passed",
+    "typescript": "passed"
+  },
+  "coverage": [
+    "Session persistence and cross-tab account changes",
+    "Safe return to original route after login",
+    "Confirmation cancellation, duplicate actions and failure handling",
+    "Expense first-error focus, large amount confirmation, ratio completion",
+    "Money/date/title/accessibility presentation",
+    "Owner/member/outsider access and account isolation",
+    "Concurrent revision save conflict",
+    "Settlement confirmation/cancellation/finalization",
+    "Stale disconnect request after rejoin",
+    "Deterministic legal document ordering"
+  ],
+  "physicalDevice": {
+    "status": "pending",
+    "connectedAndroidDevices": 0,
+    "reason": "No connected device; user input requested",
+    "browserClickTestsPerformed": false
+  },
+  "releaseReady": false,
+  "pending": [
+    "Physical mobile touch, keyboard, narrow-screen and full app-restart checks"
+  ]
+}

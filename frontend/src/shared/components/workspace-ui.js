@@ -1,13 +1,13 @@
 import AppButton from './ui/Button';
 import { colors as designColors, spacing as space, radius as radii, typography as type, layout as measures } from '../theme/tokens';
 import React from 'react';
-import { Alert, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { colors as c } from '../theme/compat';
 import { InlineError } from './feedback';
 
 export function Button({children,onPress,secondary,danger,disabled,busy}) {return <AppButton onPress={onPress} variant={danger?'accent':secondary?'ghost':'primary'} disabled={disabled} busy={busy}>{children}</AppButton>;}
 export function Field({ label, value, onChangeText, placeholder, numeric=false, secret=false, error='' }) { return <View style={s.field}><Text style={s.label}>{label}</Text><TextInput accessibilityLabel={label} style={[s.input,!!error&&{borderColor:c.error}]} value={String(value ?? '')} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={designColors.textSecondary} keyboardType={numeric ? 'number-pad' : 'default'} secureTextEntry={secret} autoCapitalize={secret ? 'none' : 'sentences'} /><InlineError>{error}</InlineError></View>; }
-export function Chips({ people, selected, toggle, single=false }) { return <View style={s.chips}>{people.map(p => <TouchableOpacity accessibilityRole={single?"radio":"checkbox"} accessibilityState={{checked:selected.includes(p.id)}} key={p.id} onPress={() => toggle(p.id)} style={[s.chip, selected.includes(p.id) && s.chipOn]}><Text style={[s.chipText, selected.includes(p.id) && s.chipTextOn]}>{selected.includes(p.id)?"✓ ":""}{p.name}</Text></TouchableOpacity>)}</View>; }
+export function Chips({ people, selected, toggle, single=false }) { return <View style={s.chips}>{people.map(p => <TouchableOpacity accessibilityRole={single?"radio":"checkbox"} accessibilityLabel={p.name} accessibilityState={{checked:selected.includes(p.id)}} key={p.id} onPress={() => toggle(p.id)} style={[s.chip, selected.includes(p.id) && s.chipOn]}><Text style={[s.chipText, selected.includes(p.id) && s.chipTextOn]}>{selected.includes(p.id)?"✓ ":""}{p.name}</Text></TouchableOpacity>)}</View>; }
 export function Section({ title, children }) { return <View style={s.card}><Text style={s.section}>{title}</Text>{children}</View>; }
 
 export const s = StyleSheet.create({
@@ -43,7 +43,7 @@ export const s = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm, paddingVertical: space.sm },
   muted: {fontFamily: type.regular,  color: c.muted, fontSize: type.size.small, lineHeight: type.line.caption },
   eyebrow: {fontFamily: type.bold,  fontSize: type.size.small, fontWeight: '800', color: c.primary, marginBottom: space.sm },
-  link: {fontFamily: type.bold,  color: c.primary, fontWeight: '700', paddingVertical: space.sm },
+  link: {fontFamily: type.bold,  color: c.primary, fontWeight: '700', paddingVertical: space.sm,alignSelf:'flex-start',maxWidth:'100%' },
   warning: {fontFamily: type.regular,  color: designColors.textSecondary, backgroundColor: c.yellow, padding: space.md, borderRadius: radii.card, marginBottom: space.md, lineHeight: type.line.caption },
   transfer: { paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: c.line },
   transferText: {fontFamily: type.bold,  fontSize: type.size.subtitle, fontWeight: '700', color: c.primaryDark, marginBottom: space.xs },

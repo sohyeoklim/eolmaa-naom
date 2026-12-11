@@ -1,10 +1,20 @@
 import React,{useEffect,useState} from 'react';
 import {StyleSheet,Text,TextInput,View} from 'react-native';
 import Button from '../../../shared/components/ui/Button';
-import {colors,layout,radius,spacing,textStyles} from '../../../shared/theme/tokens';
+import {colors,layout,radius,spacing,textStyles,typography} from '../../../shared/theme/tokens';
 
 export const securityStyles=StyleSheet.create({
-  card:{gap:spacing.md,padding:spacing.lg,borderWidth:layout.border,borderColor:colors.border,borderRadius:radius.card,backgroundColor:colors.surface},
+  page:{gap:spacing.xl},
+  card:{gap:spacing.lg,padding:spacing.lg,borderWidth:layout.border,borderColor:colors.border,borderRadius:radius.card,backgroundColor:colors.background},
+  header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:spacing.sm},
+  heading:{...textStyles.label,fontSize:typography.size.subtitle,lineHeight:typography.line.subtitle},
+  status:{...textStyles.secondary,paddingHorizontal:spacing.sm,paddingVertical:spacing.xs,borderRadius:radius.full},
+  verified:{color:colors.positive,backgroundColor:colors.primarySoft},
+  unverified:{color:colors.textSecondary,backgroundColor:colors.surface},
+  emailBox:{flexDirection:'row',alignItems:'center',gap:spacing.sm,padding:spacing.md,borderRadius:radius.button,backgroundColor:colors.surface},
+  emailContent:{flex:1,minWidth:0,gap:spacing.xs},
+  copy:{minWidth:layout.touch,minHeight:layout.touch,alignItems:'center',justifyContent:'center',borderRadius:radius.button},
+  summary:{gap:spacing.sm},
   field:{gap:spacing.xs},input:{...textStyles.body,minHeight:layout.control,borderWidth:layout.border,borderColor:colors.border,borderRadius:radius.button,padding:spacing.md,color:colors.textPrimary},
   label:textStyles.label,body:textStyles.body,hint:textStyles.secondary,
 });

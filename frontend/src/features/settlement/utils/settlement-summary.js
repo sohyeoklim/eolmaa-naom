@@ -1,6 +1,7 @@
 const { allocations, itemAllocations } = require('./settlement');
 const { formatWonDigits } = require('../../../shared/utils/won');
 const { foreignMoney } = require('../../expense/utils/travel-expenses');
+const {displayDate}=require('../../../shared/utils/display-date');
 
 const won = amount => `${formatWonDigits(amount)}원`;
 const expenseItemLabel = (expense, item, index) => (expense.game ? '전액 부담' : item.name) || `항목 ${index + 1}`;
@@ -47,12 +48,12 @@ function settlementSummary(event, transfers) {
     '지출 내역',
     ...(expenses.length ? expenses.flatMap(expense => {
       const { payment, split, items } = describeExpense(expense, event.people);
-      return [`• ${expense.date} ${expense.name} · ${payment}`, `  ${split}`, ...items.map(item => `  - ${item}`)];
+      return [`• ${displayDate(expense.date)} ${expense.name} · ${payment}`, `  ${split}`, ...items.map(item => `  - ${item}`)];
     }) : ['기록된 지출 없음']),
     ...((event.payments || []).some(payment => payment.kind === 'interim') ? [
       '', '중간정산 내역',
       ...event.payments.filter(payment => payment.kind === 'interim').map(payment =>
-        `• ${name(payment.from)} → ${name(payment.to)} ${won(payment.amount)} · ${payment.voided ? '확인 취소' : '확인됨'} · ${new Date(payment.at).toLocaleString('ko-KR')}`),
+        `• ${name(payment.from)} → ${name(payment.to)} ${won(payment.amount)} · ${payment.voided ? '확인 취소' : '확인됨'} · ${displayDate(payment.at,{time:true})}`),
     ] : []),
     '',
     '보낼 금액',

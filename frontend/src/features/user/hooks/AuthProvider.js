@@ -4,7 +4,7 @@ import * as SecureStore from 'expo-secure-store';
 import { useToast } from '../../../shared/components/ui/ToastProvider';
 import { API_URL, callAuthApi as callApi } from '../../../shared/api/client';
 import { fetchCurrentUser, logoutAccount } from '../api/auth';
-const { createSessionStore } = require('../utils/auth-session-store');
+const { createSessionStore, SESSION_KEY } = require('../utils/auth-session-store');
 const { verifySession } = require('../utils/auth-session-verification');
 const nativeSessionStorage = {
   getItem: key => SecureStore.getItemAsync(key),
@@ -13,7 +13,8 @@ const nativeSessionStorage = {
 };
 const { save: storeSession, load: loadSession, clear: clearSession } = createSessionStore({
   apiUrl: API_URL,
-  getStorage: () => Platform.OS === 'web' ? globalThis.sessionStorage : nativeSessionStorage,
+  getStorage: () => Platform.OS === 'web' ? globalThis.localStorage : nativeSessionStorage,
+  getLegacyStorage: () => Platform.OS === 'web' ? globalThis.sessionStorage : null,
 });
 const AuthContext = createContext(null);
 
@@ -33,14 +34,17 @@ export function AuthProvider({ children }) {
       try {
         await verifySession({
           session: currentSession.current,
+          preferStored:true,
           loadSession,
           fetchUser: fetchCurrentUser,
           isCurrent: () => active && epoch === authEpoch.current,
           onVerified: next => { currentSession.current=next;setSession(next); },
-          onUnauthorized: async () => {
+          onChecking: token=>{if(currentSession.current?.token!==token){currentSession.current=null;setSession(null);setRestoring(true);}},
+          onMissing: ()=>{currentSession.current=null;setSession(null);},
+          onUnauthorized: async token => {
             currentSession.current=null;setSession(null);
             showToast('로그인이 만료됐어요. 다시 로그인해 주세요.','error');
-            sessionWrites.current=sessionWrites.current.catch(()=>{}).then(clearSession);
+            sessionWrites.current=sessionWrites.current.catch(()=>{}).then(()=>clearSession(token));
             await sessionWrites.current.catch(()=>{});
           },
           onUnavailable: () => showToast('로그인 상태를 확인하지 못했어요. 서버 연결을 확인해 주세요.','error'),
@@ -49,12 +53,15 @@ export function AuthProvider({ children }) {
     };
     verify();
     const listener=AppState.addEventListener('change',state=>{if(state==='active'){if(!currentSession.current)setRestoring(true);verify();}});
-    return () => { active = false; listener.remove(); };
+    const storageChanged=event=>{if(event.key===SESSION_KEY||event.key===null)verify();};
+    if(Platform.OS==='web')globalThis.addEventListener?.('storage',storageChanged);
+    return () => { active = false; listener.remove();if(Platform.OS==='web')globalThis.removeEventListener?.('storage',storageChanged); };
   }, [showToast]);
   async function acceptSession(result) {
-    ++authEpoch.current;
+    const epoch=++authEpoch.current;
     sessionWrites.current=sessionWrites.current.catch(()=>{}).then(()=>storeSession(result.accessToken));
     await sessionWrites.current;
+    if(epoch!==authEpoch.current)return;
     currentSession.current={ token: result.accessToken, user: result.user };
     setSession(currentSession.current);
     setRestoring(false);
@@ -63,12 +70,10 @@ export function AuthProvider({ children }) {
     if(currentSession.current?.token!==expectedToken)return;
     ++authEpoch.current;
     const token=currentSession.current?.token;
-    sessionWrites.current=sessionWrites.current.catch(()=>{}).then(clearSession);
-    await sessionWrites.current;
-    if (currentSession.current?.token!==token) return;
-    ++authEpoch.current;
     currentSession.current=null;
     setSession(null);
+    sessionWrites.current=sessionWrites.current.catch(()=>{}).then(()=>clearSession(token));
+    await sessionWrites.current.catch(()=>{});
     if(accountDeleted){showToast('회원 탈퇴가 완료됐어요.');return;}
     try {
       if(token) await logoutAccount(token);
@@ -86,7 +91,7 @@ export function AuthProvider({ children }) {
       if(error.status===401 && currentSession.current?.token===token) {
         ++authEpoch.current;
         currentSession.current=null;setSession(null);showToast('로그인이 만료됐어요. 다시 로그인해 주세요.','error');
-        sessionWrites.current=sessionWrites.current.catch(()=>{}).then(clearSession);
+        sessionWrites.current=sessionWrites.current.catch(()=>{}).then(()=>clearSession(token));
         await sessionWrites.current;
       }
       throw error;

@@ -14,6 +14,15 @@ test('60:40과 50:30:20은 멤버별 금액을 계산하고 미참여자는 부�
   assert.deepEqual(allocations(normalizeExpense(draft('100000')), [...ids, 'd']), { a: 50000, b: 30000, c: 20000, d: 0 });
 });
 
+test('남은 비율은 입력한 값을 유지하고 빈 칸에만 0.01% 단위로 채운다',()=>{
+ const {fillRemainingRatios}=require('../src/features/expense/utils/ratio-split');
+ const original={a:'33.33',b:'',c:''},next=fillRemainingRatios(original,['a','b','c']);
+ assert.deepEqual(next,{a:'33.33',b:'33.34',c:'33.33'});assert.equal(original.b,'');validateRatios(next,['a','b','c']);
+ assert.equal(fillRemainingRatios({a:'101',b:''},['a','b']),null);
+ assert.equal(fillRemainingRatios({a:'50',b:'50'},['a','b']),null);
+ assert.deepEqual(fillRemainingRatios({a:'100',b:''},['a','b']),{a:'100',b:'0'});
+});
+
 test('원 미만 잔여가 큰 순서로 배분하고 동률은 모임 멤버 순서를 따른다', () => {
   assert.deepEqual(ratioAllocations(100001, { a: '50', b: '30', c: '20' }, ids), { a: 50001, b: 30000, c: 20000 });
   assert.deepEqual(ratioAllocations(1, { a: '20', b: '80' }, ['a', 'b']), { a: 0, b: 1 });

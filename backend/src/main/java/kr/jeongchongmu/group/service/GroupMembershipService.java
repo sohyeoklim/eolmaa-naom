@@ -28,8 +28,7 @@ public class GroupMembershipService {
   var snapshot=sharing.detail(user,id);((ObjectNode)snapshot).put("leftAt",ServiceValues.now().toString()+"Z");
   jdbc.update("INSERT INTO user_group_archive(user_id,group_id,payload,left_at) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE payload=VALUES(payload),left_at=VALUES(left_at)",user,id,mapper.writeValueAsString(snapshot),ServiceValues.now());
   jdbc.update("DELETE FROM settlement_reminder WHERE user_id=? AND group_id=?",user,id);
-  jdbc.update("DELETE FROM shared_group_member WHERE group_id=? AND user_id=?",id,user);
-  jdbc.update("UPDATE group_invitation SET status='revoked',responded_at=? WHERE group_id=? AND target_user_id=? AND status='pending'",ServiceValues.now(),id,user);
+  sharing.removeMember((String)group.get("owner_user_id"),id,user);
  }
  public List<Map<String,Object>> successors(String user,String id){if(jdbc.queryForList("SELECT id FROM shared_group WHERE id=? AND owner_user_id=?",String.class,id,user).isEmpty())throw ServiceValues.error(HttpStatus.FORBIDDEN,"총무만 인계 대상을 조회할 수 있어요.");return jdbc.queryForList("SELECT m.member_id,u.nickname FROM shared_group_member m JOIN `user` u ON u.id=m.user_id WHERE m.group_id=? AND u.deleted_at IS NULL ORDER BY m.joined_at,m.member_id",id);}
  @Transactional public void transfer(String user,String id,String member){
@@ -44,6 +43,7 @@ public class GroupMembershipService {
   var kept=mapper.createArrayNode();for(var e:before.path("events"))if(!oldId.equals(e.path("id").asText()))kept.add(e);before.set("events",kept);
   accounts.write(user,before);accounts.write(target,after);
   jdbc.update("DELETE FROM shared_group_member WHERE group_id=? AND user_id=?",id,target);
+  jdbc.update("UPDATE group_disconnect_request SET status='cancelled',resolved_by=?,resolved_at=? WHERE group_id=? AND user_id=? AND status='pending'",user,ServiceValues.now(),id,target);
   jdbc.update("INSERT INTO shared_group_member(group_id,user_id,member_id,joined_at) VALUES (?,?,?,?)",id,user,locked.get("owner_member_id"),ServiceValues.now());
   jdbc.update("UPDATE shared_group SET owner_user_id=?,event_id=?,owner_member_id=? WHERE id=?",target,newId,member,id);
   // Preserve the amounts and participant IDs. Only the source account and event address change.

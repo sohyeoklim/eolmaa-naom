@@ -14,7 +14,7 @@ import { Banner } from '../../../shared/components/feedback';
 import { useDisconnectRequests } from '../hooks/useDisconnectRequests';
 const {canEditGroup}=require('../utils/shared-groups');
 
-export default function GroupMembers({event,onChange,onFinish,finishing=false,disabled=false}:any) {
+export default function GroupMembers({event,onChange,onFinish,onReport,finishing=false,disabled=false}:any) {
   const router=useRouter();
   const {session}=useAuth();
   const {revokeInvitation,removeSharedMember,sharingBusy,sharingRefreshing,refreshSharing,setToast}=useAccount();
@@ -85,6 +85,7 @@ export default function GroupMembers({event,onChange,onFinish,finishing=false,di
       {panel==='menu'?<>
         <Button variant="ghost" onPress={()=>setPanel('members')}>멤버 관리 · {event.people.length}명</Button>
         {manager&&event.closed&&<Button variant="ghost" onPress={()=>setPanel('link')}>모임 합류 링크</Button>}
+        {info?.id&&!manager&&onReport&&<Button variant="ghost" disabled={disabled} onPress={()=>{setPanel(null);onReport();}}>모임 내용 신고</Button>}
       </>:panel==='link'?<ClosedGroupJoinLink event={event} embedded/>:<>
       <Banner message={disconnect.error} onRetry={disconnect.busy?undefined:disconnect.reload}/>
       {inviteMember?<GroupMemberInvite key={inviteMember} event={event} memberId={inviteMember} ownerId={ownerId} onClose={()=>setInviteMember('')}/>:disconnectAction?<View style={s.box}>
@@ -113,7 +114,7 @@ export default function GroupMembers({event,onChange,onFinish,finishing=false,di
       </View>:<>
         {!manager&&<><Text style={s.hint}>총무 {info?.ownerName}님이 기록하는 공유 모임이에요. 멤버는 조회만 할 수 있어요.</Text><Button variant="ghost" busy={sharingRefreshing} onPress={reload}>최신 내역 새로고침</Button></>}
         {canAdd&&<Button variant="ghost" disabled={saving||sharingBusy} onPress={()=>setAdding(true)}>멤버 추가</Button>}
-        <FlatList data={event.people} keyExtractor={(person:any)=>person.id} keyboardShouldPersistTaps="handled"
+        <FlatList style={{flexShrink:1,minHeight:0}} data={event.people} keyExtractor={(person:any)=>person.id} keyboardShouldPersistTaps="handled"
           ListHeaderComponent={<View style={s.box}><Text style={s.hint}>부담하지 않는 사람은 지출의 ‘함께 나눌 멤버’에서 제외하세요. 과거 지출은 바뀌지 않아요.</Text></View>}
           renderItem={({item}) => {
             const linked = info?.members?.find((member: any) => member.memberId === item.id);
@@ -148,7 +149,7 @@ export default function GroupMembers({event,onChange,onFinish,finishing=false,di
                   <Button variant="ghost" disabled={disconnect.busy} onPress={()=>setDisconnectAction({kind:'reject',request:disconnectRequest})}>요청 거절</Button>
                 </View>
               </View>}
-              {info?.id&&item.id!==(info.memberId||selfId)&&<Button variant="ghost" onPress={()=>{setPanel(null);router.push({pathname:'/account/[section]',params:{section:'report',groupId:info.id,memberId:item.id,canBlock:isConnected?'1':'0'}});}}>신고{isConnected?' · 차단':''}</Button>}
+              {info?.id&&isConnected&&item.id!==(info.memberId||selfId)&&<Button variant="ghost" onPress={()=>{setPanel(null);router.push({pathname:'/account/[section]',params:{section:'report',groupId:info.id,memberId:item.id,canBlock:'1'}});}}>신고 · 차단</Button>}
               {(canDisconnect || canCancelInvite) && <View style={[s.row,{flexWrap:'wrap',justifyContent:'flex-start'}]}>
                 {canDisconnect && <Button variant="ghost" disabled={sharingBusy} onPress={() => setRemove(linked)}>회원 연결 해제</Button>}
                 {canCancelInvite && <Button variant="ghost" disabled={sharingBusy} onPress={() => act(() => revokeInvitation(info.id, pending.id), '초대를 취소했어요.')}>초대 취소</Button>}

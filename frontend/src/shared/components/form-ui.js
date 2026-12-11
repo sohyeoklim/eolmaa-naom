@@ -66,14 +66,14 @@ export const styles = StyleSheet.create({
 
 export function Action({children,onPress,quiet,disabled,busy}) { return <AppButton onPress={onPress} variant={quiet?'ghost':'primary'} disabled={disabled} busy={busy}>{children}</AppButton>; }
 
-export function MoneyInput({ label, value, onChangeText, placeholder, large, error }) {
+export function MoneyInput({ label, value, onChangeText, placeholder, large, error,inputRef=undefined }) {
   const [focused,setFocused]=useState(false);
   return (
     <View>
       <Text style={t.label}>{label.replace(' (원)', '')}</Text>
       <View style={[large ? t.amountField : t.moneyField,focused && (large ? {borderBottomWidth:2,borderColor:c.primary} : {borderColor:c.primary}),!!error&&{borderColor:c.error,...(large?{borderBottomWidth:2}:{})}]}>
-        {large && <Text style={t.amountCurrency}>₩</Text>}
         <TextInput
+          ref={inputRef}
           accessibilityLabel={label}
           onFocus={()=>setFocused(true)}
           onBlur={()=>setFocused(false)}
@@ -88,18 +88,18 @@ export function MoneyInput({ label, value, onChangeText, placeholder, large, err
           placeholder={placeholder}
           placeholderTextColor={designColors.textSecondary}
         />
-        {!large && <Text style={t.small}>원</Text>}
+        <Text style={t.small}>원</Text>
       </View>
       <InlineError>{error}</InlineError>
     </View>
   );
 }
 
-export function Input({label,value,onChangeText,placeholder,numeric,autoFocus,onSubmitEditing,error,inputMode,maxLength,autoCapitalize}) {
+export function Input({label,value,onChangeText,placeholder,numeric,autoFocus,onSubmitEditing,error,inputMode,maxLength,autoCapitalize,inputRef=undefined}) {
   const [focused,setFocused]=useState(false);
-  if (numeric) return <MoneyInput label={label} value={value} onChangeText={onChangeText} placeholder={placeholder} error={error}/>;
-  return <View><Text style={t.label}>{label}</Text><TextInput accessibilityLabel={label} onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)} style={[t.input,focused&&{borderColor:c.primary},error&&{borderColor:c.error}]} value={String(value??'')} onChangeText={onChangeText} inputMode={inputMode} placeholder={placeholder} autoFocus={autoFocus} onSubmitEditing={onSubmitEditing} maxLength={maxLength} autoCapitalize={autoCapitalize}/><InlineError>{error}</InlineError></View>;
+  if (numeric) return <MoneyInput inputRef={inputRef} label={label} value={value} onChangeText={onChangeText} placeholder={placeholder} error={error}/>;
+  return <View><Text style={t.label}>{label}</Text><TextInput ref={inputRef} accessibilityLabel={label} onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)} style={[t.input,focused&&{borderColor:c.primary},error&&{borderColor:c.error}]} value={String(value??'')} onChangeText={onChangeText} inputMode={inputMode} placeholder={placeholder} autoFocus={autoFocus} onSubmitEditing={onSubmitEditing} maxLength={maxLength} autoCapitalize={autoCapitalize}/><InlineError>{error}</InlineError></View>;
 }
 
-export function People({people,selected,onPress}) {return <View style={t.wrap}>{people.map(p=><TouchableOpacity accessibilityRole="checkbox" accessibilityState={{checked:selected.includes(p.id)}} key={p.id} style={[t.chip,selected.includes(p.id)&&t.on]} onPress={()=>onPress(p.id)}><Text style={[t.chipText,selected.includes(p.id)&&t.onText]}>{selected.includes(p.id)?'✓ ':''}{p.name}</Text></TouchableOpacity>)}</View>;}
+export function People({people,selected,onPress}) {return <View style={t.wrap}>{people.map(p=><TouchableOpacity accessibilityRole="checkbox" accessibilityLabel={`${p.name} 함께 나눌 멤버`} accessibilityState={{checked:selected.includes(p.id)}} key={p.id} style={[t.chip,selected.includes(p.id)&&t.on]} onPress={()=>onPress(p.id)}><Text style={[t.chipText,selected.includes(p.id)&&t.onText]}>{selected.includes(p.id)?'✓ ':''}{p.name}</Text></TouchableOpacity>)}</View>;}
 const t = styles;

@@ -1,10 +1,10 @@
-const {allocations,itemAllocations,settle,transferAmounts}=require('./settlement');
+const {allocations,itemAllocations,settleEvent,transferAmounts}=require('./settlement');
 const {expenseItemLabel}=require('./settlement-summary');
 const {formatWonAmount:won}=require('../../../shared/utils/won');
 const excluded=(item,personId)=>!['direct','ratio'].includes(item.mode)&&item.exempt?.includes(personId);
 
 // Describe the same allocations and confirmed payments used by settlement, without changing the ledger.
-function settlementReceipt(event,personId,result=settle(event.people,event.expenses,event.payments||[])) {
+function settlementReceipt(event,personId,result=settleEvent(event)) {
   if(!result.totals[personId])throw Error('정산할 멤버를 확인해 주세요.');
   const ids=event.people.map(person=>person.id),name=id=>event.people.find(person=>person.id===id)?.name||'알 수 없음';
   const owedRows=[],paidRows=[];

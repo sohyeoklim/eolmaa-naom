@@ -78,7 +78,7 @@ export default function ClosedGroupJoinLink({ event, embedded = false }: any) {
           {!candidates.length && <Text style={s.hint}>연결할 수 있는 이름 멤버가 없어요.</Text>}
           {candidates.map(person => {
             const checked = memberIds.includes(person.id);
-            return <Pressable key={person.id} accessibilityRole="checkbox" accessibilityState={{ checked }}
+            return <Pressable key={person.id} accessibilityRole="checkbox" accessibilityLabel={`${person.name} 합류 가능한 멤버`} accessibilityState={{ checked }}
               style={[s.chip, checked && s.selected]} onPress={() => setMemberIds(ids => checked ? ids.filter(id => id !== person.id) : [...ids, person.id])}>
               <Text style={s.label}>{checked ? '✓ ' : ''}{person.name}</Text>
             </Pressable>;

@@ -58,6 +58,39 @@ function debtTransfers(ids, debts) {
     .map(to => ({ from, to, amount: safeWon(debts.get(from).get(to)) })));
 }
 
+function settlementMethod(event) {
+  if (Object.prototype.hasOwnProperty.call(event,'settlementMethod')) {
+    if (!['net', 'legacy'].includes(event.settlementMethod)) throw Error('정산 방식을 확인해 주세요.');
+    return event.settlementMethod;
+  }
+  const history = (event.payments || []).length || (event.revisions || []).some(value => (value.payments || []).length);
+  return event.settlementFinalized || history ? 'legacy' : 'net';
+}
+
+// Prefer exact matches, then the largest remaining amounts; ties follow member order.
+// This reduces transfers without promising the mathematical minimum for every input.
+function netTransfers(ids, balances) {
+  const payers=[], receivers=[], result=[];
+  ids.forEach((id,index)=>{
+    const amount=balances.get(id);
+    if(amount<0n)payers.push({id,index,amount:-amount});
+    if(amount>0n)receivers.push({id,index,amount});
+  });
+  const compare=(a,b)=>a.amount===b.amount?a.index-b.index:a.amount>b.amount?-1:1;
+  while(payers.length&&receivers.length){
+    payers.sort(compare);receivers.sort(compare);
+    let from=0,to=0,matched=false;
+    for(let i=0;i<payers.length&&!matched;i++)for(let j=0;j<receivers.length;j++)if(payers[i].amount===receivers[j].amount){from=i;to=j;matched=true;break;}
+    const amount=payers[from].amount<receivers[to].amount?payers[from].amount:receivers[to].amount;
+    result.push({from:payers[from].id,to:receivers[to].id,amount:safeWon(amount)});
+    payers[from].amount-=amount;receivers[to].amount-=amount;
+    if(!payers[from].amount)payers.splice(from,1);
+    if(!receivers[to].amount)receivers.splice(to,1);
+  }
+  if(payers.length||receivers.length)throw Error('정산 금액을 계산할 수 없습니다.');
+  return result;
+}
+
 function transferAmounts(transfers, memberId) {
   return transfers.reduce((amounts, transfer) => ({
     receivable: transfer.to === memberId ? safeAdd(amounts.receivable, transfer.amount) : amounts.receivable,
@@ -95,7 +128,8 @@ function allocations(expense, order) {
   if (Object.values(result).some(n => !Number.isSafeInteger(n))) throw Error('금액이 너무 큽니다.');
   return result;
 }
-function settle(people, expenses, payments = []) {
+function settle(people, expenses, payments = [], method = 'legacy') {
+  if(!['net','legacy'].includes(method))throw Error('정산 방식을 확인해 주세요.');
   const ids = people.map(p => p.id);
   if (new Set(ids).size !== ids.length) throw Error('멤버 정보가 중복되었습니다.');
   const members = new Set(ids);
@@ -111,6 +145,12 @@ function settle(people, expenses, payments = []) {
   }
   // Historical payments can push intermediate balances past the safe number range before offsetting.
   const balances = new Map(ids.map(id => [id, BigInt(totals[id].paid) - BigInt(totals[id].owed)]));
+  if(method==='net'){
+    // Build one plan from the locked expenses. Confirmations remove its edges, so
+    // confirming in a different order never redirects another member's transfer.
+    for(const id of ids)debts.get(id).clear();
+    for(const transfer of netTransfers(ids,balances))addDebt(debts,transfer.from,transfer.to,BigInt(transfer.amount));
+  }
   for (const p of payments) {
     if (p.voided) continue;
     if (!members.has(p.from) || !members.has(p.to) || p.from === p.to || !money(p.amount) || !p.amount) throw Error('확인된 송금 기록이 올바르지 않습니다.');
@@ -130,4 +170,7 @@ function settle(people, expenses, payments = []) {
   if (ids.some(id => remaining.get(id) !== 0n)) throw Error('정산 금액을 계산할 수 없습니다.');
   return { totals, transfers };
 }
-module.exports = { split, allocations, itemAllocations, settle, transferAmounts };
+function settleEvent(event) {
+  return settle(event.people,event.expenses,event.payments||[],settlementMethod(event));
+}
+module.exports = { split, allocations, itemAllocations, settle, settleEvent, settlementMethod, transferAmounts };

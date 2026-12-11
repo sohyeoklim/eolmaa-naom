@@ -27,7 +27,7 @@ test('중간정산으로 보낸 금액은 더하고 받은 금액은 빼며 취�
 });
 
 test('순잔액으로 송금 경로를 대체하지 않고 받을 돈과 보낼 돈을 각각 보존한다',()=>{
-  const original=event({people:[...people,{id:'c',name:'지연'}],expenses:[expense('dinner','저녁',69000,'b',['a','b','c']),expense('cafe','카페',45000,'a',['a','b','c'])]});
+  const original=event({settlementMethod:'legacy',people:[...people,{id:'c',name:'지연'}],expenses:[expense('dinner','저녁',69000,'b',['a','b','c']),expense('cafe','카페',45000,'a',['a','b','c'])]});
   const receipt=settlementReceipt(original,'a');
   assert.equal(receipt.balance,7000n);assert.equal(receipt.receivable,15000);assert.equal(receipt.payable,8000);
   assert.deepEqual(receipt.transfers,[{from:'a',to:'b',amount:8000},{from:'c',to:'a',amount:15000}]);

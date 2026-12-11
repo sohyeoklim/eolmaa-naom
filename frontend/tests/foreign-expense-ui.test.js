@@ -109,3 +109,90 @@ test('실제 지출 화면은 저장된 해외 술값을 통화 입력으로 열
  assert.equal(writes[1].expenses[0].items[1].amount,1350);
  assert.deepEqual(clean(writes[1].expenses[0].items[0].foreignShares),{a:400,b:300,c:200});
 });
+
+test('메뉴별 계산은 메뉴명·가격·계산 멤버를 수정하고 메뉴를 추가·삭제한다',()=>{
+ const value={id:'menu',name:'저녁',payer:'a',category:'meal',amount:'10001',splitMode:'menus',items:[
+  {id:'one',name:'찌개',mode:'equal',amount:'10001',people:['a','b'],shares:{}}
+ ]};
+ const {tree,changes}=editor(value,'KRW');
+ assert.equal(nodes(tree,'Segments')[0].value,'menus');
+ assert.ok(nodes(tree,'Segments')[0].options.some(option=>option.label==='메뉴별 계산'));
+ assert.ok(!nodes(tree,'Input').some(input=>input.label.includes('부담액')));
+ nodes(tree,'Input').find(input=>input.label==='메뉴명').onChangeText('김치찌개');
+ assert.equal(changes.at(-1).items[0].name,'김치찌개');
+ nodes(tree,'Input').find(input=>input.label==='가격 (원)').onChangeText('12000');
+ assert.equal(changes.at(-1).items[0].amount,'12000');
+ nodes(tree,'People')[0].onPress('c');assert.deepEqual(clean(changes.at(-1).items[0].people),['a','b','c']);
+ nodes(tree,'Action').find(button=>button.children.includes('메뉴 추가')).onPress();
+ const added=changes.at(-1);assert.equal(added.items.length,2);assert.equal(added.items[1].mode,'equal');
+ assert.deepEqual(clean(added.items[1].people),[]);
+ const second=editor(added,'KRW');
+ nodes(second.tree,'Text').find(button=>button.accessibilityLabel==='메뉴 2 삭제').onPress();
+ assert.equal(second.changes.at(-1).items.length,1);
+ const equal={...value,splitMode:undefined};
+ const switched=editor(equal,'KRW');nodes(switched.tree,'Segments')[0].onChange('menus');
+ assert.equal(switched.changes.at(-1).splitMode,'menus');
+});
+
+test('외화 메뉴는 통화별 키보드로 가격을 입력하고 술값 조건을 꺼도 입력을 보존한다',()=>{
+ const value={...draft(),splitMode:'menus',items:[
+  {id:'one',name:'찌개',mode:'equal',amount:'10801',foreignAmount:'8.00',people:['a','b','c'],shares:{}},draft().items[1]
+ ]};
+ const {tree,changes}=editor(value,'USD',{expense:{items:value.items}});
+ const price=nodes(tree,'Input').find(input=>input.label==='가격 (USD)');
+ assert.equal(price.inputMode,'decimal');price.onChangeText('7.25');assert.equal(changes.at(-1).items[0].foreignAmount,'7.25');
+ nodes(tree,'TouchableOpacity').find(button=>button.accessibilityLabel==='술값 제외 추가 조건').onPress();
+ assert.equal(changes.at(-1).items[0].foreignAmount,'8.00');
+ assert.equal(nodes(editor(value,'JPY').tree,'Input').find(input=>input.label==='가격 (JPY)').inputMode,'numeric');
+});
+
+test('메뉴별 지출을 다시 열고 저장해도 메뉴와 멤버·가격·부담액을 유지한다',async()=>{
+ const {foreignMenuDraft}=require('../src/features/expense/utils/travel-expenses');
+ for(const currency of ['KRW','USD']){
+  const source={id:'menu',name:'저녁',date:'2026-12-02',payer:'a',category:'meal',splitMode:'menus',amount:'10001',items:[
+   {id:'one',name:'찌개',mode:'equal',amount:'6001',foreignAmount:'6.01',people:['a','b'],shares:{}},
+   {id:'two',name:'볶음밥',mode:'equal',amount:'4000',foreignAmount:'4.00',people:['b','c'],shares:{}}
+  ]};
+  const expense=normalizeExpense(currency==='USD'?foreignMenuDraft(source,{...paid,minorAmount:1001}):source);
+  const event={id:'trip',type:currency==='USD'?'여행':'일반',start:'2026-12-01',end:'2026-12-03',people,expenses:[expense],payments:[],travelCurrency:currency};
+  const hook=hooks(),writes=[];
+  const {__form:Form}=load('../src/pages/expense/ExpenseScreen.js',hook.react,{
+   'react-native':{Text:'Text'},'expo-router':{Stack:{Screen:'StackScreen'},useRouter:()=>({}),usePreventRemove:()=>{}},
+   '../../shared/components/ui/BackButton':'BackButton','../../shared/components/form-ui':{Action:'Action'},
+   '../../features/expense/components/expense-ui':{ExpenseEditor:'ExpenseEditor',expensePreview:value=>({expense:normalizeExpense(value),shares:{}})},
+   '../../shared/components/feedback':{Banner:'Banner'},'../../features/expense/components/TravelExpenseCurrency':'TravelExpenseCurrency',
+   '../../features/account/hooks/AccountProvider':{useAccount:()=>({commitEvent:async(_id,_ignored,change)=>writes.push(change(event)),setToast:()=>{}})},
+   '../../features/account/components/Screen':'Screen','../../shared/components/workspace-ui':{s:{}},
+   '../../shared/utils/workspace':{today:()=> '2026-12-06',uid:()=> 'generated',validDate:()=>true,won:String},
+  },'\nexports.__form=ExpenseForm;');
+  hook.reset();const tree=Form({event,expense,onSaved:()=>{}}),props=nodes(tree,'ExpenseEditor')[0];
+  assert.equal(props.draft.splitMode,'menus');assert.equal(props.draft.items[0].mode,'equal');
+  if(currency==='USD')assert.equal(props.draft.items[0].foreignAmount,'6.01');
+  nodes(tree,'Screen')[0].footer.props.onPress();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(writes.length,1);assert.deepEqual(clean(writes[0].expenses[0]),clean(expense));
+ }
+});
+
+test('지출 상세는 결제·부담·메뉴별 금액을 사람별 행으로 표시하고 술값 제외도 설명한다',()=>{
+ const {react}=hooks();
+ const {ExpenseDetails}=load('../src/features/expense/components/expense-ui.js',react,{
+  'react-native':{View:'View',Text:'Text',FlatList:'FlatList',TouchableOpacity:'TouchableOpacity',StyleSheet:{create:value=>value}},
+  '../../../shared/theme/tokens':{colors:{},spacing:{},typography:{size:{}},layout:{},radius:{}},'../../../shared/theme/compat':{colors:{}},
+  '../../../shared/components/feedback':{},'../../../shared/components/ui':{AmountText:'AmountText'},
+  '../../../shared/components/form-ui':{styles:{}},'../../../shared/components/CalendarField':{},
+  './CategoryPicker':'CategoryPicker','./RatioSplitFields':'RatioSplitFields','../../../shared/components/ui/InfoTip':'InfoTip',
+  '../hooks/CategoryProvider':{useCategories:()=>({items:[]})},
+ });
+ const expense={id:'bill',name:'저녁',date:'2026-12-01',category:'drinks',payer:'a',amount:16001,alcoholSplit:true,items:[
+  {id:'meal',name:'식사',mode:'equal',amount:10001,people:['a','b','c']},
+  {id:'alcohol',name:'술값',mode:'equal',amount:6000,people:['a','b','c'],exempt:['c']}
+ ]};
+ const tree=ExpenseDetails({expense,event:{people,readOnly:true}});
+ const amounts=nodes(tree,'AmountText').map(value=>value.value);
+ assert.deepEqual(amounts,[16001,6334,6334,3333,10001,3334,3334,3333,6000,3000,3000,0]);
+ const texts=nodes(tree,'Text').flatMap(value=>value.children.flat(Infinity)).filter(value=>typeof value==='string');
+ assert.ok(texts.includes('부담'));assert.ok(texts.includes('술값 제외'));
+ assert.ok(!texts.some(value=>value.startsWith('부담:')||value.includes('가람 6,334')));
+ const sponsored=ExpenseDetails({expense:{...expense,sponsored:true},event:{people,readOnly:true}});
+ assert.deepEqual(nodes(sponsored,'AmountText').map(value=>value.value),[16001,16001]);
+});

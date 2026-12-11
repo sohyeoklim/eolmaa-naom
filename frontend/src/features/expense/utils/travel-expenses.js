@@ -81,7 +81,7 @@ function travelAmountDisplay(currency, rate, fallbackRate) {
     return conversion ? (2n * value * conversion.foreign + conversion.won) / (2n * conversion.won) : null;
   };
   const formatMinor = amount => amount === null ? `${currencyInfo(currency).symbol}—` : foreignMoney({ currency, minorAmount: amount });
-  const format = amount => foreign ? formatMinor(minor(amount)) : `₩${formatWonDigits(magnitude(amount))}`;
+  const format = amount => foreign ? formatMinor(minor(amount)) : `${formatWonDigits(magnitude(amount))}원`;
   const expenseAmount = expense => {
     const payment = originalForeignPayment(expense, currency);
     return payment ? BigInt(payment.minorAmount) : minor(expense.amount);
@@ -108,7 +108,12 @@ function travelAmountDisplay(currency, rate, fallbackRate) {
     const expenseWon = BigInt(expense.amount);
     return formatMinor((2n * magnitude(amount) * original + expenseWon) / (2n * expenseWon));
   };
-  return { format, total, net };
+  const share=(expense,amount,personId)=>{
+    if(foreign&&originalForeignPayment(expense,currency)&&personId&&!expense.sponsored&&expense.items?.length&&expense.items.every(item=>item.mode==='direct'&&item.foreignShares))
+      return formatMinor(expense.items.reduce((sum,item)=>sum+BigInt(item.foreignShares[personId]||0),0n));
+    return net(expense,amount);
+  };
+  return { format, total, net, share };
 }
 
 function rateParts(value) {
@@ -225,9 +230,33 @@ function rateDescription(quote) {
 
 function applyTravelTotal(draft, amount) {
   const [item] = draft.items;
-  const items = !['segments', 'alcohol'].includes(draft.splitMode) && draft.items.length === 1 && item.mode !== 'direct'
+  const items = !['segments', 'alcohol', 'menus'].includes(draft.splitMode) && draft.items.length === 1 && item.mode !== 'direct'
     ? [{ ...item, amount }] : draft.items;
   return { ...draft, amount, items };
+}
+
+function seedForeignMenuDraft(draft,currency) {
+  return {...draft,items:draft.items.map(item=>({...item,foreignAmount:formatForeignAmount(currency,item.foreignMinorAmount,false)}))};
+}
+
+function foreignMenuTotal(draft,currency) {
+  const values=draft.items.map(item=>String(item.foreignAmount??'').trim()===''?0:parseForeignAmount(item.foreignAmount,currency));
+  const total=values.reduce((sum,value)=>sum+(value??NaN),0);
+  return Number.isSafeInteger(total)?total:NaN;
+}
+
+function foreignMenuDraft(draft,payment) {
+  const {currency,minorAmount,rate}=payment;
+  const amounts=draft.items.map((item,index)=>{
+    const value=parseForeignAmount(item.foreignAmount,currency);
+    if(value===null||value<=0)throw Object.assign(Error(`${item.name||`메뉴 ${index+1}`}의 가격을 ${currency} 단위로 0보다 크게 입력해 주세요.`),{field:'split'});
+    return value;
+  });
+  if(amounts.reduce((sum,value)=>sum+BigInt(value),0n)!==BigInt(minorAmount))throw Object.assign(Error('메뉴 가격 합계를 외화 결제 금액에 맞춰 주세요.'),{field:'split'});
+  const won=convertToWon(currency,minorAmount,rate),parts=rateParts(rate);
+  if(!won||!parts)throw Object.assign(Error('외화 결제 금액과 환율을 확인해 주세요.'),{field:'amount'});
+  const converted=allocateRemainders(amounts.map(value=>BigInt(value)*parts.numerator),parts.scale*currencyScale(currency),BigInt(won));
+  return {...draft,amount:String(won),foreignPayment:payment,items:draft.items.map(({foreignAmount,...item},index)=>({...item,amount:Number(converted[index]),foreignMinorAmount:amounts[index]}))};
 }
 
 function travelExpenseSections(event, expenses) {
@@ -257,4 +286,4 @@ function travelExpenseSections(event, expenses) {
 
 module.exports = { travelCurrencies, isForeignCurrency, travelCurrencyOf, parseForeignAmount, formatForeignAmount, foreignMoney, convertToWon,
   savedTravelRate, manualTravelRate, previousRateDate, rateDescription, usableRate, rateParts, applyTravelTotal, travelExpenseSections, foreignDirectTotal, seedForeignShares, foreignDirectItems,
-  travelDisplayCurrencies, travelDisplayRate, travelAmountDisplay, allocateRemainders };
+  travelDisplayCurrencies, travelDisplayRate, travelAmountDisplay, allocateRemainders, seedForeignMenuDraft, foreignMenuTotal, foreignMenuDraft };

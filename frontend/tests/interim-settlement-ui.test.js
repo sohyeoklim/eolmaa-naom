@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),ts=require('typescript');
-const {settle}=require('../src/features/settlement/utils/settlement');
+const {settleEvent}=require('../src/features/settlement/utils/settlement');
 const theme={colors:{},layout:{content:720},radius:{card:12},spacing:{xl:24,xxl:32,lg:16,md:12,sm:8},textStyles:{}};
 const react={createElement:(type,props,...children)=>({type,props:{...props,children}}),Fragment:'Fragment',useState:value=>[value,()=>{}],useRef:value=>({current:value}),useCallback:fn=>fn};
 
@@ -19,7 +19,7 @@ function nodes(tree,type){
  if(!tree||typeof tree!=='object')return [];
  return [...(tree.type===type?[tree.props]:[]),...(tree.props?.children||[]).flat(Infinity).flatMap(child=>nodes(child,type))];
 }
-const text=tree=>typeof tree==='string'?tree:(tree?.props?.children||[]).flat(Infinity).map(text).join('');
+const text=tree=>typeof tree==='string'||typeof tree==='number'?String(tree):(tree?.props?.children||[]).flat(Infinity).map(text).join('');
 
 function view(model,extra={}){
  const writes=[];
@@ -29,8 +29,9 @@ function view(model,extra={}){
   '../../../shared/components/feedback':{Banner:'Banner'},'../../../shared/theme/tokens':theme,
   '../utils/settlement':require('../src/features/settlement/utils/settlement'),'../../group/utils/shared-groups':require('../src/features/group/utils/shared-groups'),
   '../../../shared/utils/won':require('../src/shared/utils/won'),
+  '../../../shared/utils/display-date':require('../src/shared/utils/display-date'),
  });
- const tree=Component({event:model,result:settle(model.people,model.expenses,model.payments),currentMemberId:'a',onRecord:value=>writes.push(['record',value]),onVoid:value=>writes.push(['void',value]),onCopy:()=>{},...extra});
+ const tree=Component({event:model,result:settleEvent(model),currentMemberId:'a',onRecord:value=>writes.push(['record',value]),onVoid:value=>writes.push(['void',value]),onCopy:()=>{},...extra});
  const list=nodes(tree,'SectionList')[0];
  const rendered=[list.ListHeaderComponent,list.ListFooterComponent,...list.sections.flatMap(section=>section.data.map(item=>list.renderItem({item,section})))];
  const buttons=rendered.flatMap(tree=>nodes(tree,'Button'));
@@ -60,6 +61,21 @@ test('members and finalized groups remain read-only after closing',()=>{
  }
 });
 
+test('최종 정산 첫 화면은 모임 전체 송금액과 내 받을 돈을 구별하고 완료 후 0원을 중립색으로 보여준다',()=>{
+ const fixture=require('../../docs/testing/settlement-cases.json');
+ const model={...fixture.event,closed:true};
+ const header=view(model).list.ListHeaderComponent;
+ assert.match(text(header),/내가 받을 돈내가 보낼 돈/);
+ const amounts=nodes(header,'AmountText');
+ assert.equal(amounts[0].formattedValue,'15,000원');assert.equal(amounts[0].tone,'positive');
+ assert.equal(amounts[1].formattedValue,'0원');assert.equal(amounts[1].tone,'neutral');
+ assert.match(text(header),/모임 전체 남은 송금 2건 · 25,000원/);
+ const paid=nodes(view(paidEvent()).list.ListHeaderComponent,'AmountText');
+ assert.ok(paid.every(amount=>amount.formattedValue==='0원'&&amount.tone==='neutral'));
+ const unlinked=view(model,{currentMemberId:null}).list.ListHeaderComponent;
+ assert.equal(nodes(unlinked,'AmountText').length,0);assert.match(text(unlinked),/내 멤버가 연결되지 않았어요/);
+});
+
 function screen(model,{finalizeImpl}={}){
  const writes=[],finalized=[];
  const Component=load('../src/pages/settlement/SettleScreen.js',{
@@ -87,6 +103,7 @@ test('a stale final-payment callback refuses to record when the group is no long
  assert.equal(writes.length,0);
  model.closed=true;await props.onRecord({from:'a',to:'b',amount:9000});
  assert.equal(writes.length,1);assert.equal(writes[0][0],model.id);
+ model.readOnly=true;await props.onRecord({from:'a',to:'b',amount:9000});assert.equal(writes.length,1);
 });
 
 const paidEvent=patch=>event({closed:true,payments:[{id:'paid',from:'a',to:'b',amount:10000,kind:'final',at:'2026-12-01T00:00:00Z'}],...patch});

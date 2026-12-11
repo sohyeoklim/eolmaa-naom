@@ -9,7 +9,7 @@ import { AmountText, Avatar, AvatarStack, Button, EmptyState } from '../../../sh
 import { default as BalanceSummaryCard } from '../../settlement/components/BalanceSummaryCard';
 import { default as ExpenseRow } from '../../expense/components/ExpenseRow';
 import { colors, layout, radius, spacing, textStyles, typography } from '../../../shared/theme/tokens';
-const {settle,transferAmounts}=require('../../settlement/utils/settlement');
+const {settleEvent,transferAmounts}=require('../../settlement/utils/settlement');
 const {canEditGroup}=require('../utils/shared-groups');
 const {canDeleteEmptyGroup}=require('../utils/group-actions');
 const {travelExpenseSections,isForeignCurrency,travelDisplayCurrencies,travelDisplayRate,travelAmountDisplay,manualTravelRate}=require('../../expense/utils/travel-expenses');
@@ -18,7 +18,7 @@ const {currencyInfo}=require('../../expense/utils/currencies');
 const {travelLabel}=require('../utils/travel-settings');
 const {validDateKey}=require('../../../shared/utils/calendar-dates');
 
-export default function GroupDetail({event,onAdd,onOpenExpense,onDeleteExpense,onDeleteGroup,onFinalize,onFinish,onResult,onReport,finishing=false,mutating=false,finishError='',refreshError='',onRefresh}:any) {
+export default function GroupDetail({event,onAdd,onOpenExpense,onDeleteExpense,onDeleteGroup,onFinalize,onFinish,onResult,finishing=false,mutating=false,finishError='',refreshError='',onRefresh}:any) {
   const showToast=useToast();
   const insets=useSafeAreaInsets();
   const [perspective,setPerspective]=useState(event.sharing?.memberId||event.people[0]?.id);
@@ -55,7 +55,7 @@ export default function GroupDetail({event,onAdd,onOpenExpense,onDeleteExpense,o
   const visibleExpenses=event.expenses;
   const add=()=>{if(canAdd&&!mutating)onAdd();};
   const person=event.people.find((value:any)=>value.id===perspective)||event.people[0];
-  const result=settle(event.people,event.expenses,event.payments);
+  const result=settleEvent(event);
   const balance=result.totals[person?.id]?.balance||0;
   const {receivable,payable}=transferAmounts(result.transfers,person?.id);
   const visibleTotal=visibleExpenses.reduce((sum:number,expense:any)=>sum+expense.amount,0);
@@ -81,13 +81,13 @@ export default function GroupDetail({event,onAdd,onOpenExpense,onDeleteExpense,o
         </View>
         {(showCurrencySwitch||event.people.length>4)&&<AvatarStack people={event.people}/>}
       </View>
-      {foreign&&displayRate&&<Text style={s.caption}>잔액과 받을 돈·줄 돈은 여행의 평균 환율로 환산한 참고 금액이에요.</Text>}
+      {foreign&&displayRate&&<Text style={s.caption}>받을 돈·보낼 돈은 여행의 평균 환율로 환산한 참고 금액이에요.</Text>}
       {!!rateKey&&!manualRate&&!lookup&&<Loading variant="line" label="표시 통화의 환율을 불러오고 있어요"/>}
       {lookup?.error&&<Banner message="표시 통화의 환율을 불러오지 못했어요." onRetry={()=>setRateAttempt(current=>current+1)}/>}
       {!!lookup?.rateDate&&<Text style={s.caption}>{lookup.rateDate} 기준 환율로 환산해 보여요.</Text>}
       <View style={s.summary}>
         <View style={s.perspective}><Text style={s.label}>누구 기준으로 볼까요?</Text><FlatList horizontal accessibilityRole="radiogroup" accessibilityLabel="잔액 조회 기준" data={event.people} keyExtractor={item=>item.id} showsHorizontalScrollIndicator={false} contentContainerStyle={s.people} renderItem={({item})=><Pressable accessibilityRole="radio" accessibilityLabel={`${item.name} 기준`} accessibilityState={{checked:person?.id===item.id}} onPress={()=>setPerspective(item.id)} style={[s.person,person?.id===item.id&&s.selected]}><Avatar name={item.name} size={layout.avatarSmall}/><Text style={s.label}>{item.name}</Text></Pressable>}/></View>
-        <BalanceSummaryCard compact balance={balance} receivable={receivable} payable={payable} formatValue={display?.format} caption={`${person?.name||'멤버'} 기준 · 모임 전체 잔액`} onSettle={onResult} actionLabel={event.closed ? '최종 정산' : '중간정산 보기'}/>
+        <BalanceSummaryCard compact balance={balance} receivable={receivable} payable={payable} formatValue={display?.format} caption={`${person?.name||'멤버'} 기준 · 남은 정산`} onSettle={onResult} actionLabel={event.closed ? '최종 정산' : '중간정산 보기'}/>
       </View>
       <Text style={s.label}>{travel?'여행 경비':'지출 내역'}</Text>
       <View style={s.top}><Text style={[s.caption,s.grow]}>총 {visibleExpenses.length}건</Text><AmountText value={visibleTotal} formattedValue={display?.total(visibleExpenses)} tone="neutral"/></View>
@@ -103,9 +103,8 @@ export default function GroupDetail({event,onAdd,onOpenExpense,onDeleteExpense,o
     ListFooterComponent={<View style={s.footer}>
       {editable&&event.closed&&!event.settlementFinalized&&result.transfers.length===0&&<Button disabled={mutating} onPress={onFinalize}>정산 완료</Button>}
       {canDeleteEmptyGroup(event)&&<Button variant="ghost" disabled={mutating} onPress={onDeleteGroup}>모임 삭제</Button>}
-      {event.sharing?.id&&<Button variant="ghost" disabled={mutating} onPress={onReport}>모임 내용 신고</Button>}
     </View>}
-  />{canAdd&&<Button variant="accent" disabled={mutating} onPress={add} accessibilityLabel="지출 추가" style={[s.fab,{bottom:insets.bottom+spacing.lg}]} icon={<Ionicons name="add-outline" size={layout.iconLarge} color={colors.onAccent}/>}>지출 추가</Button>}</View>;
+  />{canAdd&&<Button disabled={mutating} onPress={add} accessibilityLabel="지출 추가" style={[s.fab,{bottom:insets.bottom+spacing.lg}]} icon={<Ionicons name="add-outline" size={layout.iconLarge} color={colors.onPrimary}/>}>지출 추가</Button>}</View>;
 }
 const switchStyles=StyleSheet.create({
   container:{flexDirection:'row',padding:spacing.xs,gap:spacing.xs,borderWidth:layout.border,borderColor:colors.border,borderRadius:radius.full,backgroundColor:colors.surface},

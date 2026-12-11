@@ -1,0 +1,20 @@
+{
+  "event": {
+    "id": "review", "name": "정산 검증", "closed": false, "payments": [], "revisions": [],
+    "people": [{"id":"a","name":"A","userId":"viewer"},{"id":"b","name":"B"},{"id":"c","name":"C"},{"id":"d","name":"D"}],
+    "expenses": [
+      {"id":"one","name":"A 대신 결제","date":"2026-12-09","payer":"b","amount":10000,"items":[{"mode":"equal","amount":10000,"people":["a"]}]},
+      {"id":"two","name":"C 대신 결제","date":"2026-12-09","payer":"a","amount":15000,"items":[{"mode":"equal","amount":15000,"people":["c"]}]},
+      {"id":"three","name":"D 대신 결제","date":"2026-12-09","payer":"a","amount":10000,"items":[{"mode":"equal","amount":10000,"people":["d"]}]}
+    ]
+  },
+  "cases": [
+    {"name":"unpaid-net","patch":{},"method":"net","transfers":[{"from":"c","to":"a","amount":15000},{"from":"d","to":"b","amount":10000}]},
+    {"name":"legacy-paid","patch":{"payments":[{"id":"old","from":"c","to":"a","amount":1000}]},"method":"legacy","transfers":[{"from":"a","to":"b","amount":10000},{"from":"c","to":"a","amount":14000},{"from":"d","to":"a","amount":10000}]},
+    {"name":"legacy-voided","patch":{"payments":[{"id":"old","from":"c","to":"a","amount":1000,"voided":true}]},"method":"legacy","transfers":[{"from":"a","to":"b","amount":10000},{"from":"c","to":"a","amount":15000},{"from":"d","to":"a","amount":10000}]},
+    {"name":"history-only","patch":{"revisions":[{"payments":[{"id":"old","from":"c","to":"a","amount":1000}]}]},"method":"legacy","transfers":[{"from":"a","to":"b","amount":10000},{"from":"c","to":"a","amount":15000},{"from":"d","to":"a","amount":10000}]},
+    {"name":"net-paid","patch":{"settlementMethod":"net","payments":[{"id":"new","from":"c","to":"a","amount":15000}]},"method":"net","transfers":[{"from":"d","to":"b","amount":10000}]},
+    {"name":"net-voided","patch":{"settlementMethod":"net","payments":[{"id":"new","from":"c","to":"a","amount":15000,"voided":true}]},"method":"net","transfers":[{"from":"c","to":"a","amount":15000},{"from":"d","to":"b","amount":10000}]},
+    {"name":"completed-legacy","patch":{"closed":true,"settlementFinalized":true,"payments":[{"id":"p1","from":"c","to":"a","amount":15000},{"id":"p2","from":"d","to":"b","amount":10000}]},"method":"legacy","transfers":[]}
+  ]
+}

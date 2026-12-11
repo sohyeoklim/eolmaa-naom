@@ -9,6 +9,7 @@ function screen(account) {
     useCallback:callback=>callback,
   };
   const imports={react,'react-native':{Text:'Text',View:'View'},'expo-router':{useRouter:()=>({push(){}}),useFocusEffect:callback=>{focus=callback;}},
+    '../../features/user/hooks/AuthProvider':{useAuth:()=>({session:{user:{id:'user'}}})},
     '../../features/group/components/InvitationInbox':'InvitationInbox','../../features/group/components/GroupsList':'GroupsList',
     '../../features/group/components/CreateGroupSheet':'CreateGroupSheet','../../shared/components/ui':{Button:'Button'},'../../shared/components/ui/Sheet':'Sheet',
     '../../shared/theme/tokens':{textStyles:{}},'../../features/account/hooks/AccountProvider':{useAccount:()=>account,useAccountRefreshBlock(){}},'../../shared/components/feedback':{Banner:'Banner'},

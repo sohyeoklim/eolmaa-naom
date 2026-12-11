@@ -6,13 +6,14 @@ import java.util.*;
 import kr.jeongchongmu.settlement.dto.SettlementTransfer;
 import tools.jackson.databind.JsonNode;
 
-/** Matches settlement.js, including participant order and cancellation of circular debts. */
+/** Matches settlement.js: versioned net plans, legacy debts and confirmed payments. */
 public final class SettlementCalculation {
     public static final long MAX_WON = 9_007_199_254_740_991L;
     private static final BigInteger RATIO_SCALE = BigInteger.valueOf(10_000);
 
     private record Part(int member, long amount, long remainder) {}
     private record Frame(int member, Iterator<Integer> targets) {}
+    private record NetPosition(int member, BigInteger amount) {}
 
     private final List<String> ids = new ArrayList<>();
     private final Map<String, Integer> positions = new HashMap<>();
@@ -30,6 +31,38 @@ public final class SettlementCalculation {
     public static List<SettlementTransfer> transfers(JsonNode event) {
         check(event.path("people").isArray() && event.path("expenses").isArray());
         return new SettlementCalculation(event.path("people")).calculate(event);
+    }
+
+    public static String method(JsonNode event) {
+        if (event.has("settlementMethod")) {
+            String method=event.path("settlementMethod").asText();
+            check(Set.of("net","legacy").contains(method));
+            return method;
+        }
+        if(event.path("settlementFinalized").asBoolean()||!event.path("payments").isEmpty())return "legacy";
+        for(var revision:event.path("revisions"))if(!revision.path("payments").isEmpty())return "legacy";
+        return "net";
+    }
+
+    private void netPlan(long[] paid,long[] owed) {
+        var payers=new ArrayList<NetPosition>();var receivers=new ArrayList<NetPosition>();
+        for(int i=0;i<ids.size();i++){
+            var balance=BigInteger.valueOf(paid[i]).subtract(BigInteger.valueOf(owed[i]));
+            if(balance.signum()<0)payers.add(new NetPosition(i,balance.negate()));
+            if(balance.signum()>0)receivers.add(new NetPosition(i,balance));
+            debts.get(i).clear();
+        }
+        var order=Comparator.comparing(NetPosition::amount).reversed().thenComparingInt(NetPosition::member);
+        while(!payers.isEmpty()&&!receivers.isEmpty()){
+            payers.sort(order);receivers.sort(order);
+            int from=0,to=0;boolean matched=false;
+            for(int i=0;i<payers.size()&&!matched;i++)for(int j=0;j<receivers.size();j++)if(payers.get(i).amount().equals(receivers.get(j).amount())){from=i;to=j;matched=true;break;}
+            var payer=payers.get(from);var receiver=receivers.get(to);var amount=payer.amount().min(receiver.amount());
+            addDebt(payer.member(),receiver.member(),amount);
+            if(payer.amount().equals(amount))payers.remove(from);else payers.set(from,new NetPosition(payer.member(),payer.amount().subtract(amount)));
+            if(receiver.amount().equals(amount))receivers.remove(to);else receivers.set(to,new NetPosition(receiver.member(),receiver.amount().subtract(amount)));
+        }
+        check(payers.isEmpty()&&receivers.isEmpty());
     }
 
     /** Individual consumption uses original expense shares, independently of payments. */
@@ -79,6 +112,7 @@ public final class SettlementCalculation {
                 addDebt(i, payer, BigInteger.valueOf(shares[i]));
             }
         }
+        if(method(event).equals("net"))netPlan(paid,owed);
         for (var payment : event.path("payments")) {
             if (payment.path("voided").asBoolean()) continue;
             int from = member(payment.path("from").asText()), to = member(payment.path("to").asText());

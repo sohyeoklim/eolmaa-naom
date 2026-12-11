@@ -1,13 +1,29 @@
+export const welcomeBenefits = [
+  {id:'alcohol',icon:'beer-outline',title:'술 안 마신 친구 몫도 따로',description:'음식값은 함께, 술값은 마신 사람끼리 나눠요.'},
+  {id:'changes',icon:'refresh-outline',title:'뒤늦게 추가한 택시비도 반영',description:'지출을 추가하거나 바꾸면 각자의 부담액과 주고받을 돈을 다시 계산해요.'},
+  {id:'ledger',icon:'book-outline',title:'내 몫은 가계부에 자동으로',description:'모임에서 내가 부담한 금액도 가계부에 함께 보여요. 다시 적을 필요 없어요.'},
+] as const;
+
+// Public example only: the preview uses the same calculation as actual group settlements.
+export const welcomeSettlementExample = {
+  people:[{id:'me',name:'나'},{id:'garam',name:'가람'},{id:'narae',name:'나래'}],
+  expenses:[
+    {id:'meal',name:'식사',payer:'me',amount:60000,items:[{mode:'equal',amount:60000,people:['me','garam','narae']}]},
+    {id:'cafe',name:'카페',payer:'garam',amount:18000,items:[{mode:'equal',amount:18000,people:['me','garam','narae']}]},
+    {id:'taxi',name:'택시',payer:'narae',amount:12000,items:[{mode:'equal',amount:12000,people:['garam','narae']}]},
+  ],
+};
+
 export const guideFeatures = [
   {
     id: 'group', number: '01', icon: 'people-outline', label: '모임 생성 및 지출',
     title: '함께 쓴 돈,\n각자의 몫까지 깔끔하게.',
     description: '친구들과 모임을 만들고 누가 얼마를 결제했는지 기록해요. 지출마다 함께 나눌 사람을 고르면 각자의 부담금을 계산해요.',
-    highlights: ['균등 N빵 · 금액 · 비율 분담', '술값 제외 · 이건 내가 살게', '받을 돈 · 보낼 돈 확인'],
+    highlights: ['균등 N빵 · 메뉴별 · 비율 분담', '술값 제외 · 이건 내가 살게', '받을 돈 · 보낼 돈 확인'],
     details: [
       ['모임 만들기', '모임 이름과 날짜를 정하고 함께할 멤버를 추가해요.'],
       ['지출 기록', '결제자·금액·날짜·카테고리를 입력하고, 지출마다 나눌 사람을 선택해요.'],
-      ['다양한 분담', '똑같이 나누거나 사람별 금액, 60:40 같은 비율로 나눌 수 있어요.'],
+      ['다양한 분담', '똑같이 나누거나 메뉴마다 계산할 멤버를 고르고, 60:40 같은 비율로 나눌 수 있어요.'],
       ['상황별 계산', '술값은 마신 사람끼리 나누고, 내가 사준 비용은 다른 사람에게 청구하지 않아요.'],
       ['정산 관리', '진행 중에는 중간정산을 보고, 종료 후에는 최종정산·입금 확인·정산 완료를 진행해요. 결과를 복사해 전달할 수도 있어요.'],
     ],

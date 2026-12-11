@@ -21,7 +21,7 @@ public class LegalService {
  public LegalService(JdbcTemplate jdbc,ObjectMapper mapper,TestLegalDocuments testDocuments){this.jdbc=jdbc;this.mapper=mapper;this.testDocuments=testDocuments;}
 
  public List<Map<String,Object>> current(){
-  var all=jdbc.queryForList("SELECT * FROM legal_document WHERE published=TRUE AND effective_at<=? ORDER BY effective_at DESC,created_at DESC",ServiceValues.now());
+  var all=jdbc.queryForList("SELECT * FROM legal_document WHERE published=TRUE AND effective_at<=? ORDER BY effective_at DESC,created_at DESC,version DESC,id DESC",ServiceValues.now());
   var chosen=new LinkedHashMap<String,Map<String,Object>>();for(var row:all)chosen.putIfAbsent((String)row.get("document_type"),view(row));
   if(chosen.isEmpty()&&!formalRegistrationOnly())for(var row:testDocuments.current())chosen.putIfAbsent((String)row.get("document_type"),view(row));
   return new ArrayList<>(chosen.values());
@@ -34,7 +34,7 @@ public class LegalService {
   var current=current();if(!formalRegistrationOnly())return current;
   var documents=new LinkedHashMap<String,Map<String,Object>>();for(var document:current)documents.put((String)document.get("type"),document);
   for(String type:List.of("terms","privacy"))if(!documents.containsKey(type)){
-   var candidates=jdbc.queryForList("SELECT * FROM legal_document WHERE document_type=? AND version<>? ORDER BY created_at DESC LIMIT 1",type,TestLegalDocuments.VERSION);
+   var candidates=jdbc.queryForList("SELECT * FROM legal_document WHERE document_type=? AND version<>? ORDER BY created_at DESC,version DESC,id DESC LIMIT 1",type,TestLegalDocuments.VERSION);
    if(!candidates.isEmpty())documents.put(type,view(candidates.getFirst()));
   }
   return new ArrayList<>(documents.values());
@@ -42,7 +42,7 @@ public class LegalService {
  Map<String,Object> view(Map<String,Object> row){var result=new LinkedHashMap<String,Object>();for(String f:List.of("id","version","title","body"))result.put(f,row.get(f));result.put("type",row.get("document_type"));result.put("required",Set.of("terms","privacy").contains(row.get("document_type"))||ServiceValues.bool(row.get("consent_required")));result.put("reconfirm",ServiceValues.bool(row.get("reconfirm")));result.put("published",ServiceValues.bool(row.get("published")));result.put("testDocument",TestLegalDocuments.isTestDocument(row));result.put("effectiveAt",ServiceValues.time(row.get("effective_at")));return result;}
  public Map<String,Object> document(String type,String version){
   if(version==null)return current().stream().filter(d->type.equals(d.get("type"))).findFirst().orElseGet(()->{
-   var drafts=jdbc.queryForList("SELECT * FROM legal_document WHERE document_type=? AND version<>? ORDER BY created_at DESC LIMIT 1",type,TestLegalDocuments.VERSION);
+   var drafts=jdbc.queryForList("SELECT * FROM legal_document WHERE document_type=? AND version<>? ORDER BY created_at DESC,version DESC,id DESC LIMIT 1",type,TestLegalDocuments.VERSION);
    if(drafts.isEmpty())throw ServiceValues.error(HttpStatus.NOT_FOUND,"문서를 찾을 수 없어요.");return view(drafts.getFirst());});
   var rows=jdbc.queryForList("SELECT * FROM legal_document WHERE document_type=? AND version=? AND (published=TRUE OR (? AND version=?))",type,version,testDocuments.enabled()&&!formalRegistrationOnly(),TestLegalDocuments.VERSION);
   if(rows.isEmpty())throw ServiceValues.error(HttpStatus.NOT_FOUND,"문서를 찾을 수 없어요.");return view(rows.getFirst());
@@ -71,7 +71,7 @@ public class LegalService {
  public void validatePublicName(String name){if(name==null)return;var rows=jdbc.queryForList("SELECT payload FROM service_configuration WHERE config_key='moderation'",String.class);if(rows.isEmpty())return;for(var word:mapper.readTree(rows.getFirst()).path("blockedWords"))if(!word.asText().isBlank()&&name.toLowerCase(Locale.ROOT).contains(word.asText().toLowerCase(Locale.ROOT)))throw ServiceValues.error(HttpStatus.BAD_REQUEST,"성명에 부적절한 표현이 포함되어 있어요.");}
  public void validateOptionalProfile(String user,String birth,String gender){if((birth==null||birth.isBlank())&&(gender==null||gender.isBlank()))return;var optional=current().stream().filter(d->"optional_profile".equals(d.get("type"))).findFirst();if(optional.isEmpty()||jdbc.queryForObject("SELECT COUNT(*) FROM user_consent WHERE user_id=? AND document_id=? AND withdrawn_at IS NULL",Integer.class,user,optional.get().get("id"))==0)throw ServiceValues.error(HttpStatus.BAD_REQUEST,"생년월일·성별을 새로 저장하려면 약관 동의 관리에서 선택 정보 수집에 동의해 주세요.");}
  public static void requirePostingConsent(JdbcTemplate jdbc,String user){
-  var documents=jdbc.queryForList("SELECT id,reconfirm FROM legal_document WHERE document_type='terms' AND published=TRUE AND effective_at<=? ORDER BY effective_at DESC,created_at DESC LIMIT 1",ServiceValues.now());if(documents.isEmpty())return;
+  var documents=jdbc.queryForList("SELECT id,reconfirm FROM legal_document WHERE document_type='terms' AND published=TRUE AND effective_at<=? ORDER BY effective_at DESC,created_at DESC,version DESC,id DESC LIMIT 1",ServiceValues.now());if(documents.isEmpty())return;
   var current=documents.getFirst();boolean reconfirm=ServiceValues.bool(current.get("reconfirm"));
   String sql="SELECT COUNT(*) FROM user_consent c JOIN legal_document d ON d.id=c.document_id WHERE c.user_id=? AND d.document_type='terms' AND d.published=TRUE AND c.withdrawn_at IS NULL"+(reconfirm?" AND d.id=?":"");
   int count=reconfirm?jdbc.queryForObject(sql,Integer.class,user,current.get("id")):jdbc.queryForObject(sql,Integer.class,user);

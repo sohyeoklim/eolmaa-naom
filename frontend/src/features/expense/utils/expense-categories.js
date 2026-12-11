@@ -26,4 +26,26 @@ const customCategory = (id,custom=[],snapshotLabel='') => {
 };
 const expenseCategory = (id,custom=[],snapshotLabel='') => expenseCategories.find(category => category.id === id) || customCategory(id,custom,snapshotLabel) || uncategorized;
 const selectableExpenseCategories = (custom=[],current='') => [...expenseCategories,...custom.filter(category=>category.kind==='expense'&&(!category.archived||category.id===current)).map(category=>customCategory(category.id,custom))];
-module.exports = { expenseCategories, expenseCategory, alcoholCategoryId,selectableExpenseCategories };
+function expenseFavoriteIds(configured,custom=[]) {
+  const ids=Array.isArray(configured)?configured:['meal','drinks','cafe'];
+  return [...new Set(ids)].filter(id=>{
+    const category=expenseCategory(id,custom);
+    return category.id&&!category.archived;
+  }).slice(0,3);
+}
+function toggleExpenseFavorite(configured,id,custom=[]) {
+  const ids=expenseFavoriteIds(configured,custom),category=expenseCategory(id,custom);
+  if(!category.id||category.archived)throw Error('사용 가능한 카테고리를 선택해 주세요.');
+  if(ids.includes(id))return ids.filter(value=>value!==id);
+  if(ids.length>=3)throw Error('자주 쓰는 카테고리는 3개까지예요. 기존 별표 하나를 해제해 주세요.');
+  return [...ids,id];
+}
+function expenseShortcuts(favorites,current,custom=[],snapshotLabel='') {
+  const ids=[...favorites],selected=expenseCategory(current,custom,snapshotLabel);
+  if(selected.id&&!ids.includes(selected.id)){
+    if(ids.length===3)ids.pop();
+    ids.push(selected.id);
+  }
+  return ids.map(id=>expenseCategory(id,custom,id===current?snapshotLabel:''));
+}
+module.exports = { expenseCategories, expenseCategory, alcoholCategoryId,selectableExpenseCategories,expenseFavoriteIds,toggleExpenseFavorite,expenseShortcuts };

@@ -72,3 +72,21 @@ test('저장소 쓰기가 거부되면 로그인을 저장했다고 처리하지
   await assert.rejects(sessionStore(storage).save('test-token'), /unavailable/);
   assert.equal(await sessionStore(storage).load(), null);
 });
+
+test('웹의 영구 저장소를 공유하는 새 탭과 재실행은 동일한 세션을 복원한다',async()=>{
+ const storage=browserStorage(),first=sessionStore(storage),second=sessionStore(storage);
+ await first.save('persistent');assert.equal(await second.load(),'persistent');
+ await second.clear('persistent');assert.equal(await first.load(),null);
+});
+
+test('탭 단위 기존 세션을 한 번 이전하고 로그아웃 후에는 이전 세션을 복원하지 않는다',async()=>{
+ const local=browserStorage(),legacy=browserStorage();await sessionStore(legacy).save('old');
+ const {load,clear}=createSessionStore({apiUrl,getStorage:()=>local,getLegacyStorage:()=>legacy});
+ assert.equal(await load(),'old');assert.equal(legacy.getItem(key),null);
+ assert.equal(await sessionStore(local).load(),'old');await clear('old');assert.equal(await load(),null);
+});
+
+test('이전 계정의 늦은 만료 처리는 다른 탭에서 저장한 새 세션을 삭제하지 않는다',async()=>{
+ const storage=browserStorage(),store=sessionStore(storage);await store.save('new');
+ await store.clear('old');assert.equal(await store.load(),'new');
+});

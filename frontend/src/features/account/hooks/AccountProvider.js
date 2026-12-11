@@ -7,7 +7,7 @@ import { memberFriendsApi } from '../../friend/api/member-friends';
 import { confirm, uid, validDate } from '../../../shared/utils/workspace';
 const { createAccountStore, emptyData } = require('../utils/account-store');
 const { eventPeople, closeEvent } = require('../../group/utils/event-draft');
-const { settle } = require('../../settlement/utils/settlement');
+const { settleEvent } = require('../../settlement/utils/settlement');
 const { recordTransfer, voidTransfer, finalizeSettlement: finalize } = require('../../settlement/utils/payment-records');
 const {emptySharing,accountView}=require('../../group/utils/shared-groups');
 const { emptyMemberFriends, selectableFriends } = require('../../friend/utils/member-friends');
@@ -230,7 +230,7 @@ export default function AccountProvider({ children }) {
     if (!validDate(form.start)) throw Error('올바른 시작일을 선택해 주세요.');
     if (form.type === '여행' && (!validDate(form.end) || form.end < form.start)) throw Error('종료일은 시작일과 같거나 늦어야 해요.');
     if (people.length < 2) throw Error('함께할 친구를 한 명 이상 추가해 주세요.');
-    const event = { id: uid(), type: form.type, name: form.name.trim(), start: form.start, end: form.type === '여행' ? form.end : form.start, people, expenses: [], payments: [], revisions: [], closed: false, dirty: false };
+    const event = { id: uid(), type: form.type, name: form.name.trim(), start: form.start, end: form.type === '여행' ? form.end : form.start, people, expenses: [], payments: [], revisions: [], closed: false, dirty: false, settlementMethod: 'net' };
     Object.assign(event, travelSettings(form));
     await commitGroupChange(data=>({ ...data, events: [event, ...data.events] }));
     if (selected.some(person => person.friendshipId)) refreshSharing();
@@ -275,7 +275,7 @@ export default function AccountProvider({ children }) {
   const requestInterimSettlement = async id => {
     await storeRef.current.commit(latest => {
       const current = latest.events.find(value => value.id === id);
-      if (!current || current.closed || current.interimSettlementRequested || !settle(current.people, current.expenses, current.payments).transfers.length)
+      if (!current || current.closed || current.interimSettlementRequested || !settleEvent(current).transfers.length)
         throw Error('모임의 최신 정산 내역을 확인해 주세요.');
       return { ...latest, events: latest.events.map(value => value.id === id ? { ...value, interimSettlementRequested: true } : value) };
     });

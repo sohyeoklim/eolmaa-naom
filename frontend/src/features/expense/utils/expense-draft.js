@@ -4,7 +4,9 @@ const { validateRatios } = require('./ratio-split');
 const { alcoholCategoryId, expenseCategory } = require('./expense-categories');
 const {initialExpenseDate}=require('./expense-dates');
 
-const expenseError = (field, message) => Object.assign(Error(message), { field });
+const EXPENSE_NAME_MAX=100;
+const LARGE_EXPENSE_WON=10000000;
+const expenseError = (field, message,details={}) => Object.assign(Error(message), { field,...details });
 
 function createExpenseDraft(event,expense,{id,itemId,date,roundId}={}) {
   if(expense)return JSON.parse(JSON.stringify(expense));
@@ -34,7 +36,7 @@ function replaceBaseSplitItems(draft,items,patch={}) {
 function setAlcoholCondition(draft,enabled,item) {
   if(enabled===hasAlcoholSplit(draft))return draft;
   if(enabled)return {...draft,alcoholSplit:true,items:[...draft.items,{...item,name:'술값',mode:'equal',people:alcoholParticipants(draft.items),exempt:[]}]};
-  const items=baseSplitItems(draft),simple=draft.splitMode!=='segments'&&items.length===1&&items[0].mode!=='direct';
+  const items=baseSplitItems(draft),simple=!['segments','menus'].includes(draft.splitMode)&&items.length===1&&items[0].mode!=='direct';
   return {...migrateAlcoholDraft(draft),alcoholSplit:undefined,items:items.map(value=>({...value,...(simple?{amount:draft.amount,...(value.name==='공동 비용'?{name:''}:{})}:{})}))};
 }
 
@@ -70,7 +72,7 @@ function syncDirectTotal(draft, preserveEnteredAmount = false) {
 }
 
 function splitExpenseTotal(draft) {
-  if (draft.sponsored || draft.splitMode !== 'segments') return directExpenseTotal(draft);
+  if (draft.sponsored || !['segments','menus'].includes(draft.splitMode)) return directExpenseTotal(draft);
   const values = draft.items.map(item => String(item.amount).trim() === '' ? 0 : number(item.amount));
   const total = values.reduce((sum, value) => sum + value, 0);
   return values.every(Number.isSafeInteger) && Number.isSafeInteger(total) ? total : NaN;
@@ -94,7 +96,7 @@ function alcoholSplitItems(draft, total) {
   if (!exempt.length) throw expenseError('alcoholMembers', '술을 마시지 않은 멤버를 선택해 주세요.');
   if (new Set(exempt).size !== exempt.length || exempt.some(id => !people.includes(id))) throw expenseError('alcoholMembers', '술을 마시지 않은 멤버는 함께 나눌 멤버 중에서 선택해 주세요.');
   if (people.every(id => exempt.includes(id))) throw expenseError('alcoholMembers', '술값을 나눌 멤버가 한 명 이상 있어야 해요.');
-  const simple=draft.splitMode!=='segments'&&common.length===1&&common[0].mode!=='direct';
+  const simple=!['segments','menus'].includes(draft.splitMode)&&common.length===1&&common[0].mode!=='direct';
   return [
     ...common.map(item=>({...item,name:item.name||(common.length===1?'공동 비용':''),...(simple?{amount:total-alcoholAmount}:{})})),
     { ...alcohol, id: alcohol.id, name: '술값', mode: 'equal', amount: alcoholAmount, people, exempt, shares: {} },
@@ -112,6 +114,7 @@ function normalizeExpense(draft) {
       const shares = directShares(item);
       return {
         ...item,
+        ...(draft.splitMode==='menus'?{name:item.name?.trim()}:{}),
         amount: item.mode === 'direct' ? sumShares(shares) : number(item.amount),
         shares,
       };
@@ -129,13 +132,29 @@ function directItems(items, order) {
 }
 
 function validateExpenseDraft(draft, order) {
-  if (!draft.name.trim()) throw expenseError('name', '지출 이름을 입력해 주세요.');
   const amount = number(draft.amount);
   if (String(draft.amount).trim() === '') throw expenseError('amount', '총 결제 금액을 입력해 주세요.');
   if (!Number.isSafeInteger(amount) || amount <= 0) throw expenseError('amount', '총 결제 금액은 0원보다 큰 정수로 입력해 주세요.');
-  if (!expenseCategory(draft.category,[],draft.categoryLabel).id) throw expenseError('category', '카테고리를 선택해 주세요.');
   if (!order.includes(draft.payer)) throw expenseError('payer', '결제한 멤버를 선택해 주세요.');
+  let laterError;
+  try{validateExpenseSplit(draft,order,amount);}
+  catch(error){if(error.field?.startsWith('alcohol')||error.field==='category')laterError=error;else throw error;}
+  if (!draft.name.trim()) throw expenseError('name', '지출 이름을 입력해 주세요.');
+  if(draft.name.trim().length>EXPENSE_NAME_MAX)throw expenseError('name',`지출 이름은 ${EXPENSE_NAME_MAX}자 이내로 입력해 주세요.`);
+  if (!expenseCategory(draft.category,[],draft.categoryLabel).id) throw expenseError('category', '카테고리를 선택해 주세요.');
+  if(laterError)throw laterError;
+}
+function validateExpenseSplit(draft,order,amount) {
   if (draft.sponsored) return;
+  if (draft.splitMode === 'menus') {
+    baseSplitItems(draft).forEach((item,index)=>{
+      if(!item.name?.trim())throw expenseError('split',`메뉴 ${index+1}의 메뉴명을 입력해 주세요.`,{inputKey:`menu:${item.id}:name`});
+      if(item.name.trim().length>EXPENSE_NAME_MAX)throw expenseError('split',`메뉴명은 ${EXPENSE_NAME_MAX}자 이내로 입력해 주세요.`,{inputKey:`menu:${item.id}:name`});
+      const price=number(item.amount);
+      if(!Number.isSafeInteger(price)||price<0||(!draft.foreignPayment&&price===0))throw expenseError('split',`${item.name}의 가격을 0원보다 큰 정수로 입력해 주세요.`,{inputKey:`menu:${item.id}:amount`});
+      if(!(item.people||[]).some(id=>!(item.exempt||[]).includes(id)))throw expenseError('split',`${item.name}의 계산할 멤버를 한 명 이상 선택해 주세요.`);
+    });
+  }
   if (hasAlcoholSplit(draft)) {
     const items=normalizeExpense(draft).items;
     items.forEach(item=>{
@@ -162,4 +181,4 @@ function validateExpenseDraft(draft, order) {
   });
 }
 
-module.exports = { normalizeExpense, directItemTotal, directExpenseTotal, syncDirectTotal, splitExpenseTotal, syncSplitTotal, directItems, validateExpenseDraft, expenseError, hasAlcoholSplit, baseSplitItems, alcoholParticipants, migrateAlcoholDraft, replaceBaseSplitItems, setAlcoholCondition, createExpenseDraft };
+module.exports = { EXPENSE_NAME_MAX,LARGE_EXPENSE_WON,normalizeExpense, directItemTotal, directExpenseTotal, syncDirectTotal, splitExpenseTotal, syncSplitTotal, directItems, validateExpenseDraft, expenseError, hasAlcoholSplit, baseSplitItems, alcoholParticipants, migrateAlcoholDraft, replaceBaseSplitItems, setAlcoholCondition, createExpenseDraft };

@@ -7,6 +7,7 @@ import kr.jeongchongmu.settlement.service.SettlementCalculation;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /** Validates the same monetary records consumed by the app before storing an account revision. */
 final class AccountEventValidation {
@@ -23,6 +24,7 @@ final class AccountEventValidation {
     static void validate(JsonNode before, JsonNode event) {
         // Unchanged legacy records must not prevent saving a different group.
         if (event.equals(before)) return;
+        validateSettlementMethod(before,event);
         if (before != null && before.path("closed").asBoolean()) {
             require(event.path("closed").asBoolean(), HttpStatus.CONFLICT, "종료한 모임을 다시 열 수 없어요.");
             for (String field : List.of("expenses", "people", "rounds", "activeRoundId", "memberHistory"))
@@ -41,6 +43,10 @@ final class AccountEventValidation {
             rounds = identifiers(event.path("rounds"), "차수");
         }
         for (var expense : event.path("expenses")) {
+            JsonNode oldExpense=null;
+            if(before!=null)for(var old:before.path("expenses"))if(old.path("id").equals(expense.path("id"))){oldExpense=old;break;}
+            if(expense.has("name")&&(oldExpense==null||!oldExpense.path("name").equals(expense.path("name"))))
+                require(expense.path("name").isTextual()&&expense.path("name").asText().strip().length()<=100,"지출 이름은 100자 이내로 입력해 주세요.");
             date(expense.path("date"));
             member(expense.path("payer"), members);
             money(expense.path("amount"), true);
@@ -85,9 +91,45 @@ final class AccountEventValidation {
             money(payment.path("amount"), true);
             optionalBoolean(payment, "voided");
         }
-        try { SettlementCalculation.transfers(event); }
+        try {
+            validatePaymentHistory(before,event);
+            SettlementCalculation.transfers(event);
+        }
         catch (IllegalArgumentException | ArithmeticException error) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "지출의 금액·부담 비율·송금 기록을 확인해 주세요.");
+        }
+    }
+
+    private static void validateSettlementMethod(JsonNode before,JsonNode event) {
+        String method;
+        try{method=SettlementCalculation.method(event);}
+        catch(IllegalArgumentException error){throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"정산 방식을 확인해 주세요.");}
+        if(before==null)return;
+        boolean frozen=before.has("settlementMethod")||before.path("settlementFinalized").asBoolean()||!before.path("payments").isEmpty();
+        for(var revision:before.path("revisions"))if(!revision.path("payments").isEmpty())frozen=true;
+        require(!frozen||SettlementCalculation.method(before).equals(method),HttpStatus.CONFLICT,"입금 이력이 있는 모임의 정산 방식은 바꿀 수 없어요.");
+    }
+
+    private static void validatePaymentHistory(JsonNode before,JsonNode event) {
+        var old=new LinkedHashMap<String,JsonNode>();
+        if(before!=null)for(var payment:before.path("payments"))old.put(payment.path("id").asText(),payment);
+        var current=new HashMap<String,JsonNode>();
+        for(var payment:event.path("payments"))current.put(payment.path("id").asText(),payment);
+        for(var entry:old.entrySet()){
+            var next=current.get(entry.getKey());
+            require(next!=null,HttpStatus.CONFLICT,"기존 입금 기록은 삭제할 수 없어요. 확인 취소를 이용해 주세요.");
+            var original=((ObjectNode)entry.getValue()).deepCopy();var changed=((ObjectNode)next).deepCopy();
+            original.remove(List.of("voided","voidedAt"));changed.remove(List.of("voided","voidedAt"));
+            require(original.equals(changed)&&(!entry.getValue().path("voided").asBoolean()||next.path("voided").asBoolean()),HttpStatus.CONFLICT,"기존 입금 내역의 금액과 대상은 바꿀 수 없어요.");
+        }
+        if(!event.path("settlementMethod").asText().equals("net"))return;
+        var scratch=((ObjectNode)event).deepCopy();var payments=scratch.putArray("payments");
+        for(var payment:event.path("payments"))if(old.containsKey(payment.path("id").asText()))payments.add(payment);
+        for(var payment:event.path("payments"))if(!old.containsKey(payment.path("id").asText())){
+            require(!payment.path("voided").asBoolean(),HttpStatus.CONFLICT,"확인할 송금 내역을 다시 선택해 주세요.");
+            boolean matches=SettlementCalculation.transfers(scratch).stream().anyMatch(value->value.from().equals(payment.path("from").asText())&&value.to().equals(payment.path("to").asText())&&value.amount()==payment.path("amount").asLong());
+            require(matches,HttpStatus.CONFLICT,"송금 내역이 바뀌었어요. 최신 내역을 확인해 주세요.");
+            payments.add(payment);
         }
     }
 

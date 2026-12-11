@@ -42,7 +42,22 @@ public class ModerationService {
   String id=ServiceValues.id();jdbc.update("INSERT INTO moderation_report(id,user_id,group_id,member_id,expense_id,reason,detail,status,idempotency_key,context_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?,'received',?,?,?,?)",id,user,r.groupId(),r.memberId(),r.expenseId(),r.reason(),ServiceValues.text(r.detail(),3000,"신고 내용"),key,contextJson,ServiceValues.now(),ServiceValues.now());return id;
  }
  private boolean has(JsonNode array,String id){for(var n:array)if(id.equals(n.path("id").asText()))return true;return false;}
- public List<Map<String,Object>> reports(String user){return jdbc.queryForList("SELECT id,reason,status,resolution,created_at,updated_at FROM moderation_report WHERE user_id=? ORDER BY created_at DESC LIMIT 200",user);}
+ public List<Map<String,Object>> reports(String user){
+  var reports=jdbc.queryForList("SELECT id,reason,status,resolution,created_at,updated_at,context_json FROM moderation_report WHERE user_id=? ORDER BY created_at DESC LIMIT 200",user);
+  for(var report:reports){
+   Object snapshot=report.remove("context_json");
+   try{
+    var context=mapper.readTree(String.valueOf(snapshot));
+    String group=context.path("groupName").asText("");
+    String member=context.path("memberName").asText(""),expense=context.path("expense").path("name").asText("");
+    if(!group.isBlank())report.put("groupName",group);
+    if(!member.isBlank())report.put("targetName",member);
+    else if(!expense.isBlank())report.put("targetName",expense);
+    else if(!group.isBlank())report.put("targetName",group);
+   }catch(RuntimeException ignored){/* Legacy reports without a readable snapshot still show their status. */}
+  }
+  return reports;
+ }
  public List<Map<String,Object>> blocks(String user){return jdbc.queryForList("SELECT b.target_user_id AS id,u.nickname,b.created_at FROM user_block b JOIN `user` u ON u.id=b.target_user_id WHERE b.user_id=? ORDER BY b.created_at DESC",user);}
  @Transactional public void block(String user,String group,String member,String friendId){
   UserRepository.requireActive(jdbc,user);

@@ -1,9 +1,9 @@
 import React, { useEffect } from 'react';
-import { Stack } from 'expo-router';
+import { Stack,usePathname,useGlobalSearchParams } from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors, typography } from './shared/theme/tokens';
+import { colors, typography,layout } from './shared/theme/tokens';
 import { APP_DISPLAY_NAME } from './shared/theme/branding';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -13,24 +13,31 @@ import { Loading } from './shared/components/feedback';
 import ToastProvider from './shared/components/ui/ToastProvider';
 import AppVersionNotice from './features/user/components/AppVersionNotice';
 import CategoryProvider from './features/expense/hooks/CategoryProvider';
-import UserTestFeedback from './features/support/components/UserTestFeedback';
-import { View } from 'react-native';
+import { Platform,View } from 'react-native';
+import ConfirmationProvider from './shared/components/ui/ConfirmationProvider';
+const {safeReturnTo,currentReturnTo}=require('./features/user/utils/auth-return');
+const {pageTitle}=require('./pages/layouts/page-metadata');
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 export const unstable_settings = { anchor: '(tabs)' };
 
 function RootStack() {
   const { session, restoring } = useAuth();
+  const pathname=usePathname(),params=useGlobalSearchParams();
+  const returnTo=currentReturnTo(pathname,params);
+  const afterLogin=safeReturnTo(params.returnTo)||'/';
+  const title=pageTitle(pathname,params);
+  useEffect(()=>{if(Platform.OS==='web'&&typeof document!=='undefined'){document.title=`${title} · ${APP_DISPLAY_NAME}`;document.documentElement.lang='ko';}},[title]);
   if (restoring) return <SafeAreaView style={{flex:1,backgroundColor:colors.background}}><Loading label="로그인 상태를 확인하고 있어요"/></SafeAreaView>;
-  return <AccountProvider key={session?.token ?? 'signed-out'}>
+  return <ConfirmationProvider scope={`${session?.token??'signed-out'}:${pathname}`}><View style={{flex:1,width:'100%',maxWidth:session?layout.content:undefined,alignSelf:'center'}}><AccountProvider key={session?.token ?? 'signed-out'}>
     <CategoryProvider>
     <AppVersionNotice/>
-    <Stack screenOptions={{headerTitleStyle:{fontFamily:typography.semibold},headerTintColor:colors.textPrimary,headerStyle:{backgroundColor:colors.background},headerShadowVisible:false,contentStyle:{backgroundColor:colors.background}}}>
-      <Stack.Protected guard={!session} redirectTo="/">
+    <Stack screenOptions={{headerTitleAlign:'center',headerTitleStyle:{fontFamily:typography.semibold},headerTintColor:colors.textPrimary,headerStyle:{backgroundColor:colors.background},headerShadowVisible:false,contentStyle:{backgroundColor:colors.background}}}>
+      <Stack.Protected guard={!session} redirectTo={afterLogin}>
         <Stack.Screen name="welcome" options={{title:APP_DISPLAY_NAME,headerShown:false}}/>
         <Stack.Screen name="sign-in" options={{ title: APP_DISPLAY_NAME }}/>
       </Stack.Protected>
-      <Stack.Protected guard={!!session} redirectTo="/welcome">
+      <Stack.Protected guard={!!session} redirectTo={returnTo?{pathname:'/welcome',params:{returnTo}}:'/welcome'}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }}/>
         <Stack.Screen name="group/new" options={{ title: '새 모임' }}/>
         <Stack.Screen name="group/[id]" options={{ title: '모임 상세' }}/>
@@ -50,7 +57,7 @@ function RootStack() {
       <Stack.Screen name="+not-found" options={{ title: '페이지를 찾을 수 없어요' }}/>
     </Stack>
     </CategoryProvider>
-  </AccountProvider>;
+  </AccountProvider></View></ConfirmationProvider>;
 }
 
 export default function RootLayout() {
@@ -63,6 +70,6 @@ export default function RootLayout() {
   useEffect(() => { SplashScreen.hideAsync().catch(() => {}); }, []);
   return <SafeAreaProvider><ToastProvider><StatusBar style="dark"/>
     {!loaded && !error ? <SafeAreaView style={{flex:1,backgroundColor:colors.background}}><Loading label="서비스를 열고 있어요"/></SafeAreaView>
-      : <AuthProvider><View style={{flex:1}}><RootStack/><UserTestFeedback/></View></AuthProvider>}
+      : <AuthProvider><View style={{flex:1}}><RootStack/></View></AuthProvider>}
   </ToastProvider></SafeAreaProvider>;
 }

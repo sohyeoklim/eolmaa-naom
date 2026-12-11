@@ -141,8 +141,8 @@ test('여행 상세의 엔화 합계는 원래 결제액을 더하고 잔액은 
   assert.equal(yen.format(-1510), '¥150');
   assert.equal(yen.net(expenses[0], -463, 'b'), '¥50');
   const won = travelAmountDisplay('KRW');
-  assert.equal(won.total(expenses), '₩3,322');
-  assert.equal(won.net(expenses[0], -463, 'b'), '₩463');
+  assert.equal(won.total(expenses), '3,322원');
+  assert.equal(won.net(expenses[0], -463, 'b'), '463원');
 });
 
 test('달러 상세는 저장된 센트 분할과 환율 대기 상태를 정확히 표시한다', () => {
@@ -153,6 +153,10 @@ test('달러 상세는 저장된 센트 분할과 환율 대기 상태를 정확
   assert.equal(dollars.total([expense]), '$0.10');
   assert.equal(dollars.net(expense, 65, 'a'), '$0.05');
   assert.equal(dollars.net(expense, -65, 'b'), '$0.05');
+  const unequal={...expense,items:[{mode:'direct',foreignShares:{a:2,b:8}}]};
+  assert.equal(dollars.share(unequal,26,'a'),'$0.02');
+  assert.equal(dollars.share(unequal,105,'b'),'$0.08');
+  assert.equal(dollars.net(unequal,105,'a'),'$0.08');
   assert.equal(travelAmountDisplay('USD').format(1000), '$—');
   assert.equal(travelAmountDisplay('USD').format(0), '$0.00');
   assert.equal(travelAmountDisplay('USD', null, '1250').format(1000), '$0.80');

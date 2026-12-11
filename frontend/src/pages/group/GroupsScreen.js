@@ -9,8 +9,10 @@ import Sheet from '../../shared/components/ui/Sheet';
 import { textStyles } from '../../shared/theme/tokens';
 import { useAccount, useAccountRefreshBlock } from '../../features/account/hooks/AccountProvider';
 import { Banner } from '../../shared/components/feedback';
+import {useAuth} from '../../features/user/hooks/AuthProvider';
 
 export default function GroupsScreen() {
+  const {session}=useAuth();
   const { db, ready, pendingSaves, sharingBusy, refreshSharing, refreshNotifications, refreshMemberFriends, refreshAccount, accountRefreshing, accountRefreshError, deleteEmptyGroup, setToast } = useAccount();
   const [selection, setSelection] = useState(null);
   const [creating,setCreating]=useState(false);
@@ -43,7 +45,7 @@ export default function GroupsScreen() {
   }
 
   return <>
-    <Home events={db.events} header={<View><Banner message={accountRefreshError} onRetry={refreshing||accountRefreshing?undefined:refresh}/><InvitationInbox/></View>} onOpen={id => router.push({pathname:'/group/[id]',params:{id}})} onNew={() => setCreating(true)}
+    <Home events={db.events} userId={session?.user.id} onReviewMembers={()=>router.push('/spending')} header={<View><Banner message={accountRefreshError} onRetry={refreshing||accountRefreshing?undefined:refresh}/><InvitationInbox/></View>} onOpen={id => router.push({pathname:'/group/[id]',params:{id}})} onNew={() => setCreating(true)}
       onSettle={id => router.push({pathname:'/settle/[id]',params:{id}})}
       refreshing={refreshing} onRefresh={refresh} refreshEnabled={ready&&pendingSaves===0&&!selection&&!sharingBusy} deleteDisabled={busy||pendingSaves>0||sharingBusy||refreshing}
       onDeleteGroup={setSelection} onPastGroups={()=>router.push({pathname:'/account/groups',params:{filter:'completed'}})}/>

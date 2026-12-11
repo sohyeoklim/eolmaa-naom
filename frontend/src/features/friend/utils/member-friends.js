@@ -27,12 +27,13 @@ function friendMemberships(events, friend) {
   });
 }
 
-function friendBalance(memberships) {
-  const { settle, transferAmounts } = require('../../settlement/utils/settlement');
-  return memberships.reduce((total, { event, memberId }) => {
-    const amounts = transferAmounts(settle(event.people, event.expenses, event.payments).transfers, memberId);
-    return { receivable: total.receivable + amounts.receivable, payable: total.payable + amounts.payable };
-  }, { receivable: 0, payable: 0 });
+function friendBalance(memberships,userId) {
+  const {personalEventAmounts}=require('../../settlement/utils/personal-settlement');
+  return memberships.reduce((total,{event,memberId})=>{
+    const value=personalEventAmounts(event,userId,memberId);
+    if(!value.valid){(value.reason==='unlinked'?total.missingGroups:total.issues).push(event);return total;}
+    total.receivable+=value.receivable;total.payable+=value.payable;return total;
+  },{receivable:0n,payable:0n,missingGroups:[],issues:[]});
 }
 
 module.exports = { emptyMemberFriends, selectableFriends, friendMemberships, friendBalance, friendEmail, splitFriends };

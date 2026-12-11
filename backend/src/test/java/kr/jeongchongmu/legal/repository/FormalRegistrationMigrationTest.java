@@ -66,6 +66,7 @@ class FormalRegistrationMigrationTest {
             String originalBody=jdbc.queryForObject("SELECT body FROM legal_document WHERE id=?",String.class,original);
             jdbc.update("INSERT INTO user_consent(user_id,document_id,accepted_at) VALUES ('member',?,CURRENT_TIMESTAMP)",original);
             var migration=new kr.jeongchongmu.global.config.migration.V39__rename_service_brand();migration.migrate(context);migration.migrate(context);
+            jdbc.update("UPDATE legal_document SET effective_at='2026-12-07 15:00:00',created_at='2026-12-07 15:00:00' WHERE published=TRUE");
             var legal=new LegalService(jdbc,mapper);assertEquals(2,legal.current().size());
             for(var document:legal.current()){
                 assertEquals("2026-12-08.2",document.get("version"));assertEquals(false,document.get("reconfirm"));

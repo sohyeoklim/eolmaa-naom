@@ -8,7 +8,7 @@ export default function ScreenHeader({title,subtitle,trailing,safeTop=false,bran
   const insets=useSafeAreaInsets();
   return <View style={[s.header,brand&&s.brandHeader,{paddingTop:safeTop?insets.top+spacing.lg:spacing.lg}]}><View style={[s.inner,brand&&s.brandRow]}>
     {brand&&<View style={s.side}><BrandTitle compact/></View>}
-    <View style={s.copy}><Text accessibilityRole="header" numberOfLines={1} style={brand?s.tabTitle:s.title}>{title}</Text>{subtitle&&<Text style={[s.subtitle,brand&&s.centered]}>{subtitle}</Text>}</View>
+    <View style={s.copy}><Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={brand?s.tabTitle:s.title}>{title}</Text>{subtitle&&<Text style={[s.subtitle,brand&&s.centered]}>{subtitle}</Text>}</View>
     {brand?<View style={[s.side,s.end]}>{trailing&&<View style={s.actions}>{trailing}</View>}</View>:trailing&&<View style={s.actions}>{trailing}</View>}
   </View></View>;
 }

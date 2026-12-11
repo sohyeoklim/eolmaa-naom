@@ -1,6 +1,6 @@
 const {ledgerSummary} = require('./ledger');
 const {spendingRecords, spendingMemberId} = require('../../spending/utils/spending');
-const {settle} = require('../../settlement/utils/settlement');
+const {settleEvent} = require('../../settlement/utils/settlement');
 
 // One row per original group expense. Settlement snapshots and payments are not consumption.
 function integratedLedger(personalEntries, events, userId, month, today,custom=[]) {
@@ -33,7 +33,7 @@ function integratedLedger(personalEntries, events, userId, month, today,custom=[
     const member = spendingMemberId(event,userId);
     if (!member || event.settlementFinalized) continue;
     try {
-      for (const transfer of settle(event.people,event.expenses,event.payments || []).transfers) {
+      for (const transfer of settleEvent(event).transfers) {
         if (transfer.to === member) receivable += BigInt(transfer.amount);
         if (transfer.from === member) payable += BigInt(transfer.amount);
       }
