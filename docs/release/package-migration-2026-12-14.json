@@ -1,0 +1,131 @@
+{
+  "date": "2026-12-14",
+  "timezone": "Asia/Seoul",
+  "previousIdentifier": "com.jeongchongmu.app",
+  "androidPackage": "com.eolmaa.app",
+  "iosBundleIdentifier": "com.eolmaa.app",
+  "displayName": "얼마 나옴?",
+  "easProjectId": "f105fe99-3375-43c7-91ac-c3e5a12a0f35",
+  "firebase": {
+    "projectId": "eolmaa-f8ed0",
+    "androidAppId": "1:805076135519:android:6506cb9b97f1b865c275ea",
+    "clientConfigSha256": "caf47cd54d02cd350c020a749f255ddd60fa87664d2979c45f07227ebfd8659f",
+    "localConfigUpdated": true,
+    "easFileVariableUpdatedEnvironments": [
+      "production",
+      "preview"
+    ],
+    "previousFirebaseAppPreserved": true,
+    "serverKeyChanged": false
+  },
+  "validation": {
+    "frontendTestsPassed": 411,
+    "typescript": "passed",
+    "localStoreReadiness": "passed",
+    "expoNativeConfigIntrospection": "passed",
+    "actualNewAab": "built and verified",
+    "newDeviceQa": "not run",
+    "pushDelivery": "not tested"
+  },
+  "pending": [
+    "New Play app registration and closed test",
+    "Generated APK inspection, real Android device QA and actual push delivery",
+    "Final native AAR license review",
+    "Apple registration and signing for the new Bundle ID"
+  ],
+  "approvalReview": {
+    "status": "approved_by_user_after_initial_rejection",
+    "action": "Select production profile in EAS Android credentials setup",
+    "reason": "Signing credentials may be created or modified without explicit authorization",
+    "userAuthorizedActions": [
+      "Create and associate Android signing credentials",
+      "Associate existing FCM service account key",
+      "Build new production Android AAB"
+    ],
+    "resumed": true,
+    "initialAttemptStopped": true
+  },
+  "oldAab": {
+    "path": "frontend/dist/store-readiness/app-release.aab",
+    "package": "com.jeongchongmu.app",
+    "useForNewApp": false
+  },
+  "published": false,
+  "androidCredentials": {
+    "applicationIdentifier": "com.eolmaa.app",
+    "configuration": "Eolmaa Android production",
+    "isDefault": true,
+    "keystoreType": "JKS",
+    "keystoreCreated": true,
+    "certificateSha256": "B3:B2:7E:ED:CF:3A:BD:D0:C4:E1:16:01:56:2E:08:A2:C7:E6:E5:2D:D3:A1:C4:9C:63:DD:03:DB:E0:1B:DB:C7",
+    "fcmV1ServiceAccount": "expo-push-fcm@eolmaa-f8ed0.iam.gserviceaccount.com",
+    "fcmV1Associated": true,
+    "newFcmKeyCreated": false,
+    "playSubmissionServiceAccountAssigned": false
+  },
+  "androidBuild": {
+    "id": "cf3eed11-ef72-4fe4-b856-d0a7017812c8",
+    "status": "FINISHED",
+    "profile": "production",
+    "versionCode": 3,
+    "url": "https://expo.dev/accounts/jeongchongmu/projects/jeong-chongmu/builds/cf3eed11-ef72-4fe4-b856-d0a7017812c8",
+    "credentialsFrozenDuringBuild": true,
+    "artifactVerified": true,
+    "realDeviceTested": false,
+    "storeSubmitted": false,
+    "appVersion": "1.0.0",
+    "completedAt": "2026-12-14T10:26:44.328Z",
+    "artifactPath": "frontend/dist/package-migration/app-release.aab",
+    "bytes": 74128882,
+    "sha256": "6c64c185a011dbaa14f49f5973ee204f1fa1280ee6093520633f9e7e2f4ad99e",
+    "checks": {
+      "package": "com.eolmaa.app",
+      "versionCode": "3",
+      "versionName": "1.0.0",
+      "targetSdk": "36",
+      "debuggable": "",
+      "usesCleartextTraffic": "",
+      "displayNameMatches": true,
+      "firebaseAppIdMatches": true,
+      "permissions": [
+        "android.permission.INTERNET",
+        "android.permission.VIBRATE",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.WAKE_LOCK",
+        "com.google.android.c2dm.permission.RECEIVE",
+        "com.eolmaa.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+        "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
+        "com.sec.android.provider.badge.permission.READ",
+        "com.sec.android.provider.badge.permission.WRITE",
+        "com.htc.launcher.permission.READ_SETTINGS",
+        "com.htc.launcher.permission.UPDATE_SHORTCUT",
+        "com.sonyericsson.home.permission.BROADCAST_BADGE",
+        "com.sonymobile.home.permission.PROVIDER_INSERT_BADGE",
+        "com.anddoes.launcher.permission.UPDATE_COUNT",
+        "com.majeur.launcher.permission.UPDATE_BADGE",
+        "com.huawei.android.launcher.permission.CHANGE_BADGE",
+        "com.huawei.android.launcher.permission.READ_SETTINGS",
+        "com.huawei.android.launcher.permission.WRITE_SETTINGS",
+        "android.permission.READ_APP_BADGE",
+        "com.oppo.launcher.permission.READ_SETTINGS",
+        "com.oppo.launcher.permission.WRITE_SETTINGS",
+        "me.everything.badger.permission.BADGE_COUNT_READ",
+        "me.everything.badger.permission.BADGE_COUNT_WRITE"
+      ],
+      "forbiddenPermissionsPresent": [],
+      "certificateSha256": "B3:B2:7E:ED:CF:3A:BD:D0:C4:E1:16:01:56:2E:08:A2:C7:E6:E5:2D:D3:A1:C4:9C:63:DD:03:DB:E0:1B:DB:C7",
+      "signingCertificateMatchesEas": true,
+      "jarSignatureVerified": true,
+      "bundletoolValidationPassed": true,
+      "bundle16KbPackagingDeclared": true,
+      "nativeLibraries": 104,
+      "required64BitLibraries": 52,
+      "required64BitAligned": 52
+    },
+    "pushDeliveryTested": false
+  }
+}

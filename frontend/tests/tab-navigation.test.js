@@ -44,6 +44,7 @@ function focusedResult(screens,name){
   react:{use:()=>null,useMemo:fn=>fn(),useEffect:fn=>fn()},'../Route':{useRouteNode:()=>({contextKey:'/(tabs)/_layout'})},
   '../constants':{NOT_FOUND_ROUTE_NAME:'+not-found'},'../global-state/routingQueueContext':{useEnqueueRoutingIntent:()=>intent=>redirects.push(intent)},
   '../global-state/useRouterActions':{useRouterActions:()=>({})},'../layouts/GuardContext':{useResolvedGuard:()=>undefined},
+  '../layouts/blockedRoutes':{useBlockedReplacements:()=>undefined},
   '../link/preview/PreviewRouteContext':{useIsPreview:()=>false},'../matchers':{},'../react-navigation/core/useNavigationState':{},
   '../react-navigation/native':{useIsFocused:()=>true},'../react-navigation/routers/TabRouter':{TabActions:{replace:name=>({type:'REPLACE',payload:{name}})}},
   '../routeNode':{getValidInitialRouteName:()=>undefined},'../utils/orderRoutesByRouteNames':{orderRoutesByRouteNames:routes=>routes},
@@ -52,10 +53,18 @@ function focusedResult(screens,name){
  return {result,redirects};
 }
 
-test('installed Router reproduces the old href:null friends redirect to groups',()=>{
- const screens=appScreens().map(screen=>screen.name==='friends'?{...screen,options:{href:null}}:screen);
+test('installed Router redirects an explicitly hidden friends route to groups',()=>{
+ const screens=appScreens().map(screen=>screen.name==='friends'?{...screen,options:{hidden:true}}:screen);
  const {redirects}=focusedResult(sdkScreens(screens),'friends');
  assert.equal(redirects.length,1);assert.equal(redirects[0].payload.action.payload.name,'groups');
+});
+
+test('supported Router hides an href:null tab button while keeping its route reachable',()=>{
+ const screens=sdkScreens(appScreens().map(screen=>screen.name==='friends'?{...screen,options:{href:null}}:screen));
+ const {result,redirects}=focusedResult(screens,'friends');
+ assert.equal(redirects.length,0);
+ assert.equal(result.visibleRoutes[result.focusedIndex].name,'friends');
+ assert.equal(screens.find(screen=>screen.name==='friends').options.tabBarButton(),null);
 });
 
 test('friends, entry and legacy activity routes remain reachable without redirecting to groups',()=>{

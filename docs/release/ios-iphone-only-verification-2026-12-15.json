@@ -1,0 +1,294 @@
+{
+  "appName": "얼마 나옴?",
+  "bundleIdentifier": "com.eolmaa.app",
+  "version": "1.0.0",
+  "buildNumber": "4",
+  "minimumOS": "16.4",
+  "sdkName": "iphoneos27.1",
+  "xcodeVersion": "2710",
+  "deviceFamilies": [
+    1
+  ],
+  "executable": {
+    "cpuType": 16777228,
+    "platform": 2,
+    "minimumOS": "16.4.0",
+    "sdk": "27.1.0",
+    "signatureAlgorithm": "sha256",
+    "verifiedCodePages": 386
+  },
+  "entitlements": {
+    "application-identifier": "HA82PV8A28.com.eolmaa.app",
+    "aps-environment": "production",
+    "beta-reports-active": true,
+    "com.apple.developer.team-identifier": "HA82PV8A28",
+    "get-task-allow": false
+  },
+  "profileUuid": "e7baae64-a835-4950-8183-eaec6698df4c",
+  "privacyManifestCount": 13,
+  "privacyManifests": [
+    {
+      "path": "Payload/app.app/React-timing_privacy.bundle/PrivacyInfo.xcprivacy",
+      "manifest": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          }
+        ],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyTracking": false
+      }
+    },
+    {
+      "path": "Payload/app.app/ExpoConstants_privacy.bundle/PrivacyInfo.xcprivacy",
+      "manifest": {
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "path": "Payload/app.app/React-cxxreact_privacy.bundle/PrivacyInfo.xcprivacy",
+      "manifest": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
+          }
+        ],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyTracking": false
+      }
+    },
+    {
+      "path": "Payload/app.app/ExpoApplication_privacy.bundle/PrivacyInfo.xcprivacy",
+      "manifest": {
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "path": "Payload/app.app/PrivacyInfo.xcprivacy",
+      "manifest": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          }
+        ],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyTracking": false
+      }
+    },
+    {
+      "path": "Payload/app.app/ExpoNotifications_privacy.bundle/PrivacyInfo.xcprivacy",
+      "manifest": {
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "path": "Payload/app.app/RNWorklets_privacy.bundle/PrivacyInfo.xcprivacy",
+      "manifest": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          }
+        ],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyTracking": false
+      }
+    },
+    {
+      "path": "Payload/app.app/Frameworks/React.framework/PrivacyInfo.xcprivacy",
+      "manifest": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          }
+        ],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyTracking": false
+      }
+    },
+    {
+      "path": "Payload/app.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_folly.bundle/PrivacyInfo.xcprivacy",
+      "manifest": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
+          }
+        ],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyTracking": false
+      }
+    },
+    {
+      "path": "Payload/app.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_SocketRocket.bundle/PrivacyInfo.xcprivacy",
+      "manifest": {
+        "NSPrivacyAccessedAPITypes": [],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyTracking": false
+      }
+    },
+    {
+      "path": "Payload/app.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_glog.bundle/PrivacyInfo.xcprivacy",
+      "manifest": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
+          }
+        ],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyTracking": false
+      }
+    },
+    {
+      "path": "Payload/app.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_boost.bundle/PrivacyInfo.xcprivacy",
+      "manifest": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          }
+        ],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyTracking": false
+      }
+    },
+    {
+      "path": "Payload/app.app/Frameworks/ExpoFileSystem.framework/expo-file-system_ExpoFileSystem.bundle/PrivacyInfo.xcprivacy",
+      "manifest": {
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "0A2A.1",
+              "3B52.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "E174.1",
+              "85F4.1"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "checks": {
+    "iphoneOnlyDeviceFamily": true,
+    "bundleIdentifier": true,
+    "displayName": true,
+    "version": true,
+    "buildNumber": true,
+    "physicalDevice": true,
+    "sdkMeetsRequirement": true,
+    "noNonExemptEncryption": true,
+    "noCameraPermission": true,
+    "noMicrophonePermission": true,
+    "profileMatches": true,
+    "signedApplicationIdentifier": true,
+    "signedTeamIdentifier": true,
+    "signedProductionPush": true,
+    "debugDisabled": true,
+    "executablePageHashes": true,
+    "signedInfoPlistHash": true,
+    "signedResourceEnvelopeHash": true,
+    "signedEntitlementsHash": true,
+    "embeddedProfileCmsSignature": true,
+    "executableCmsSignature": true,
+    "executableSignerMatchesDistributionCertificate": true
+  },
+  "artifact": {
+    "path": "frontend/dist/ios-iphone-only/app-release.ipa",
+    "size": 22577545,
+    "sha256": "cef65db6ac1b38266f643ccf54670e76c374cf07fa9a5d92e9d1d22b6e5f8e35"
+  },
+  "limitations": [
+    "Full macOS codesign and device execution are not available on this Windows host; Apple upload validation and real-device QA remain separate."
+  ],
+  "buildId": "56b6a456-c2df-42cf-9ac0-d92817b8a920"
+}

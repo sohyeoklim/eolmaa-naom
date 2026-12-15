@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-15",
+  "purpose": "Publish the public support page registered in App Store Connect",
+  "status": "deployed_and_publicly_verified",
+  "supportUrl": "https://api.eolmaa.com/public/support",
+  "lastObservedHttpStatus": 200,
+  "sourceHead": "68ebb78c61d8145d5a1f57843b1b3583433a1130",
+  "includesUncommittedBackendChanges": true,
+  "jar": "backend/build/libs/jeongchongmu-api-0.1.0.jar",
+  "jarSha256": "f74c71648c01d96d894d9a4b247fbdd8564737b527e3de2399b23a81a1c659fb",
+  "validation": {
+    "gradleTestAndBootJar": "BUILD SUCCESSFUL; test task reused existing outputs",
+    "freshTargetedTests": {
+      "command": "gradlew.bat test --tests kr.jeongchongmu.support.controller.PublicSupportControllerTest --tests kr.jeongchongmu.global.config.BackendArchitectureTest --rerun-tasks",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0
+    }
+  },
+  "deployment": {
+    "performedBy": "user, following commands in this conversation",
+    "releaseDirectory": "/opt/jeongchongmu/.deploy-incoming/support-20261215-f74c7164",
+    "image": "jeongchongmu-api-support:20261215-f74c7164",
+    "backup": "/var/backups/jeongchongmu/jeongchongmu-20261215T062051Z-3569454.sql.gz",
+    "backupScope": "local only; script reported external storage not configured",
+    "uploadedJarSha256VerifiedByUser": true,
+    "migrationComparison": "No added or removed migrations. Differences in application.yml and SQL V1-V13 were line endings only. Compiled migration classes and dependency JARs were unchanged.",
+    "previousImageAndComposePathsRecorded": true,
+    "apiOnlyRecreated": true,
+    "finalizationConfirmedByUser": true,
+    "finalizationChecks": "Running API healthy and image ID matched the new image before promoting the staged JAR to the default deployment path and recording .last-deployment."
+  },
+  "publicVerification": {
+    "/health/ready": 200,
+    "/public/support": 200,
+    "/public/privacy": 200,
+    "/public/delete-account": 200,
+    "supportContactAndDeletionLinkPresent": true
+  },
+  "appStoreReview": "User reported submitting the app for review; current Apple review status has not been re-read.",
+  "blocker": null,
+  "notes": "jarSha256 identifies the user-verified deployed artifact, not any subsequent local rebuild. Direct assistant SSH access was previously blocked by automatic approval review; deployment was completed by the user in their own authenticated terminal."
+}

@@ -1,0 +1,15 @@
+{
+  "event": {
+    "id": "payer-offset", "name": "결제자 간 상계 검증", "start": "2026-12-09", "closed": false, "payments": [], "revisions": [],
+    "people": [{"id":"a","name":"결제자 A"},{"id":"b","name":"결제자 B"},{"id":"c","name":"참여자 C"}],
+    "expenses": [
+      {"id":"coffee","name":"커피","date":"2026-12-09","payer":"a","amount":8600,"items":[{"mode":"direct","amount":8600,"shares":{"a":2000,"b":3300,"c":3300}}]},
+      {"id":"burger-b","name":"버거킹","date":"2026-12-09","payer":"b","amount":3800,"items":[{"mode":"direct","amount":3800,"shares":{"b":2000,"c":1800}}]},
+      {"id":"burger-a","name":"버거킹","date":"2026-12-09","payer":"a","amount":18200,"items":[{"mode":"direct","amount":18200,"shares":{"a":5200,"c":13000}}]},
+      {"id":"dinner","name":"탕수육","date":"2026-12-09","payer":"a","amount":22800,"items":[{"mode":"equal","amount":22800,"people":["a","b","c"]}]}
+    ]
+  },
+  "totals": {"a":{"paid":49600,"owed":14800,"balance":34800},"b":{"paid":3800,"owed":12900,"balance":-9100},"c":{"paid":0,"owed":25700,"balance":-25700}},
+  "netTransfers": [{"from":"b","to":"a","amount":9100},{"from":"c","to":"a","amount":25700}],
+  "directTransfers": [{"from":"b","to":"a","amount":10900},{"from":"c","to":"a","amount":23900},{"from":"c","to":"b","amount":1800}]
+}

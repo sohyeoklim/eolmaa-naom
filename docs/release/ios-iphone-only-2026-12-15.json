@@ -1,0 +1,99 @@
+{
+  "date": "2026-12-15",
+  "timezone": "Asia/Seoul",
+  "appName": "얼마 나옴?",
+  "bundleIdentifier": "com.eolmaa.app",
+  "ascAppId": "6847094186",
+  "version": "1.0.0",
+  "targetBuildNumber": "4",
+  "supportsTablet": false,
+  "previousUniversalBuildNumber": "3",
+  "reason": "User requested removing native iPad support after screenshot size mismatch on iPad Air 4",
+  "browserInteraction": "user_only",
+  "buildAttempts": [
+    {
+      "id": "56b6a456-c2df-42cf-9ac0-d92817b8a920",
+      "version": "1.0.0",
+      "buildNumber": "4",
+      "status": "FINISHED"
+    }
+  ],
+  "ipaBuilt": true,
+  "testFlightUploaded": true,
+  "testFlightProcessingComplete": true,
+  "directAppleUpload": {
+    "uploadId": "31596c50-c8ca-456f-95bc-80455cf61c6c",
+    "fileId": "1f955342-277a-4f0d-a952-b26307154cb1",
+    "method": "App Store Connect Build Uploads API",
+    "committed": true,
+    "committedAtUtc": "2026-12-15T05:07:18.109Z",
+    "fileDeliveryState": "COMPLETE",
+    "errors": [],
+    "warnings": [],
+    "processingState": "COMPLETE",
+    "processingErrors": [],
+    "processingWarnings": []
+  },
+  "testFlightInternalTesting": {
+    "buildAssigned": true,
+    "assignedGroups": [
+      {
+        "id": "f0356c31-59a9-4a82-89ef-cd6a65c5dfce",
+        "name": "내부테스트"
+      }
+    ],
+    "internalBuildState": "IN_BETA_TESTING",
+    "externalBuildState": "READY_FOR_BETA_SUBMISSION"
+  },
+  "appReviewSubmitted": false,
+  "published": false,
+  "pending": [
+    "User uploads iPhone screenshots and completes store metadata; confirm no iPad screenshot requirement remains in selected version UI",
+    "Real-device testing and final App Review metadata"
+  ],
+  "validation": {
+    "frontendTestsPassed": 411,
+    "typescript": "passed",
+    "storeCheck": "passed",
+    "expoIntrospection": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.eolmaa.app"
+    },
+    "ipaVerification": "passed iPhone-only device family, SDK, permissions, code hashes and CMS signatures",
+    "ipaVerificationRecord": "docs/release/ios-iphone-only-verification-2026-12-15.json",
+    "appleBuildProcessing": "VALID",
+    "internalTesting": "IN_BETA_TESTING"
+  },
+  "buildId": "56b6a456-c2df-42cf-9ac0-d92817b8a920",
+  "buildNumber": "4",
+  "deviceFamilies": [
+    1
+  ],
+  "artifact": {
+    "path": "frontend/dist/ios-iphone-only/app-release.ipa",
+    "size": 22577545,
+    "sha256": "cef65db6ac1b38266f643ccf54670e76c374cf07fa9a5d92e9d1d22b6e5f8e35"
+  },
+  "appleBuilds": [
+    {
+      "id": "31596c50-c8ca-456f-95bc-80455cf61c6c",
+      "buildNumber": "4",
+      "processingState": "VALID",
+      "uploadedDate": "2026-12-14T21:08:09-08:00",
+      "expiresAt": "2027-03-14T22:08:09-07:00",
+      "usesNonExemptEncryption": false
+    }
+  ],
+  "userConfirmedStoreVersionSaved": "1.0.0",
+  "buildAndUploadCompletedAtUtc": "2026-12-15T05:10:46.396Z",
+  "appStoreVersion": {
+    "id": "f1c45693-05f4-4587-89b3-331756f1dfb5",
+    "versionString": "1.0.0",
+    "status": "PREPARE_FOR_SUBMISSION",
+    "selectedBuildId": "31596c50-c8ca-456f-95bc-80455cf61c6c",
+    "selectedBuildNumber": "4",
+    "userConfirmedSaved": true,
+    "apiVerified": true
+  },
+  "completedAtUtc": "2026-12-15T05:11:49.977Z"
+}

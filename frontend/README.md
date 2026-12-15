@@ -24,6 +24,8 @@ npx expo export --platform all --output-dir dist/monorepo-check
 
 EAS 명령도 `frontend/`에서 실행합니다. `app.json`, `eas.json`, `package.json`, 잠금 파일을 이 폴더에 함께 둡니다. 원격 빌드·제출·서명은 별도 작업입니다. [Expo의 앱 디렉터리 기준 빌드 안내](https://docs.expo.dev/build-reference/build-with-monorepos/)를 따릅니다.
 
+스토어 준비 상태는 `npm run store:check`로 검사합니다. [스토어 출시 안내](../docs/STORE-RELEASE.md)에 실제 연결·제출·기기 검증의 남은 항목을 정리했습니다. `app.config.js`는 `app.json`을 유지하면서 Android Firebase 설정 파일만 연결합니다. 로컬 `google-services.json`은 Git에서 제외하며 EAS에서는 `GOOGLE_SERVICES_JSON` 파일 환경변수를 사용합니다. 클라이언트 설정과 FCM v1 서비스 계정의 비밀 키는 서로 다릅니다.
+
 - `app/`: Expo Router 경로 연결.
 - `src/features/`: 기능별 UI·상태·API·타입·계산.
 - `src/shared/`: 여러 기능에서 함께 사용하는 코드.

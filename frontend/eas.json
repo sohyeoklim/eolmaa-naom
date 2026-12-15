@@ -3,6 +3,9 @@
   "build": {
     "development": {"environment":"development","distribution":"internal","android":{"buildType":"apk"}},
     "preview": {"environment":"preview","distribution":"internal","env":{"EXPO_PUBLIC_API_URL":"https://api.eolmaa.com"},"android":{"buildType":"apk"}},
-    "production": {"environment":"production","env":{"EXPO_PUBLIC_API_URL":"https://api.eolmaa.com"},"android":{"buildType":"app-bundle"}}
+    "production": {"environment":"production","distribution":"store","autoIncrement":true,"env":{"EXPO_PUBLIC_API_URL":"https://api.eolmaa.com","EXPO_PUBLIC_USER_TEST_FEEDBACK":"false"},"android":{"buildType":"app-bundle"}}
+  },
+  "submit": {
+    "production": {"ios":{"ascAppId":"6847094186","ascApiKeyPath":".secrets/ios/AuthKey_48V3DLCL26.p8","ascApiKeyId":"48V3DLCL26","ascApiKeyIssuerId":"1b81647e-b721-4858-8819-83f75ae9f00e"}}
   }
 }

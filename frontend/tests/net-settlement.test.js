@@ -6,8 +6,48 @@ const {personalEventAmounts,personalSettlementSummary}=require('../src/features/
 const {friendBalance}=require('../src/features/friend/utils/member-friends');
 const {createAccountStore}=require('../src/features/account/utils/account-store');
 const fixture=require('../../docs/testing/settlement-cases.json');
+const offsetCase=require('../../docs/testing/payer-offset-case.json');
+const {settlementReceipt}=require('../src/features/settlement/utils/settlement-receipt');
 const copy=value=>JSON.parse(JSON.stringify(value));
 const event=patch=>({...copy(fixture.event),...patch});
+
+test('다른 결제자가 받을 1,800원을 그 결제자의 보낼 돈에서 차감하며 자기 몫 2,000원을 중복 청구하지 않는다',()=>{
+ const model=copy(offsetCase.event),before=copy(model),result=settleEvent(model);
+ assert.deepEqual(result.totals,offsetCase.totals);assert.deepEqual(result.transfers,offsetCase.netTransfers);
+ const direct=settle(model.people,model.expenses,[],'legacy');
+ assert.deepEqual(direct.transfers,offsetCase.directTransfers);assert.deepEqual(direct.totals,result.totals);
+ // B owes A 3,300 + 7,600, and C owes B 1,800. Netting reduces B's
+ // payment by 1,800 while preserving everyone's final out-of-pocket cost.
+ assert.equal(3300+7600-1800,result.transfers.find(t=>t.from==='b').amount);
+ const payer=settlementReceipt(model,'b'),participant=settlementReceipt(model,'c');
+ assert.equal(payer.paid,3800n);assert.equal(payer.owed,12900n);assert.equal(payer.payable,9100);
+ assert.equal(payer.owedRows.find(row=>row.id==='burger-b').amount,2000);
+ assert.equal(payer.paidRows.find(row=>row.id==='burger-b').amount,3800);
+ assert.equal(participant.owed,25700n);assert.equal(participant.payable,25700);
+ for(const person of model.people){
+  const receive=result.transfers.filter(t=>t.to===person.id).reduce((sum,t)=>sum+t.amount,0);
+  const pay=result.transfers.filter(t=>t.from===person.id).reduce((sum,t)=>sum+t.amount,0);
+  assert.equal(result.totals[person.id].paid+pay-receive,result.totals[person.id].owed);
+ }
+ assert.deepEqual(model,before);
+});
+
+test('생성일로 방식을 결정하지 않고 미입금 과거 모임은 net, 명시 방식·기존 입금·취소 이력은 보존한다',()=>{
+ const original=copy(offsetCase.event);
+ assert.equal(settlementMethod(original),'net');assert.deepEqual(settleEvent(original).transfers,offsetCase.netTransfers);
+ const explicit={...original,settlementMethod:'legacy'};
+ assert.equal(settlementMethod(explicit),'legacy');assert.deepEqual(settleEvent(explicit).transfers,offsetCase.directTransfers);
+ const paid={id:'old',from:'c',to:'b',amount:1800};
+ const historical={...original,payments:[paid]};
+ assert.equal(settlementMethod(historical),'legacy');
+ assert.deepEqual(settleEvent(historical).transfers,[{from:'b',to:'a',amount:10900},{from:'c',to:'a',amount:23900}]);
+ assert.equal(settlementMethod({...original,payments:[{...paid,voided:true}]}),'legacy');
+ assert.equal(settlementMethod({...original,revisions:[{payments:[paid]}]}),'legacy');
+ let closed={...original,closed:true};
+ for(const [index,transfer] of [...offsetCase.netTransfers].reverse().entries())closed=recordTransfer(closed,transfer,`offset-${index}`,'2026-12-11');
+ assert.deepEqual(settleEvent(closed).transfers,[]);
+ assert.ok(Object.values(settleEvent(closed).totals).every(total=>total.balance===0));
+});
 
 for(const sample of fixture.cases)test(`공통 서버 대조 사례: ${sample.name}`,()=>{
  const model=event(sample.patch),before=copy(model);

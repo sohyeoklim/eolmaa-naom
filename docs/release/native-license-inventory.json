@@ -9,7 +9,6 @@
     "node_modules/@radix-ui/react-slot",
     "node_modules/@react-native/asset-utils",
     "node_modules/@react-native/js-polyfills",
-    "node_modules/@react-native/normalize-colors",
     "node_modules/@react-native/virtualized-lists",
     "node_modules/@ungap/structured-clone",
     "node_modules/abort-controller",
@@ -31,6 +30,7 @@
     "node_modules/expo-modules-jsi",
     "node_modules/expo-notifications",
     "node_modules/expo-router",
+    "node_modules/expo-router/node_modules/@react-native/normalize-colors",
     "node_modules/expo-secure-store",
     "node_modules/expo-splash-screen",
     "node_modules/expo-status-bar",
@@ -51,6 +51,7 @@
     "node_modules/react-native-screens",
     "node_modules/react-native-svg",
     "node_modules/react-native-worklets",
+    "node_modules/react-native/node_modules/@react-native/normalize-colors",
     "node_modules/regenerator-runtime",
     "node_modules/scheduler",
     "node_modules/stacktrace-parser",
@@ -62,31 +63,31 @@
   "evidence": [
     {
       "platform": "ios",
-      "map": "dist/spending-charts-check/_expo/static/js/ios/entry-8ee95f8a43805fccec40b1733e9efc65.hbc.map",
-      "sha256": "9609dcfa1da722eefc5de8d3e9d7f1c09dca97bcce53ff9ada91854cb9198c65",
-      "sourceCount": 1484
+      "map": "dist/store-readiness/release-export/_expo/static/js/ios/entry-0c862ab99f37a4fa287cd7711ec45ff6.hbc.map",
+      "sha256": "efd657f6245690881dd32a83d5df37910374670fc1431431579fb1fee86a39ab",
+      "sourceCount": 1534
     },
     {
       "platform": "android",
-      "map": "dist/spending-charts-check/_expo/static/js/android/entry-304e5401274f9cf535f5388c0b9a6c96.hbc.map",
-      "sha256": "d550cb01ce570d85639c60e2e15d6be391942ea1fd981e8e30888ba43909cf23",
-      "sourceCount": 1479
+      "map": "dist/store-readiness/release-export/_expo/static/js/android/entry-71764dac753f5a622f345cf2f72be3af.hbc.map",
+      "sha256": "aa6e68685ad12af6286e03cc9c74e324c6090935e4471bcb0f6f6d1315e5c7c6",
+      "sourceCount": 1529
     },
     {
       "linking": "autolink-android",
-      "sha256": "b98148abce6822903f12ff7a9bac16b7f2d6b7b38aac21adfca87da98b556f9e"
+      "sha256": "b9a3ad4d4ea2f6318ac9411a0f343efa4832e1336fa23c334f4c08c7138d838a"
     },
     {
       "linking": "autolink-ios",
-      "sha256": "92bbc9e75c9e6693b62c1be9222fa8c40b91fad56c5bb776e0ae0b2a4497cf74"
+      "sha256": "388f7ab213950c651e29c80f32036fdb2a5a1bdd52449c7343394953d5e1a63c"
     },
     {
       "linking": "autolink-react-native",
-      "sha256": "0d6eca944cef06f6f621d0b580ae75e2acdc3b1aac896b22c5b66577fa99db51"
+      "sha256": "16bf92d81104f23138745b4be75262dd3a154fc7dad78bda67700184a46abef6"
     },
     {
       "linking": "autolink-react-native-ios",
-      "sha256": "3094d1e849f78e5247feac559c1177e6f58efca6c1685ab93b4ddd4de7bafdf0"
+      "sha256": "b37b794d94bd04af0ed5f6b047fb5e516338c67a877ae4a3f241112d3078d03d"
     }
   ]
 }

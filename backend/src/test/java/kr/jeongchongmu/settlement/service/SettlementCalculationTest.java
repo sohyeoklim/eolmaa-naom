@@ -10,6 +10,32 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SettlementCalculationTest {
     final ObjectMapper mapper=new ObjectMapper();
+    @Test void payerCreditOffsetsOutgoingPaymentWithoutDuplicatingOwnShareAndPreservesLegacyHistory() throws Exception {
+        var fixture=mapper.readTree(Files.readString(Path.of("../docs/testing/payer-offset-case.json")));
+        var event=(ObjectNode)fixture.path("event").deepCopy();var before=event.deepCopy();
+        assertEquals("net",SettlementCalculation.method(event));
+        assertEquals(List.of(new SettlementTransfer("b","a",9100),new SettlementTransfer("c","a",25700)),SettlementCalculation.transfers(event));
+        var owed=new LinkedHashMap<String,Long>();var paid=new LinkedHashMap<String,Long>();
+        for(var person:event.path("people")){owed.put(person.path("id").asText(),0L);paid.put(person.path("id").asText(),0L);}
+        for(var expense:event.path("expenses")){
+            SettlementCalculation.expenseShares(expense,event.path("people")).forEach((id,amount)->owed.merge(id,amount,Long::sum));
+            paid.merge(expense.path("payer").asText(),expense.path("amount").asLong(),Long::sum);
+        }
+        for(var total:fixture.path("totals").properties()){
+            assertEquals(total.getValue().path("paid").asLong(),paid.get(total.getKey()));
+            assertEquals(total.getValue().path("owed").asLong(),owed.get(total.getKey()));
+        }
+        assertEquals(2000L,SettlementCalculation.expenseShares(event.path("expenses").get(1),event.path("people")).get("b"));
+        assertEquals(before,event);
+        event.put("settlementMethod","legacy");
+        assertEquals(List.of(new SettlementTransfer("b","a",10900),new SettlementTransfer("c","a",23900),new SettlementTransfer("c","b",1800)),SettlementCalculation.transfers(event));
+        event.remove("settlementMethod");event.withArray("payments").addObject().put("id","old").put("from","c").put("to","b").put("amount",1800);
+        assertEquals("legacy",SettlementCalculation.method(event));
+        assertEquals(List.of(new SettlementTransfer("b","a",10900),new SettlementTransfer("c","a",23900)),SettlementCalculation.transfers(event));
+        ((ObjectNode)event.path("payments").get(0)).put("voided",true);
+        assertEquals("legacy",SettlementCalculation.method(event));
+        assertEquals(List.of(new SettlementTransfer("b","a",10900),new SettlementTransfer("c","a",23900),new SettlementTransfer("c","b",1800)),SettlementCalculation.transfers(event));
+    }
     @Test void matchesFrontendGoldenCasesAndNeverMutatesTheLedger() throws Exception {
         var fixture=mapper.readTree(Files.readString(Path.of("../docs/testing/settlement-cases.json")));
         for(var sample:fixture.path("cases")){

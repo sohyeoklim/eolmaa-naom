@@ -55,6 +55,8 @@ tests/                       단위 테스트·프론트 구조 검사
 
 Expo Router가 `frontend/package.json`의 `expo-router/entry`에서 앱의 `app/_layout.tsx`를 읽고 `src/App.tsx`를 연결한다. `main.tsx`를 별도로 만들지 않는다. 소스·assets·테스트·앱 설정·스크립트·로컬 환경과 의존성은 `frontend/` 안에 함께 둔다. 공용 문서와 배포 및 백엔드는 형제 폴더에 둔다. 앱 내부의 상대 경로·기존 화면 URL·API 계약은 유지한다.
 
+`frontend/app.config.js`는 Expo 빌드 설정 파일로 `app.json`을 바탕으로 Android Firebase 클라이언트 설정 경로를 연결한다. EAS의 `GOOGLE_SERVICES_JSON` 파일 환경변수 또는 Git에서 제외한 로컬 `frontend/google-services.json`을 사용한다. 앱 화면·도메인 코드는 이 파일에 넣지 않는다.
+
 ## 백엔드
 
 ```text

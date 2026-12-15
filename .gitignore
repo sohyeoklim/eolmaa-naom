@@ -23,3 +23,6 @@ backups/
 *.p12
 *.jks
 *.keystore
+/frontend/google-services.json
+/frontend/.secrets/
+/frontend/credentials.json

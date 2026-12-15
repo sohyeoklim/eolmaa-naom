@@ -37,7 +37,7 @@ test('프론트 소스는 기능별 features, 범용 shared, 화면 pages와 App
     const name = relative(file);
     assert.match(name, /^src\/(?:App\.tsx|features\/[^/]+\/(?:components|hooks|api|types|utils)\/.+|shared\/(?:components|hooks|utils|api|theme)\/.+|pages\/.+)$/, name);
   }
-  const rootCode = fs.readdirSync(root).filter(name => /\.(?:js|jsx|ts|tsx)$/.test(name) && name !== 'expo-env.d.ts');
+  const rootCode = fs.readdirSync(root).filter(name => /\.(?:js|jsx|ts|tsx)$/.test(name) && !['expo-env.d.ts', 'app.config.js'].includes(name));
   assert.deepEqual(rootCode, [], 'Application source belongs under src');
   for (const directory of ['components', 'theme', 'src/screens', 'src/workspace'])
     assert.equal(fs.existsSync(path.join(root, directory)) ? walk(path.join(root, directory)).length : 0, 0, directory);

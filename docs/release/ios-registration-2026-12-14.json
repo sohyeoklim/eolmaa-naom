@@ -1,0 +1,181 @@
+{
+  "date": "2026-12-14",
+  "timezone": "Asia/Seoul",
+  "appName": "얼마 나옴?",
+  "bundleIdentifier": "com.eolmaa.app",
+  "appleDeveloperTeamId": "HA82PV8A28",
+  "appIdDescription": "Eolmaa",
+  "bundleIdRegistered": true,
+  "pushNotificationsCapabilityEnabled": true,
+  "appStoreConnect": {
+    "ascAppId": "6847094186",
+    "sku": "eolmaa-ios",
+    "primaryLanguage": "ko",
+    "platform": "ios",
+    "status": "Prepare for Submission",
+    "initialVersion": "1.0",
+    "targetVersion": "1.0.0",
+    "url": "https://appstoreconnect.apple.com/apps/6847094186/distribution/ios/version/inflight"
+  },
+  "easSubmitProductionAppIdConfigured": true,
+  "signingCredentialsChanged": true,
+  "newDistributionCertificateCreated": true,
+  "distributionCertificate": {
+    "appleCertificateId": "WMB54TPXLC",
+    "teamId": "HA82PV8A28",
+    "serialNumber": "191A030912DE88BF2F714724FBEA00D0",
+    "sha256Fingerprint": "0A:2E:A8:1B:F1:1C:C8:CF:1B:2D:D1:93:37:F8:AC:1E:91:E9:7A:7C:93:B1:2F:14:6A:5C:50:B6:B1:C4:9D:84",
+    "expiresAtUtc": "2027-12-14T11:26:12Z",
+    "matchesLocalPrivateKey": true,
+    "encryptedPkcs12ExportVerified": true,
+    "localSecretsDirectory": "frontend/.secrets/ios",
+    "uploadedToEas": true,
+    "pkcs12Format": "SHA1 MAC, 3DES certificate and private key protection (macOS keychain compatible)",
+    "compatibleExportUploadedToEas": true
+  },
+  "newProvisioningProfileCreated": true,
+  "newApnsKeyCreated": true,
+  "newAppStoreConnectApiKeyCreated": true,
+  "ipaBuilt": true,
+  "testFlightUploaded": true,
+  "appReviewSubmitted": false,
+  "published": false,
+  "approvalReview": {
+    "status": "resolved_by_explicit_user_authorization",
+    "action": "Select production profile in EAS iOS credentials setup",
+    "reason": "Explicit user authorization for iOS signing credential creation or changes is required",
+    "credentialsSessionCanceled": true,
+    "resolution": "User explicitly authorized certificate, profile, APNs and submission key setup, IPA build and TestFlight upload. Subsequent browser steps must be performed by the user."
+  },
+  "browserInteraction": "user_only",
+  "pending": [
+    "User accepts TestFlight invitation and performs real-device QA, including iPhone/iPad layout and email/push delivery",
+    "Match App Store version to 1.0.0 and complete screenshots, metadata, privacy, age rating and review account before App Review"
+  ],
+  "validation": {
+    "frontendTestsPassed": 411,
+    "typescript": "passed",
+    "easSubmissionAppIdAndBundleIdentifier": "verified",
+    "ipaVerification": "passed static checks, executable page hashes and CMS signature verified",
+    "storeCheck": "passed",
+    "frontendTestSandboxNote": "First restricted run failed due to MSYS named-object and symlink restrictions; unrestricted run passed all 411 tests.",
+    "ipaVerificationRecord": "docs/release/ios-ipa-verification-2026-12-15.json",
+    "appleBuildProcessing": "VALID",
+    "testFlightInternalTesting": "IN_BETA_TESTING"
+  },
+  "provisioningProfile": {
+    "name": "Eolmaa App Store",
+    "uuid": "e7baae64-a835-4950-8183-eaec6698df4c",
+    "teamId": "HA82PV8A28",
+    "createdAt": "2026-12-14T11:38:55.000Z",
+    "expiresAt": "2027-12-14T11:26:12.000Z",
+    "checks": {
+      "teamMatches": true,
+      "bundleMatches": true,
+      "productionPush": true,
+      "debugDisabled": true,
+      "storeDistribution": true,
+      "certificateMatches": true,
+      "notExpired": true
+    },
+    "signatureVerified": true,
+    "uploadedToEas": true,
+    "easStatus": "active"
+  },
+  "apns": {
+    "keyId": "92J3AGDZ8K",
+    "teamId": "HA82PV8A28",
+    "keyFormat": "EC P-256",
+    "uploadedToEas": true,
+    "assignedBundleIdentifier": "com.eolmaa.app",
+    "requestedEnvironment": "production",
+    "requestedScope": "topic-specific",
+    "portalScopeVerification": "User followed creation instructions; no browser inspection",
+    "deviceDeliveryVerified": false
+  },
+  "updatedAtLocalDate": "2026-12-15",
+  "appStoreConnectApiKey": {
+    "keyId": "48V3DLCL26",
+    "issuerId": "1b81647e-b721-4858-8819-83f75ae9f00e",
+    "requestedRole": "Developer",
+    "keyFormat": "EC P-256",
+    "authenticated": true,
+    "appReadVerified": true,
+    "submitProfileConfigured": true,
+    "localPath": ".secrets/ios/AuthKey_48V3DLCL26.p8"
+  },
+  "buildAttempts": [
+    {
+      "id": "fc383b8d-b95d-4214-8ee7-2770f3ba1833",
+      "version": "1.0.0",
+      "buildNumber": "2",
+      "status": "ERRORED",
+      "phase": "PREPARE_CREDENTIALS",
+      "diagnostic": "PKCS12_MAC_VERIFICATION_FAILED",
+      "remediation": "Re-export the same certificate and private key with SHA1 MAC and 3DES PKCS12 protection for macOS keychain compatibility"
+    },
+    {
+      "id": "6b90a23c-a7d6-40cb-83b2-65ae74148332",
+      "version": "1.0.0",
+      "buildNumber": "3",
+      "status": "FINISHED"
+    }
+  ],
+  "artifact": {
+    "path": "frontend/dist/ios-release/app-release.ipa",
+    "size": 23461272,
+    "sha256": "2a8dd31af7e2597d03b7087018c413bdc6e837d50c6ed83916248d7f097acb63"
+  },
+  "submission": {
+    "id": "1fef6c1f-297e-44d1-bec3-b09e22ef8ae0",
+    "status": "CANCELED",
+    "buildId": "6b90a23c-a7d6-40cb-83b2-65ae74148332",
+    "ascAppId": "6847094186",
+    "autoTestFlightSetup": false,
+    "url": "https://expo.dev/accounts/jeongchongmu/projects/jeong-chongmu/submissions/1fef6c1f-297e-44d1-bec3-b09e22ef8ae0",
+    "cancellationReason": "Extended Expo queue; replaced with direct official Apple Build Uploads API"
+  },
+  "testFlightInternalTesting": {
+    "groupCreatedByUser": true,
+    "selfTesterAddedByUser": true,
+    "buildAssigned": true,
+    "invitationAccepted": false,
+    "deviceQaCompleted": false,
+    "assignedGroups": [
+      {
+        "id": "f0356c31-59a9-4a82-89ef-cd6a65c5dfce",
+        "name": "내부테스트"
+      }
+    ],
+    "internalBuildState": "IN_BETA_TESTING",
+    "externalBuildState": "READY_FOR_BETA_SUBMISSION",
+    "autoNotifyEnabled": true
+  },
+  "directAppleUpload": {
+    "uploadId": "683c03c4-47c2-4c59-8fc3-8e95b464910e",
+    "fileId": "ded93a25-8ebc-4591-98e8-b379dee99789",
+    "method": "App Store Connect Build Uploads API",
+    "committed": true,
+    "committedAtUtc": "2026-12-14T15:37:11.322Z",
+    "fileDeliveryState": "COMPLETE",
+    "errors": [],
+    "warnings": [],
+    "processingState": "COMPLETE",
+    "processingErrors": [],
+    "processingWarnings": []
+  },
+  "appleBuilds": [
+    {
+      "id": "683c03c4-47c2-4c59-8fc3-8e95b464910e",
+      "buildNumber": "3",
+      "processingState": "VALID",
+      "uploadedDate": "2026-12-14T07:45:51-08:00",
+      "expiresAt": "2027-03-14T08:45:51-07:00",
+      "usesNonExemptEncryption": false
+    }
+  ],
+  "testFlightProcessingComplete": true,
+  "completedAtUtc": "2026-12-14T15:56:44.512Z",
+  "latestScopeChangeRecord": "docs/release/ios-iphone-only-2026-12-15.json",
+  "latestScopeChange": "User requested removing native iPad support; previous build 3 is preserved as history"
+}
