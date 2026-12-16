@@ -3,12 +3,12 @@ import {Modal,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {colors,layout,radius,spacing,textStyles} from '../../theme/tokens';
 import Button from './Button';
 import {ToastHost} from './ToastProvider';
-const {confirmationStore:store}=require('../../utils/confirmation-store');
+const {confirmationStore}=require('../../utils/confirmation-store');
 
-export default function ConfirmationProvider({children,scope}:{children:ReactNode;scope:string}) {
+export default function ConfirmationProvider({children,scope,store=confirmationStore}:{children:ReactNode;scope:string;store?:typeof confirmationStore}) {
   const [request,setRequest]=useState<any>(null);
-  useEffect(()=>store.subscribe(setRequest),[]);
-  useEffect(()=>()=>store.reset(),[scope]);
+  useEffect(()=>store.subscribe(setRequest),[store]);
+  useEffect(()=>()=>store.reset(),[scope,store]);
   return <>{children}<Modal visible={!!request} transparent animationType="fade" onRequestClose={store.cancel}>
     <View style={s.overlay}>
       <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel="확인 창 닫기" disabled={request?.pending} onPress={store.cancel}/>

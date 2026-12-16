@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Text } from 'react-native';
 import BackButton from '../../shared/components/ui/BackButton';
+import ConfirmationProvider from '../../shared/components/ui/ConfirmationProvider';
 import { Link, Stack, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { Action } from '../../shared/components/form-ui';
 import { ExpenseEditor, expensePreview } from '../../features/expense/components/expense-ui';
@@ -8,8 +9,9 @@ import { Banner } from '../../shared/components/feedback';
 import TravelExpenseCurrency from '../../features/expense/components/TravelExpenseCurrency';
 import { useAccount, useAccountRefreshBlock } from '../../features/account/hooks/AccountProvider';
 import Screen, { Missing } from '../../features/account/components/Screen';
-import { confirm, today, uid, validDate, won } from '../../shared/utils/workspace';
+import { today, uid, validDate, won } from '../../shared/utils/workspace';
 import { s } from '../../shared/components/workspace-ui';
+const {createConfirmationStore}=require('../../shared/utils/confirmation-store');
 const { LARGE_EXPENSE_WON,directItems, baseSplitItems, splitExpenseTotal:directExpenseTotal, syncSplitTotal:syncDirectTotal, normalizeExpense, validateExpenseDraft, expenseError, hasAlcoholSplit, migrateAlcoholDraft, createExpenseDraft } = require('../../features/expense/utils/expense-draft');
 const {seedForeignAlcoholDraft,foreignAlcoholTotal,foreignAlcoholDraft}=require('../../features/expense/utils/foreign-alcohol');
 const {getRound,validateExpenseRound}=require('../../features/group/utils/rounds');
@@ -42,6 +44,9 @@ export default function ExpenseScreen() {
 function ExpenseForm({event,expense,roundId,onSaved}) {
   const router=useRouter();
   const {commitEvent,setToast}=useAccount();
+  // Present confirmations from inside this native modal, rather than behind it at the app root.
+  const [confirmation]=useState(createConfirmationStore);
+  const confirm=confirmation.request;
   const travel=event.type==='여행';
   const currency=travelCurrencyOf(event,expense);
   const foreign=isForeignCurrency(currency);
@@ -204,7 +209,7 @@ function ExpenseForm({event,expense,roundId,onSaved}) {
       return persistExpense(candidate);
     }catch(failure){handleError(failure);}
   };
-  return <Screen scrollRef={scrollRef} footer={<Action busy={!!saving} onPress={saveExpense}>{saving==='delete'?'삭제 중…':saving?'저장 중…':'지출 저장'}</Action>}>
+  return <ConfirmationProvider store={confirmation} scope={event.id}><Screen scrollRef={scrollRef} footer={<Action busy={!!saving} onPress={saveExpense}>{saving==='delete'?'삭제 중…':saving?'저장 중…':'지출 저장'}</Action>}>
     <Stack.Screen options={{title:expense?'지출 수정':'지출 추가',headerLeft:()=> <BackButton onPress={close}/>}}/>
     <ExpenseEditor draft={draft} setDraft={setDraft} event={event} preview={preview} submitted={submitted} issue={issue} fields={fields} ask={confirm}
       notify={(title,message,tone='error')=>setToast(message||title,tone)}
@@ -223,7 +228,7 @@ function ExpenseForm({event,expense,roundId,onSaved}) {
         {totalMismatch?<><Banner message={foreign?`멤버별 합계를 원화 정산액 ${won(converted)}에 맞춰 주세요.`:totalDifference!==null?`입력한 총액 ${won(draft.amount)}과 합계가 ${won(totalDifference)} 달라요.`:`입력한 총 결제금액을 ${totalLabel}에 맞게 조정해 주세요.`}/>{!foreign&&<Action quiet onPress={adjustTotal}>총 결제금액을 합계로 조정</Action>}</>:!foreign&&<Text style={s.muted}>{enteredTotal.current===null?`${totalLabel}가 총 결제금액에 자동 반영돼요.`:`총 결제금액과 ${totalLabel}를 비교해 안내해요.`}</Text>}
       </>:null}
       onDelete={expense?()=>{if(!saveLock.current)confirm('지출을 삭제할까요?',`${draft.name||'이 지출'} · ${won(draft.amount)}을 삭제합니다. 삭제한 지출은 복구할 수 없어요.`,()=>{
-        saveChange(current=>removeExpense(current,draft.id),'delete','지출을 삭제했어요.');
+        return saveChange(current=>removeExpense(current,draft.id),'delete','지출을 삭제했어요.');
       });}:null}/>
-  </Screen>;
+  </Screen></ConfirmationProvider>;
 }
