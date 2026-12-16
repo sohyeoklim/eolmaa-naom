@@ -78,7 +78,7 @@ export default function GroupMembers({event,onChange,onFinish,onReport,finishing
 
   return <>
     <View style={styles.headerActions}>
-      {canAdd&&<Button variant="ghost" style={styles.finishButton} busy={finishing} disabled={disabled} onPress={onFinish}>{event.type==='여행'?'여행 끝내기':'모임 끝내기'}</Button>}
+      {canAdd&&<Button variant="ghost" style={styles.finishButton} busy={finishing} disabled={disabled} onPress={onFinish}>정산하기</Button>}
       <Pressable accessibilityRole="button" accessibilityLabel="모임 관리 메뉴" accessibilityState={{expanded:open,disabled}} disabled={disabled} onPress={()=>setPanel('menu')} style={styles.menuButton}><Ionicons name="ellipsis-horizontal" size={layout.iconLarge} color={colors.textPrimary}/></Pressable>
     </View>
     <Sheet visible={open} title={panel==='menu'?'모임 관리':panel==='link'?'모임 합류 링크':disconnectAction?(disconnectAction.kind==='request'?'연결 해제를 요청할까요?':disconnectAction.kind==='approve'?'연결 해제를 승인할까요?':'연결 해제 요청을 거절할까요?'):inviteMember?'회원 연결 초대':remove?'회원 연결을 해제할까요?':addingMember?'멤버 추가':'멤버 관리'} onClose={close}>

@@ -79,11 +79,11 @@ test('기능 카드는 핵심 설명을 항상 보여주고 상세 설명을 펼
  assert.ok(!text(tree).includes(feature.details[0][1]));
 });
 
-test('정산 안내는 일곱 단계를 순서대로 설명하고 종료·확정·실제 송금을 구분한다',()=>{
+test('정산 안내는 정산 시작과 내역 조회를 합친 흐름으로 종료·확정·실제 송금을 구분한다',()=>{
  const r=runtime(),data=r.load('../src/features/user/utils/service-guide.ts');
  const Guide=r.load('../src/features/user/components/SettlementGuide.tsx',{'../utils/service-guide':data}).default;
  const content=text(r.render(Guide,{wide:false}));
- const steps=['모임 만들기','지출 등록','중간정산 확인','모임 끝내기','최종정산 확인','입금 확인','정산 완료'];
+ const steps=['모임 만들기','지출 등록','중간 정산 보기','정산하기','입금 확인','정산 완료'];
  let previous=-1;for(const step of steps){const next=content.indexOf(step,previous+1);assert.ok(next>previous,step);previous=next;}
  assert.match(content,/종료 후에는 지출과 멤버를 변경할 수 없어요/);
  assert.match(content,/확정 후에는 입금 확인을 취소할 수 없어요/);

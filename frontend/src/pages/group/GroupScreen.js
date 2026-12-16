@@ -20,6 +20,7 @@ export default function GroupScreen() {
   const {db,commitEvent,finishEvent,deleteExpense,deleteEmptyGroup,finalizeSettlement,refreshSharing,refreshAccount,accountRefreshError,setToast}=useAccount();
   const [finishing,setFinishing]=React.useState(false);
   const [finished,setFinished]=React.useState(false);
+  const [settlementStarted,setSettlementStarted]=React.useState(false);
   const [finishError,setFinishError]=React.useState('');
   const [selection,setSelection]=React.useState(null),[deleting,setDeleting]=React.useState(false),[finalizing,setFinalizing]=React.useState(false);
   useAccountRefreshBlock(!!selection);
@@ -27,21 +28,22 @@ export default function GroupScreen() {
   useFocusEffect(React.useCallback(()=>{refreshSharing();refreshAccount();},[refreshSharing,refreshAccount]));
   usePreventRemove(finishing||deleting||finalizing,()=>setToast('변경 내용을 저장하고 있어요. 잠시 기다려 주세요.','info'));
   React.useEffect(()=>{if(finished)router.dismissTo('/groups');},[finished,router]);
+  React.useEffect(()=>{if(settlementStarted)router.replace({pathname:'/settle/[id]',params:{id}});},[settlementStarted,router,id]);
   const updates=useSharedGroupUpdates(db.events.find(value=>value.id===id),id);
   const event=updates.event;
   if(!event)return deleting||finished?<Loading label="모임 목록으로 돌아가고 있어요…"/>:<Missing/>;
   const openResult=()=>{if(updates.canUseCurrent())router.push({pathname:'/settle/[id]',params:{id:event.id}});};
   const finish=()=>{
-    if(finishLock.current)return;
-    confirm(event.type==='여행'?'여행을 끝낼까요?':'모임을 끝낼까요?','종료하면 지출을 추가하거나 수정할 수 없어요. 모임 목록의 ‘정산 진행 중’에 남아 입금 확인과 정산 완료를 진행할 수 있어요.',async()=>{
-      if(finishLock.current)return;
+    if(finishLock.current||event.closed||!updates.canUseCurrent())return;
+    confirm('정산을 시작할까요?','빠진 지출이 없는지 확인해 주세요. 정산을 시작하면 지출과 멤버를 추가하거나 수정할 수 없어요. 정산 내역에서 실제 송금 후 입금을 확인할 수 있어요.',async()=>{
+      if(finishLock.current||event.closed||!updates.canUseCurrent())return;
       finishLock.current=true;setFinishing(true);setFinishError('');
       try {
         await finishEvent(event.id);
         setFinishing(false);
-        setFinished(true);
+        setSettlementStarted(true);
       }catch(failure){
-        const message=failure.message||'일정을 종료하지 못했어요. 연결을 확인하고 다시 시도해 주세요.';
+        const message=failure.message||'정산을 시작하지 못했어요. 연결을 확인하고 다시 시도해 주세요.';
         setFinishError(message);setToast(message,'error');
       }finally{finishLock.current=false;setFinishing(false);}
     });

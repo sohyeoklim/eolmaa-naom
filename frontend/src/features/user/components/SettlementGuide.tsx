@@ -17,8 +17,8 @@ export default function SettlementGuide({wide}:{wide:boolean}) {
       </View>)}
     </View>)}</View>
     <View style={s.notice}><Ionicons name="information-circle-outline" size={layout.icon} color="#365B92"/><View style={s.noticeCopy}>
-      <Text style={s.label}>모임 끝내기와 정산 완료는 달라요.</Text>
-      <Text style={s.description}>‘모임 끝내기’는 지출 기록을 마치는 단계예요. 종료 후에는 지출과 멤버를 변경할 수 없어요.</Text>
+      <Text style={s.label}>정산하기와 정산 완료는 달라요.</Text>
+      <Text style={s.description}>‘정산하기’를 누르면 지출 기록을 마치고 정산 내역으로 이동해요. 종료 후에는 지출과 멤버를 변경할 수 없어요.</Text>
       <Text style={s.description}>‘정산 완료’는 돈을 모두 주고받은 뒤 총무가 확정하는 단계예요. 확정 후에는 입금 확인을 취소할 수 없어요.</Text>
       <Text style={s.description}>송금은 직접 진행해 주세요. 입금 확인 버튼으로 돈이 송금되지는 않아요.</Text>
     </View></View>
