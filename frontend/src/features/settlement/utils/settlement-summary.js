@@ -44,6 +44,7 @@ function settlementSummary(event, transfers) {
   const expenses = [...event.expenses].sort((a, b) => a.date.localeCompare(b.date));
   return [
     `[${event.name} ${event.closed === false ? '중간정산' : '정산'}]`,
+    event.settlementFinalized ? '정산 완료 내역' : event.closed === false ? '현재까지 입력된 지출 기준이며, 추가 지출에 따라 금액이 바뀔 수 있어요.' : '정산 요청 내역 · 실제 송금 후 총무가 입금을 확인해요.',
     '',
     '지출 내역',
     ...(expenses.length ? expenses.flatMap(expense => {

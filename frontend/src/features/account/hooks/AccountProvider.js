@@ -238,7 +238,7 @@ export default function AccountProvider({ children }) {
   };
   const finishEvent = async id => {
     await commitEvent(id,false,current=>closeEvent(current,uid(),new Date().toISOString()));
-    setToast('일정을 종료했어요.');
+    setToast('정산을 시작했어요. 실제 송금 후 입금을 확인해 주세요.');
     refreshNotifications();
   };
   const deleteExpense=(eventId,expenseId)=>commitEvent(eventId,false,current=>removeExpense(current,expenseId));

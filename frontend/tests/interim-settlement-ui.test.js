@@ -27,7 +27,7 @@ function view(model,extra={}){
   'react-native':{SectionList:'SectionList',View:'View',Text:'Text',StyleSheet:{create:value=>value}},
   '../../../shared/components/ui':{AmountText:'AmountText',Avatar:'Avatar',Button:'Button'},'./PersonBreakdown':{PersonBreakdown:'PersonBreakdown'},
   '../../../shared/components/feedback':{Banner:'Banner'},'../../../shared/theme/tokens':theme,
-  '../utils/settlement':require('../src/features/settlement/utils/settlement'),'../../group/utils/shared-groups':require('../src/features/group/utils/shared-groups'),
+  '../utils/settlement-member-cards':require('../src/features/settlement/utils/settlement-member-cards'),'../../group/utils/shared-groups':require('../src/features/group/utils/shared-groups'),
   '../../../shared/utils/won':require('../src/shared/utils/won'),
   '../../../shared/utils/display-date':require('../src/shared/utils/display-date'),
  });
@@ -40,11 +40,12 @@ function view(model,extra={}){
 
 test('open groups show balances and historical payments without payment or request actions',()=>{
  const model=event(),before=JSON.stringify(model),{list,buttons}=view(model);
- assert.deepEqual(buttons.map(button=>text({props:button})),['중간정산 내역 복사']);
- assert.equal(list.sections.find(section=>section.kind==='interim').data[0],model.payments[0]);
- assert.equal(list.sections.find(section=>section.kind==='transfer').data[0].amount,9000);
+ assert.deepEqual(buttons,[]);
+ const cards=list.sections.flatMap(section=>section.data);
+ assert.equal(cards.flatMap(card=>card.payments)[0],model.payments[0]);
+ assert.equal(cards.flatMap(card=>card.transfers)[0].amount,9000);
  assert.equal(JSON.stringify(model),before);
- assert.ok(!view(event({payments:[]})).list.sections.some(section=>section.kind==='interim'));
+ assert.ok(view(event({payments:[]})).list.sections.every(section=>section.data.every(card=>!card.payments.length)));
 });
 
 test('closed group owners retain payment confirmation and cancellation',()=>{
@@ -57,7 +58,7 @@ test('closed group owners retain payment confirmation and cancellation',()=>{
 test('members and finalized groups remain read-only after closing',()=>{
  for(const patch of [{readOnly:true},{settlementFinalized:true}]){
   const {buttons}=view(event({closed:true,...patch}));
-  assert.deepEqual(buttons.map(button=>text({props:button})),['정산 결과 복사']);
+  assert.deepEqual(buttons,[]);
  }
 });
 
@@ -76,20 +77,23 @@ test('최종 정산 첫 화면은 모임 전체 송금액과 내 받을 돈을 �
  assert.equal(nodes(unlinked,'AmountText').length,0);assert.match(text(unlinked),/내 멤버가 연결되지 않았어요/);
 });
 
-function screen(model,{finalizeImpl}={}){
- const writes=[],finalized=[];
+function screen(model,{finalizeImpl,copyImpl,blocked=false}={}){
+ const writes=[],finalized=[],copied=[],toasts=[];
  const Component=load('../src/pages/settlement/SettleScreen.js',{
   '../../features/settlement/components/SettlementView':'SettlementView','react-native':{View:'View'},
-  'expo-router':{Stack:{Screen:'StackScreen'},useFocusEffect:()=>{},usePreventRemove:()=>{},useLocalSearchParams:()=>({id:model.id}),useRouter:()=>({})},'expo-clipboard':{},
-  '../../features/account/hooks/AccountProvider':{useAccount:()=>({db:{events:[model]},recordPayment:async(...args)=>writes.push(args),voidPayment:async()=>{},finalizeSettlement:async id=>{finalized.push(id);await finalizeImpl?.(id);},setToast:()=>{}})},
+  'expo-router':{Stack:{Screen:'StackScreen'},useFocusEffect:()=>{},usePreventRemove:()=>{},useLocalSearchParams:()=>({id:model.id}),useRouter:()=>({})},
+  'expo-clipboard':{setStringAsync:async value=>{copied.push(value);return copyImpl?copyImpl(value):true;}},
+  '@expo/vector-icons/Ionicons':'Icon','../../shared/components/ui':{Button:'Button'},'../../shared/theme/tokens':theme,
+  '../../features/account/hooks/AccountProvider':{useAccount:()=>({db:{events:[model]},recordPayment:async(...args)=>writes.push(args),voidPayment:async()=>{},finalizeSettlement:async id=>{finalized.push(id);await finalizeImpl?.(id);},setToast:(...args)=>toasts.push(args)})},
   '../../shared/utils/workspace':{won:value=>String(value),confirm:(_title,_body,action)=>action()},'../../features/account/components/Screen':{Missing:'Missing'},
-  '../../shared/components/feedback':{Banner:'Banner'},'../../features/group/hooks/useSharedGroupUpdates':{useSharedGroupUpdates:()=>({event:model,canUseCurrent:()=>true})},
+  '../../shared/components/feedback':{Banner:'Banner'},'../../features/group/hooks/useSharedGroupUpdates':{useSharedGroupUpdates:()=>({event:model,blocked,canUseCurrent:()=>!blocked})},
   '../../features/group/components/SharedGroupUpdateNotice':'SharedGroupUpdateNotice','../../features/user/hooks/AuthProvider':{useAuth:()=>({session:{user:{id:'user'}}})},
   '../../features/spending/utils/spending':{spendingMemberId:()=> 'a'},'../../features/settlement/utils/settlement':require('../src/features/settlement/utils/settlement'),
-  '../../features/settlement/utils/settlement-summary':{},
+  '../../features/settlement/utils/settlement-summary':require('../src/features/settlement/utils/settlement-summary'),
   '../../features/group/utils/shared-groups':require('../src/features/group/utils/shared-groups'),
  });
- return {props:nodes(Component(),'SettlementView')[0],writes,finalized};
+ const tree=Component();
+ return {props:nodes(tree,'SettlementView')[0],header:nodes(tree,'StackScreen')[0].options,writes,finalized,copied,toasts};
 }
 
 test('open settlement pages provide no mutation callbacks or interim request',()=>{
@@ -126,4 +130,33 @@ test('finalization uses the existing save action and refuses duplicate or stale 
  const first=props.onFinalize();await props.onFinalize();assert.deepEqual(finalized,[model.id]);
  release();await first;
  model.closed=false;await props.onFinalize();assert.equal(finalized.length,1);
+});
+
+test('member cards keep each transfer next to one confirmation and disable all actions while saving or refreshing',()=>{
+ const model=event({closed:true});
+ const {list,buttons}=view(model);
+ assert.equal(list.sections.length,2);
+ assert.equal(list.sections[0].title,'내 정산');
+ const card=list.renderItem({item:list.sections[0].data[0]});
+ assert.match(text(card),/가람 → 나래/);
+ assert.equal(nodes(card,'Button').filter(button=>text({props:button})==='입금 확인').length,1);
+ assert.equal(buttons.filter(button=>text({props:button})==='입금 확인').length,settleEvent(model).transfers.length);
+ for(const extra of [{pendingPayment:{transfer:settleEvent(model).transfers[0]}},{blocked:true},{finalizing:true}]){
+  assert.ok(view(model,extra).buttons.every(button=>button.disabled));
+ }
+});
+
+test('the header copies a statement in all states and reports clipboard failures without claiming success',async()=>{
+ for(const model of [event(),event({closed:true}),paidEvent({settlementFinalized:true}),event({closed:true,readOnly:true})]){
+  const {header,copied,toasts}=screen(model),button=header.headerRight();
+  assert.equal(text(button),'복사');
+  assert.equal(button.props.accessibilityLabel,'정산 내역 복사');
+  await button.props.onPress();assert.equal(copied.length,1);
+  assert.match(copied[0],model.settlementFinalized?/정산 완료 내역/:model.closed?/정산 요청 내역/:/현재까지 입력된 지출 기준/);
+  assert.equal(toasts[0][0],'정산 내역을 복사했어요.');
+ }
+ const failed=screen(event(),{copyImpl:()=>false});await failed.header.headerRight().props.onPress();
+ assert.equal(failed.toasts[0][1],'error');
+ const stale=screen(event(),{blocked:true});assert.equal(stale.header.headerRight().props.disabled,true);
+ await stale.header.headerRight().props.onPress();assert.equal(stale.copied.length,0);
 });

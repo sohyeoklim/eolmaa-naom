@@ -87,7 +87,7 @@ export default function GroupDetail({event,onAdd,onOpenExpense,onDeleteExpense,o
       {!!lookup?.rateDate&&<Text style={s.caption}>{lookup.rateDate} 기준 환율로 환산해 보여요.</Text>}
       <View style={s.summary}>
         <View style={s.perspective}><Text style={s.label}>누구 기준으로 볼까요?</Text><FlatList horizontal accessibilityRole="radiogroup" accessibilityLabel="잔액 조회 기준" data={event.people} keyExtractor={item=>item.id} showsHorizontalScrollIndicator={false} contentContainerStyle={s.people} renderItem={({item})=><Pressable accessibilityRole="radio" accessibilityLabel={`${item.name} 기준`} accessibilityState={{checked:person?.id===item.id}} onPress={()=>setPerspective(item.id)} style={[s.person,person?.id===item.id&&s.selected]}><Avatar name={item.name} size={layout.avatarSmall}/><Text style={s.label}>{item.name}</Text></Pressable>}/></View>
-        <BalanceSummaryCard compact balance={balance} receivable={receivable} payable={payable} formatValue={display?.format} caption={`${person?.name||'멤버'} 기준 · 남은 정산`} onSettle={onResult} actionLabel={event.closed ? '최종 정산' : '중간정산 보기'}/>
+        <BalanceSummaryCard compact balance={balance} receivable={receivable} payable={payable} formatValue={display?.format} caption={`${person?.name||'멤버'} 기준 · 남은 정산`} onSettle={onResult} actionLabel={event.closed ? '정산 내역' : '중간 정산 보기'}/>
       </View>
       <Text style={s.label}>{travel?'여행 경비':'지출 내역'}</Text>
       <View style={s.top}><Text style={[s.caption,s.grow]}>총 {visibleExpenses.length}건</Text><AmountText value={visibleTotal} formattedValue={display?.total(visibleExpenses)} tone="neutral"/></View>
