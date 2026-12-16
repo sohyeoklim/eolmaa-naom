@@ -32,7 +32,7 @@ function nodes(tree,type){
  if(!tree||typeof tree!=='object')return [];
  return [...(tree.type===type?[tree.props]:[]),...nodes(tree.props?.children||[],type)];
 }
-function editor(value,currency='USD',preview={}){
+function editor(value,currency='USD',preview={},ask=(_title,_body,fn)=>fn()){
  const {react}=hooks(),changes=[];
  const theme={colors:{},spacing:{lg:16,sm:8,md:12,xs:4},typography:{size:{body:14}},layout:{},radius:{}};
  const {ExpenseEditor}=load('../src/features/expense/components/expense-ui.js',react,{
@@ -46,7 +46,7 @@ function editor(value,currency='USD',preview={}){
   '../hooks/CategoryProvider':{useCategories:()=>({items:[]})},
  });
  const tree=expand(ExpenseEditor({draft:value,setDraft:next=>changes.push(next),event:{type:'여행',start:'2026-12-01',end:'2026-12-03',people},
-  preview,fields:{current:{}},foreign:currency!=='KRW',currency,minorAmount:1000,ask:(_title,_body,fn)=>fn(),notify:()=>{}}));
+  preview,fields:{current:{}},foreign:currency!=='KRW',currency,minorAmount:1000,ask,notify:()=>{}}));
  return {tree,changes};
 }
 
@@ -88,7 +88,7 @@ test('실제 지출 화면은 저장된 해외 술값을 통화 입력으로 열
  const hook=hooks(),writes=[];
  const {__form:Form}=load('../src/pages/expense/ExpenseScreen.js',hook.react,{
   'react-native':{Text:'Text'},'expo-router':{Stack:{Screen:'StackScreen'},useRouter:()=>({}),usePreventRemove:()=>{}},
-  '../../shared/components/ui/BackButton':'BackButton','../../shared/components/form-ui':{Action:'Action'},
+  '../../shared/components/ui/BackButton':'BackButton','../../shared/components/ui/ConfirmationProvider':'ConfirmationProvider','../../shared/components/form-ui':{Action:'Action'},
   '../../features/expense/components/expense-ui':{ExpenseEditor:'ExpenseEditor',expensePreview:value=>({expense:normalizeExpense(value),shares:{}})},
   '../../shared/components/feedback':{Banner:'Banner'},'../../features/expense/components/TravelExpenseCurrency':'TravelExpenseCurrency',
   '../../features/account/hooks/AccountProvider':{useAccount:()=>({commitEvent:async(_id,_ignored,change)=>writes.push(change(event)),setToast:()=>{}})},
@@ -134,6 +134,25 @@ test('메뉴별 계산은 메뉴명·가격·계산 멤버를 수정하고 메�
  assert.equal(switched.changes.at(-1).splitMode,'menus');
 });
 
+test('메뉴별 계산에서 균등·비율 버튼은 확인 전 입력을 보존하고 확인 후 선택한 방식으로 전환한다',async()=>{
+ const {createConfirmationStore}=require('../src/shared/utils/confirmation-store');
+ const value={id:'menu',name:'저녁',payer:'a',category:'meal',amount:'12000',splitMode:'menus',items:[
+  {id:'one',name:'식사',mode:'equal',amount:'8000',people:['a','b'],shares:{}},
+  {id:'two',name:'음료',mode:'equal',amount:'4000',people:['b','c'],shares:{}}
+ ]};
+ for(const mode of ['equal','ratio']){
+  const store=createConfirmationStore(),view=editor(value,'KRW',{},store.request),segments=nodes(view.tree,'Segments')[0];
+  segments.onChange(mode);assert.equal(view.changes.length,0);
+  store.cancel();assert.equal(view.changes.length,0);
+  segments.onChange(mode);await store.accept();
+  assert.equal(view.changes.length,1);const changed=view.changes[0];
+  assert.equal(changed.splitMode,undefined);assert.equal(changed.items.length,1);assert.equal(changed.items[0].mode,mode);
+  assert.deepEqual(clean(changed.items[0].people),['a','b','c']);assert.equal(changed.items[0].amount,'12000');
+  assert.equal(changed.items[0].name,'');
+  if(mode==='ratio')assert.deepEqual(clean(changed.items[0].ratios),{a:'33.34',b:'33.33',c:'33.33'});
+ }
+});
+
 test('외화 메뉴는 통화별 키보드로 가격을 입력하고 술값 조건을 꺼도 입력을 보존한다',()=>{
  const value={...draft(),splitMode:'menus',items:[
   {id:'one',name:'찌개',mode:'equal',amount:'10801',foreignAmount:'8.00',people:['a','b','c'],shares:{}},draft().items[1]
@@ -158,7 +177,7 @@ test('메뉴별 지출을 다시 열고 저장해도 메뉴와 멤버·가격·�
   const hook=hooks(),writes=[];
   const {__form:Form}=load('../src/pages/expense/ExpenseScreen.js',hook.react,{
    'react-native':{Text:'Text'},'expo-router':{Stack:{Screen:'StackScreen'},useRouter:()=>({}),usePreventRemove:()=>{}},
-   '../../shared/components/ui/BackButton':'BackButton','../../shared/components/form-ui':{Action:'Action'},
+   '../../shared/components/ui/BackButton':'BackButton','../../shared/components/ui/ConfirmationProvider':'ConfirmationProvider','../../shared/components/form-ui':{Action:'Action'},
    '../../features/expense/components/expense-ui':{ExpenseEditor:'ExpenseEditor',expensePreview:value=>({expense:normalizeExpense(value),shares:{}})},
    '../../shared/components/feedback':{Banner:'Banner'},'../../features/expense/components/TravelExpenseCurrency':'TravelExpenseCurrency',
    '../../features/account/hooks/AccountProvider':{useAccount:()=>({commitEvent:async(_id,_ignored,change)=>writes.push(change(event)),setToast:()=>{}})},
