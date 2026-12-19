@@ -12,6 +12,7 @@ import kr.jeongchongmu.auth.service.AuthService;
 import kr.jeongchongmu.friend.controller.MemberFriendController;
 import kr.jeongchongmu.group.controller.SharedGroupController;
 import kr.jeongchongmu.group.service.SharedGroupService;
+import kr.jeongchongmu.group.repository.SharedGroupReadRepository;
 import kr.jeongchongmu.notification.service.GroupNotifications;
 import kr.jeongchongmu.notification.service.NotificationPush;
 import kr.jeongchongmu.user.controller.AccountDataController;
@@ -74,7 +75,7 @@ class MemberFriendAccessTest {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         });
         var notifications = new GroupNotifications(jdbc, mapper, new NotificationPush(jdbc, mapper, false, ""));
-        var sharing = transactional(new SharedGroupService(jdbc, mapper, notifications), transactions);
+        var sharing = transactional(new SharedGroupService(jdbc, mapper, notifications, new SharedGroupReadRepository(jdbc, mapper)), transactions);
         var repository = new MemberFriendRepository(jdbc);
         friends = transactional(new MemberFriendService(repository,transactional(new FriendRequestLimits(repository),transactions)), transactions);
         var account = transactional(new AccountDataController(transactional(new AccountDataService(jdbc,mapper,auth,sharing,new AccountDataRepository(jdbc,mapper,event -> {})),transactions)), transactions);

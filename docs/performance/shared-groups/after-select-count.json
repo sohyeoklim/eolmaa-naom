@@ -1,0 +1,37 @@
+{
+  "stage": "after",
+  "recordedAt": "2026-12-19T06:20:36.477758+00:00",
+  "api": "http://127.0.0.1:18080/api/shared-groups",
+  "mysqlUser": "jcm_perf",
+  "eventName": "statement/sql/select",
+  "groups": 150,
+  "idleSeconds": 3,
+  "idleSelectChange": 0,
+  "container": {
+    "image": "jcm-perf-api:batch-v1",
+    "imageId": "sha256:aa91e59447e9d81c21bae347c0674de8f9175aae510fa3165038ee50ad26e987",
+    "memoryBytes": 805306368,
+    "nanoCpus": 1000000000
+  },
+  "samples": [
+    {
+      "request": 1,
+      "before": 112451,
+      "after": 112458,
+      "selectCount": 7
+    },
+    {
+      "request": 2,
+      "before": 112458,
+      "after": 112465,
+      "selectCount": 7
+    },
+    {
+      "request": 3,
+      "before": 112465,
+      "after": 112472,
+      "selectCount": 7
+    }
+  ],
+  "consistent": true
+}

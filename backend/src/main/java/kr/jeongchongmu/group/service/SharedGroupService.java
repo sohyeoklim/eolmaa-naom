@@ -9,6 +9,7 @@ import java.time.ZoneOffset;
 import java.util.*;
 import kr.jeongchongmu.friend.service.MemberFriendService;
 import kr.jeongchongmu.group.dto.GroupChangeSnapshot;
+import kr.jeongchongmu.group.repository.SharedGroupReadRepository;
 import kr.jeongchongmu.moderation.service.ModerationService;
 import kr.jeongchongmu.notification.service.GroupNotifications;
 import kr.jeongchongmu.settlement.service.SettlementCalculation;
@@ -29,8 +30,11 @@ public class SharedGroupService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper mapper;
     private final GroupNotifications notifications;
-    public SharedGroupService(JdbcTemplate jdbc,ObjectMapper mapper,GroupNotifications notifications) {
+    private final SharedGroupReadRepository reads;
+    public SharedGroupService(JdbcTemplate jdbc, ObjectMapper mapper,
+            GroupNotifications notifications, SharedGroupReadRepository reads) {
         this.jdbc=jdbc;this.mapper=mapper;this.notifications=notifications;
+        this.reads=reads;
     }
     static LocalDateTime now() { return LocalDateTime.now(ZoneOffset.UTC); }
     private static LocalDateTime time(Object value) { return value instanceof java.sql.Timestamp timestamp?timestamp.toLocalDateTime():(LocalDateTime)value; }
@@ -87,52 +91,109 @@ public class SharedGroupService {
     private List<Map<String,Object>> memberships(String groupId) {
         return jdbc.query("SELECT user_id,member_id,joined_at FROM shared_group_member WHERE group_id=?",(rs,n)->Map.<String,Object>of("userId",rs.getString(1),"memberId",rs.getString(2),"joinedAt",rs.getTimestamp(3).toLocalDateTime().toString()),groupId);
     }
-    private List<Map<String,Object>> invitations(String groupId) {
-        return jdbc.query("SELECT i.id,i.member_id,u.nickname,i.status,i.expires_at FROM group_invitation i JOIN `user` u ON u.id=i.target_user_id WHERE i.group_id=? ORDER BY i.created_at DESC",(rs,n)->Map.<String,Object>of("id",rs.getString(1),"memberId",rs.getString(2),"recipientName",rs.getString(3),"status",rs.getString(4).equals("pending")&&rs.getTimestamp(5).toLocalDateTime().isBefore(now())?"expired":rs.getString(4),"expiresAt",rs.getTimestamp(5).toLocalDateTime().atOffset(ZoneOffset.UTC).toString()),groupId);
+    private JsonNode listedSource(Map<String, Object> group, Map<String, JsonNode> documents) {
+        var data = documents.get((String) group.get("owner_user_id"));
+        if (data == null) throw missing();
+        return event(data, (String) group.get("event_id"));
     }
-    private Map<String,Object> ownerInfo(Map<String,Object> group) {
-        String id=(String)group.get("id");
-        return Map.of("id",id,"eventId",group.get("event_id"),"role","owner","memberId",group.get("owner_member_id"),"members",memberships(id),"invitations",invitations(id));
-    }
+
     private ObjectNode memberView(Map<String,Object> group,String memberId,String viewerId) {
-        ObjectNode result=((ObjectNode)source(group)).deepCopy();
-        String version=GroupVersions.of((String)group.get("owner_user_id"),result,mapper);
-        // Only this group's records are returned, never the owner's whole account document.
-        result.remove(List.of("sharing","readOnly","sourceEventId"));
-        result.put("id","shared:"+group.get("id"));result.put("readOnly",true);
-        var connected = memberships((String) group.get("id"));
-        var connectedMemberIds = connected.stream().map(member -> (String) member.get("memberId")).sorted().toList();
-        var memberByUser = new HashMap<String,String>();
+        return memberView(group, memberId, source(group),
+            memberships((String) group.get("id")),
+            reads.acceptedFriends(viewerId), ownerName(group));
+    }
+
+    private ObjectNode memberView(
+            Map<String, Object> group, String memberId, JsonNode original,
+            List<Map<String, Object>> connected, List<Map<String, Object>> friends,
+            String ownerNickname) {
+        ObjectNode result = ((ObjectNode) original).deepCopy();
+        String version = GroupVersions.of((String) group.get("owner_user_id"), result, mapper);
+        result.remove(List.of("sharing", "readOnly", "sourceEventId"));
+        result.put("id", "shared:" + group.get("id"));
+        result.put("readOnly", true);
+        var connectedMemberIds = connected.stream()
+            .map(member -> (String) member.get("memberId")).sorted().toList();
+        var memberByUser = new HashMap<String, String>();
         memberByUser.put((String) group.get("owner_user_id"), (String) group.get("owner_member_id"));
-        for (var member : connected) memberByUser.put((String) member.get("userId"), (String) member.get("memberId"));
-        // Expose only the viewer's accepted friendship IDs, never other members' account IDs.
-        var friendMemberIds = new LinkedHashMap<String,String>();
-        for (var friend : jdbc.queryForList("""
-            SELECT id, CASE WHEN user_low=? THEN user_high ELSE user_low END AS friend_user_id
-            FROM member_friendship WHERE (user_low=? OR user_high=?) AND status='accepted'
-            ORDER BY id
-            """, viewerId, viewerId, viewerId)) {
+        for (var member : connected) {
+            memberByUser.put((String) member.get("userId"), (String) member.get("memberId"));
+        }
+        // Use only this viewer's accepted friends and this group's member bindings.
+        var friendMemberIds = new LinkedHashMap<String, String>();
+        for (var friend : friends) {
             String friendMemberId = memberByUser.get(friend.get("friend_user_id"));
-            if (friendMemberId != null) friendMemberIds.put(FRIEND_MEMBER_PREFIX + friend.get("id"), friendMemberId);
+            if (friendMemberId != null) {
+                friendMemberIds.put(FRIEND_MEMBER_PREFIX + friend.get("id"), friendMemberId);
+            }
         }
         result.set("sharing", mapper.valueToTree(Map.of(
             "id", group.get("id"), "role", "member", "memberId", memberId,
-            "ownerName", ownerName(group), "ownerMemberId", group.get("owner_member_id"),
-            "connectedMemberIds", connectedMemberIds, "friendMemberIds", friendMemberIds, "version", version)));
+            "ownerName", ownerNickname, "ownerMemberId", group.get("owner_member_id"),
+            "connectedMemberIds", connectedMemberIds,
+            "friendMemberIds", friendMemberIds, "version", version)));
         return result;
     }
+
     @Transactional(readOnly=true)
     public Map<String,Object> list(String userId) {
-        var own=jdbc.queryForList("SELECT * FROM shared_group WHERE owner_user_id=?",userId);
-        var joined=jdbc.queryForList("SELECT g.*,m.member_id AS my_member_id FROM shared_group g JOIN shared_group_member m ON m.group_id=g.id WHERE m.user_id=?",userId);
-        var inbox=jdbc.queryForList("SELECT i.*,g.owner_user_id,g.event_id FROM group_invitation i JOIN shared_group g ON g.id=i.group_id WHERE i.target_user_id=? AND i.status='pending' AND i.expires_at>?",userId,now());
-        var pending=new ArrayList<Map<String,Object>>();
-        for(var invitation:inbox) {
-            var value=event(document((String)invitation.get("owner_user_id")),(String)invitation.get("event_id"));
-            pending.add(Map.of("id",invitation.get("id"),"groupName",value.path("name").asText(),"memberName",person(value,(String)invitation.get("member_id")).path("name").asText(),"ownerName",ownerName(invitation),"expiresAt",time(invitation.get("expires_at")).atOffset(ZoneOffset.UTC).toString()));
+        var at = now();
+        var own = reads.ownedGroups(userId);
+        var joined = reads.joinedGroups(userId);
+        var inbox = reads.receivedInvitations(userId, at);
+
+        var ownIds = new LinkedHashSet<String>();
+        var groupIds = new LinkedHashSet<String>();
+        var ownerIds = new LinkedHashSet<String>();
+        for (var group : own) {
+            ownIds.add((String) group.get("id"));
+            groupIds.add((String) group.get("id"));
         }
-        return Map.of("owned",own.stream().map(this::ownerInfo).toList(),"joined",joined.stream().map(g->memberView(g,(String)g.get("my_member_id"),userId)).toList(),"invitations",pending);
+        for (var group : joined) {
+            groupIds.add((String) group.get("id"));
+            ownerIds.add((String) group.get("owner_user_id"));
+        }
+        for (var invitation : inbox) {
+            ownerIds.add((String) invitation.get("owner_user_id"));
+        }
+
+        var documents = reads.latestDocuments(ownerIds);
+        var membersByGroup = reads.memberships(groupIds);
+        var invitationsByGroup = reads.invitations(ownIds, at);
+        List<Map<String, Object>> friends = joined.isEmpty()
+            ? List.of() : reads.acceptedFriends(userId);
+
+        var pending = new ArrayList<Map<String, Object>>();
+        for (var invitation : inbox) {
+            var value = listedSource(invitation, documents);
+            pending.add(Map.of(
+                "id", invitation.get("id"), "groupName", value.path("name").asText(),
+                "memberName", person(value, (String) invitation.get("member_id")).path("name").asText(),
+                "ownerName", invitation.get("owner_nickname"),
+                "expiresAt", time(invitation.get("expires_at")).atOffset(ZoneOffset.UTC).toString()));
+        }
+
+        var ownedViews = new ArrayList<Map<String, Object>>();
+        for (var group : own) {
+            String id = (String) group.get("id");
+            ownedViews.add(Map.of(
+                "id", id, "eventId", group.get("event_id"), "role", "owner",
+                "memberId", group.get("owner_member_id"),
+                "members", membersByGroup.getOrDefault(id, List.of()),
+                "invitations", invitationsByGroup.getOrDefault(id, List.of())));
+        }
+
+        var joinedViews = new ArrayList<ObjectNode>();
+        for (var group : joined) {
+            String id = (String) group.get("id");
+            joinedViews.add(memberView(group, (String) group.get("my_member_id"),
+                listedSource(group, documents),
+                membersByGroup.getOrDefault(id, List.of()), friends,
+                (String) group.get("owner_nickname")));
+        }
+        return Map.of("owned", ownedViews, "joined", joinedViews, "invitations", pending);
     }
+
     @Transactional(readOnly=true)
     public JsonNode detail(String userId,String id) {
         var group=group(id);

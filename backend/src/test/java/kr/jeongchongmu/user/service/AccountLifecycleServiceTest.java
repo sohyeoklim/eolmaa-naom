@@ -7,6 +7,7 @@ import kr.jeongchongmu.auth.service.AuthService;
 import kr.jeongchongmu.global.security.ServiceAccess;
 import kr.jeongchongmu.group.service.GroupMembershipService;
 import kr.jeongchongmu.group.service.SharedGroupService;
+import kr.jeongchongmu.group.repository.SharedGroupReadRepository;
 import kr.jeongchongmu.legal.service.LegalService;
 import kr.jeongchongmu.notification.service.GroupNotifications;
 import kr.jeongchongmu.notification.service.NotificationPush;
@@ -58,7 +59,7 @@ public class AccountLifecycleServiceTest {
   accounts=new AccountDataRepository(jdbc,mapper,event -> {});
   auth=tx(new AuthService(new AuthRepository(jdbc)));
   var notifications=tx(new GroupNotifications(jdbc,mapper,new NotificationPush(jdbc,mapper,false,"")));
-  sharing=tx(new SharedGroupService(jdbc,mapper,notifications));
+  sharing=tx(new SharedGroupService(jdbc,mapper,notifications,new SharedGroupReadRepository(jdbc,mapper)));
   groups=tx(new GroupMembershipService(jdbc,mapper,sharing,notifications,accounts));
   lifecycle=tx(new AccountLifecycleService(jdbc,new ServiceAccess(jdbc,auth,""),groups,mapper,accounts));
  }

@@ -1,0 +1,335 @@
+{
+  "label": "after-3",
+  "startedAt": "2026-12-19T06:23:24.367315+00:00",
+  "finishedAt": "2026-12-19T06:23:45.291331+00:00",
+  "api": "http://127.0.0.1:18080/api/shared-groups",
+  "python": "3.10.12",
+  "container": {
+    "image": "jcm-perf-api:batch-v1",
+    "imageId": "sha256:aa91e59447e9d81c21bae347c0674de8f9175aae510fa3165038ee50ad26e987",
+    "memoryBytes": 805306368,
+    "nanoCpus": 1000000000
+  },
+  "groups": 150,
+  "concurrency": 1,
+  "connection": "HTTP/1.1 persistent",
+  "warmup": 10,
+  "plannedRequests": 50,
+  "pauseSeconds": 0.25,
+  "timeoutSeconds": 30,
+  "successfulMeasuredRequests": 50,
+  "complete": true,
+  "failure": null,
+  "summary": {
+    "meanMs": 59.697772699999994,
+    "medianMs": 57.4626325,
+    "p95Ms": 89.621033,
+    "minMs": 40.483891,
+    "maxMs": 182.119189,
+    "responseBytesMin": 874290,
+    "responseBytesMax": 874290
+  },
+  "p95Method": "nearest rank",
+  "samples": [
+    {
+      "elapsedMs": 42.204253,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 41.902333,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 49.727863,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 59.781035,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 57.679793,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 65.050841,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 63.136719,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 41.973853,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 45.636418,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 48.662782,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 58.750634,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 59.137115,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 182.119189,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 68.658286,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 41.422093,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 45.700777,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 49.266862,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 89.621033,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 57.606633,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 59.962235,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 68.870727,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 40.483891,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 44.891736,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 48.988062,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 60.940837,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 56.864311,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 60.877756,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 64.991362,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 40.745291,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 45.802538,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 49.951663,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 56.09999,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 57.988313,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 181.035787,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 69.211727,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 41.563212,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 46.310058,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 50.920744,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 58.659234,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 57.318632,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 60.971917,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 64.291681,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 40.596932,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 46.930459,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 50.926864,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 63.48916,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 59.620234,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 61.239237,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 64.580961,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    },
+    {
+      "elapsedMs": 41.724572,
+      "responseBytes": 874290,
+      "connectionReused": true,
+      "serverWillClose": false
+    }
+  ]
+}

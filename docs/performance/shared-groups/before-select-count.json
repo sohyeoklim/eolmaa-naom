@@ -1,0 +1,37 @@
+{
+  "stage": "before",
+  "recordedAt": "2026-12-19T05:23:20.673944+00:00",
+  "api": "http://127.0.0.1:18080/api/shared-groups",
+  "mysqlUser": "jcm_perf",
+  "eventName": "statement/sql/select",
+  "groups": 150,
+  "idleSeconds": 3,
+  "idleSelectChange": 0,
+  "container": {
+    "image": "jeongchongmu-api-release:92bf7fa8ba83b3ad381522eb28d7fdd085c80e23",
+    "imageId": "sha256:adbc25a9658eb5d1ebb3723e001f835caaa46472a16dda5d60f38a16526a6c10",
+    "memoryBytes": 805306368,
+    "nanoCpus": 1000000000
+  },
+  "samples": [
+    {
+      "request": 1,
+      "before": 110597,
+      "after": 111201,
+      "selectCount": 604
+    },
+    {
+      "request": 2,
+      "before": 111201,
+      "after": 111805,
+      "selectCount": 604
+    },
+    {
+      "request": 3,
+      "before": 111805,
+      "after": 112409,
+      "selectCount": 604
+    }
+  ],
+  "consistent": true
+}

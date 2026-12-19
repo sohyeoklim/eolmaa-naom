@@ -8,6 +8,7 @@ import kr.jeongchongmu.group.controller.SharedGroupController;
 import kr.jeongchongmu.group.controller.GroupChangesController;
 import kr.jeongchongmu.group.controller.GroupDisconnectController;
 import kr.jeongchongmu.group.repository.GroupDisconnectRepository;
+import kr.jeongchongmu.group.repository.SharedGroupReadRepository;
 import kr.jeongchongmu.notification.controller.GroupNotificationsController;
 import kr.jeongchongmu.notification.service.GroupNotifications;
 import kr.jeongchongmu.notification.service.NotificationPush;
@@ -73,7 +74,7 @@ class SharedGroupAccessTest {
         saveRaw(member,0,document("member-private","own-dinner",100));
         var push = new NotificationPush(jdbc, mapper, false, "");
         notifications = transactional(new GroupNotifications(jdbc, mapper, push));
-        service = transactional(new SharedGroupService(jdbc, mapper, notifications));
+        service = transactional(new SharedGroupService(jdbc, mapper, notifications, new SharedGroupReadRepository(jdbc, mapper)));
         disconnects=transactional(new GroupDisconnectService(new GroupDisconnectRepository(jdbc),service,notifications));
         var auth=mock(AuthService.class);
         when(auth.me(any())).thenAnswer(invocation->{String header=invocation.getArgument(0);for(String id:List.of(owner,member,outsider))if(("Bearer "+id).equals(header))return Map.of("id",id);throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);});
@@ -539,6 +540,72 @@ class SharedGroupAccessTest {
                 results.get(1).get(10, java.util.concurrent.TimeUnit.SECONDS));
         }
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM shared_group_member WHERE member_id='b'", Integer.class));
+    }
+
+    @Test void batchListKeepsOwnersMembersInvitationsAndLatestDocumentsSeparate() {
+        String ownerFriendship = UUID.randomUUID().toString();
+        String otherFriendship = UUID.randomUUID().toString();
+        jdbc.update("INSERT INTO member_friendship VALUES (?,?,?,?,'accepted')",
+            ownerFriendship, member, owner, member);
+        jdbc.update("INSERT INTO member_friendship VALUES (?,?,?,?,'accepted')",
+            otherFriendship, member, outsider, member);
+
+        String first = joinedGroup();
+        var latest = (tools.jackson.databind.node.ObjectNode)
+            document("private-batch-friend", "dinner", 120000);
+        var pendingEvent = latest.path("events").get(0).deepCopy();
+        ((tools.jackson.databind.node.ObjectNode) pendingEvent)
+            .put("id", "pending").put("name", "pending-group");
+        ((tools.jackson.databind.node.ArrayNode) latest.path("events")).add(pendingEvent);
+        saveRaw(owner, 1, latest);
+        var pending = service.invite(owner, "pending", "a", "b", member);
+
+        // Different owners can use the same event ID in their private documents.
+        saveRaw(outsider, 0, document("other-private-friend", "dinner", 60000));
+        var other = service.invite(outsider, "dinner", "a", "b", member);
+        service.respond(member, iid(other), true);
+        String second = gid(other);
+
+        var owned = service.invite(member, "own-dinner", "a", "b", owner);
+        jdbc.update("UPDATE group_invitation SET expires_at='2000-01-01' WHERE id=?", iid(owned));
+
+        var listed = mapper.valueToTree(service.list(member));
+        assertEquals(1, listed.path("owned").size());
+        assertEquals(2, listed.path("joined").size());
+        assertEquals(1, listed.path("invitations").size());
+        assertEquals(iid(pending), listed.path("invitations").get(0).path("id").asText());
+        assertEquals("expired", listed.path("owned").get(0).path("invitations").get(0).path("status").asText());
+        assertTrue(listed.path("owned").get(0).path("members").isEmpty());
+
+        var byId = new HashMap<String, JsonNode>();
+        for (var value : listed.path("joined")) byId.put(value.path("sharing").path("id").asText(), value);
+        assertEquals(service.detail(member, first), byId.get(first));
+        assertEquals(service.detail(member, second), byId.get(second));
+        assertEquals(120000, byId.get(first).path("expenses").get(0).path("amount").asInt());
+        assertEquals(60000, byId.get(second).path("expenses").get(0).path("amount").asInt());
+        assertEquals(mapper.valueToTree(Map.of("member:" + ownerFriendship, "a")),
+            byId.get(first).path("sharing").path("friendMemberIds"));
+        assertEquals(mapper.valueToTree(Map.of("member:" + otherFriendship, "a")),
+            byId.get(second).path("sharing").path("friendMemberIds"));
+        for (String hidden : List.of("private-batch-friend", "other-private-friend",
+                "unrelated-secret", "member-private", "총무의 비공개 성명")) {
+            assertFalse(listed.toString().contains(hidden));
+        }
+
+        jdbc.update("UPDATE member_friendship SET status='pending' WHERE id=?", ownerFriendship);
+        var refreshed = mapper.valueToTree(service.list(member));
+        for (var value : refreshed.path("joined")) {
+            if (value.path("sharing").path("id").asText().equals(first)) {
+                assertTrue(value.path("sharing").path("friendMemberIds").isEmpty());
+            }
+        }
+        service.removeMember(outsider, second, member);
+        assertEquals(1, mapper.valueToTree(service.list(member)).path("joined").size());
+
+        var empty = mapper.valueToTree(service.list("no-groups"));
+        assertTrue(empty.path("owned").isEmpty());
+        assertTrue(empty.path("joined").isEmpty());
+        assertTrue(empty.path("invitations").isEmpty());
     }
 
     @Test void invitationAcceptanceLinksExistingGuestAndShowsOnlyThatGroup() throws Exception {
