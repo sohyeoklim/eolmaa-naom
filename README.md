@@ -1,4 +1,4 @@
-# 정총무 MVP
+# 얼마 나옴? MVP
 
 최신 관리자 동작은 [초기 운영 관리자 안내](docs/ADMIN.md), 게시·시행 문서 본문과 확정할 항목은 [문서 게시 준비](docs/legal/PUBLISHING.md)에 정리했습니다.
 
