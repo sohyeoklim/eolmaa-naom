@@ -9,6 +9,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider, useAuth } from './features/user/hooks/AuthProvider';
 import AccountProvider from './features/account/hooks/AccountProvider';
+import NotificationProvider from './features/notification/hooks/NotificationProvider';
 import { Loading } from './shared/components/feedback';
 import ToastProvider from './shared/components/ui/ToastProvider';
 import AppVersionNotice from './features/user/components/AppVersionNotice';
@@ -29,7 +30,7 @@ function RootStack() {
   const title=pageTitle(pathname,params);
   useEffect(()=>{if(Platform.OS==='web'&&typeof document!=='undefined'){document.title=`${title} · ${APP_DISPLAY_NAME}`;document.documentElement.lang='ko';}},[title]);
   if (restoring) return <SafeAreaView style={{flex:1,backgroundColor:colors.background}}><Loading label="로그인 상태를 확인하고 있어요"/></SafeAreaView>;
-  return <ConfirmationProvider scope={`${session?.token??'signed-out'}:${pathname}`}><View style={{flex:1,width:'100%',maxWidth:session?layout.content:undefined,alignSelf:'center'}}><AccountProvider key={session?.token ?? 'signed-out'}>
+  return <ConfirmationProvider scope={`${session?.token??'signed-out'}:${pathname}`}><View style={{flex:1,width:'100%',maxWidth:session?layout.content:undefined,alignSelf:'center'}}><NotificationProvider key={session?.token ?? 'signed-out'}><AccountProvider>
     <CategoryProvider>
     <AppVersionNotice/>
     <Stack screenOptions={{headerTitleAlign:'center',headerTitleStyle:{fontFamily:typography.semibold},headerTintColor:colors.textPrimary,headerStyle:{backgroundColor:colors.background},headerShadowVisible:false,contentStyle:{backgroundColor:colors.background}}}>
@@ -57,7 +58,7 @@ function RootStack() {
       <Stack.Screen name="+not-found" options={{ title: '페이지를 찾을 수 없어요' }}/>
     </Stack>
     </CategoryProvider>
-  </AccountProvider></View></ConfirmationProvider>;
+  </AccountProvider></NotificationProvider></View></ConfirmationProvider>;
 }
 
 export default function RootLayout() {

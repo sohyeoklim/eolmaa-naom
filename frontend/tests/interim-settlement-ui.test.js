@@ -15,6 +15,35 @@ function event(patch={}){
   expenses:[{id:'meal',name:'식사',date:'2026-12-01',payer:'b',amount:20000,items:[{mode:'equal',amount:20000,people:['a','b']}]}],
   payments:[{id:'old',from:'a',to:'b',amount:1000,kind:'interim',at:'2026-12-01T00:00:00Z',voided:false}],...patch};
 }
+
+test('진행 중인 모임 카드는 중간정산을 열고 종료된 모임은 정산 내역을 열며 모임 상태를 바꾸지 않는다',()=>{
+ const routes=[],open=event(),shared=event({id:'shared:trip',readOnly:true}),closed=event({id:'closed',closed:true}),completed=event({id:'done',closed:true,settlementFinalized:true});
+ const events=[open,shared,closed,completed],before=JSON.stringify(events);
+ const Component=load('../src/features/group/components/GroupsList.tsx',{
+  'react-native':{Pressable:'Pressable',SectionList:'SectionList',View:'View',Text:'Text',StyleSheet:{create:value=>value}},
+  '@expo/vector-icons/Ionicons':'Icon',
+  '../../../shared/components/ui':{AmountText:'AmountText',AvatarStack:'AvatarStack',Button:'Button',EmptyState:'EmptyState',formatAmount:String},
+  '../../../shared/theme/tokens':{...theme,typography:{size:{}}},
+  '../../../shared/hooks/useListRefresh':()=>({}),
+  '../../settlement/components/BalanceSummaryCard':'BalanceSummaryCard',
+  '../../settlement/utils/personal-settlement':require('../src/features/settlement/utils/personal-settlement'),
+  '../../../shared/utils/won':require('../src/shared/utils/won'),
+  '../utils/group-actions':require('../src/features/group/utils/group-actions'),
+  '../utils/travel-settings':require('../src/features/group/utils/travel-settings'),
+  '../utils/group-status':require('../src/features/group/utils/group-status'),
+  '../../../shared/utils/display-date':require('../src/shared/utils/display-date'),
+ });
+ const list=Component({events,userId:'user',onSettle:id=>routes.push(id)}).props;
+ const cards=list.sections.flatMap(section=>section.data.map(item=>({event:item,tree:list.renderItem({item})})));
+ assert.equal(cards.length,3);
+ for(const card of cards){
+  const button=nodes(card.tree,'Button')[0];
+  assert.equal(text({props:button}),card.event.closed?'정산 내역':'중간정산');
+  assert.equal(button.accessibilityLabel,`${card.event.name} ${card.event.closed?'정산 내역':'중간정산'}`);
+  button.onPress();
+ }
+ assert.deepEqual(routes,['group','shared:trip','closed']);assert.equal(JSON.stringify(events),before);
+});
 function nodes(tree,type){
  if(!tree||typeof tree!=='object')return [];
  return [...(tree.type===type?[tree.props]:[]),...(tree.props?.children||[]).flat(Infinity).flatMap(child=>nodes(child,type))];

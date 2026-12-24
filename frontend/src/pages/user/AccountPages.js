@@ -7,6 +7,7 @@ import AuthScreen from '../../features/user/components/AuthScreen';
 import { useAuth } from '../../features/user/hooks/AuthProvider';
 import {useToast} from '../../shared/components/ui/ToastProvider';
 import {useAccount,useAccountRefreshBlock} from '../../features/account/hooks/AccountProvider';
+import {useNotifications} from '../../features/notification/hooks/NotificationProvider';
 import { Button, Field, s } from '../../shared/components/workspace-ui';
 import { confirm } from '../../shared/utils/workspace';
 import {getDeviceNotificationToken,supportsDeviceNotifications} from '../../features/notification/api/device-notifications';
@@ -38,7 +39,7 @@ function Profile(){
  return <><AuthScreen profileOnly/><Row title="로그인 계정 · 이메일 인증 · 비밀번호" route="/account/security"/><Row title="선택 정보 동의 관리" route="/account/consents"/></>;
 }
 
-function Notifications(){const state=useService('/api/service/notification-settings'),{requestAccount}=useAuth(),action=useAction(),{notifications,configureDeviceNotifications}=useAccount();
+function Notifications(){const state=useService('/api/service/notification-settings'),{requestAccount}=useAuth(),action=useAction(),{notifications,configureDeviceNotifications}=useNotifications();
  return <><Result state={state}>{data=><NotificationSettingsForm key={JSON.stringify(data)} value={data} busy={action.busy} onSave={draft=>action.run(async()=>{await requestAccount('/api/service/notification-settings',draft);await state.reload();},'알림 설정을 저장했어요.')}/>}</Result><View style={s.card}><Text style={s.section}>이 기기의 알림 권한</Text><Body>위 설정은 계정에 저장돼요. 운영체제의 알림 허용 여부와 이 기기의 푸시 등록은 별도로 관리해요. 알림을 허용하지 않아도 정산 기능을 이용할 수 있어요.</Body>{supportsDeviceNotifications&&notifications.pushAvailable?<Button secondary busy={action.busy} onPress={()=>action.run(async()=>{const enabled=!notifications.pushEnabled,token=enabled?await getDeviceNotificationToken():undefined;await configureDeviceNotifications(enabled,token);},'기기 푸시 설정을 변경했어요.')}>{notifications.pushEnabled?'이 기기 푸시 끄기':'이 기기 푸시 켜기'}</Button>:<Text style={s.muted}>{Platform.OS==='web'?'웹에서는 기기 푸시를 지원하지 않아요. 앱 내 알림과 계정별 알림 설정은 사용할 수 있어요.':'현재 환경에는 실제 푸시 발송 연동이 활성화되지 않았어요. 계정별 설정은 저장할 수 있어요.'}</Text>}{Platform.OS!=='web'&&<Button secondary onPress={()=>action.run(()=>Linking.openSettings())}>운영체제 알림 권한 확인</Button>}</View></>;
 }
 function Articles({faq=false}) {

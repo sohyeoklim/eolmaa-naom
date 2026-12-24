@@ -6,6 +6,7 @@ import { Button, EmptyState } from '../../shared/components/ui';
 import { colors, layout, radius, spacing, textStyles } from '../../shared/theme/tokens';
 import { Banner, Loading } from '../../shared/components/feedback';
 import { useAccount } from '../../features/account/hooks/AccountProvider';
+import { useNotifications } from '../../features/notification/hooks/NotificationProvider';
 import { AccountReady } from '../../features/account/components/Screen';
 import { getDeviceNotificationToken, supportsDeviceNotifications } from '../../features/notification/api/device-notifications';
 const {ledgerNotificationTarget}=require('../../features/notification/utils/ledger-notification');
@@ -15,7 +16,8 @@ const groupKinds = new Set(['member_joined', 'ready_to_finalize', 'owner_transfe
 
 export default function NotificationsScreen() {
   const router = useRouter();
-  const { notifications, notificationsLoaded, refreshNotifications, notificationError, markNotificationsRead, refreshAccount, refreshSharing, configureDeviceNotifications, setToast } = useAccount();
+  const { refreshAccount, refreshSharing, setToast } = useAccount();
+  const { notifications, notificationsLoaded, refreshNotifications, notificationError, markNotificationsRead, configureDeviceNotifications } = useNotifications();
   const [busy, setBusy] = useState(false);
   const [marking, setMarking] = useState(false);
   const [refreshing, setRefreshing] = useState(false);

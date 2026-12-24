@@ -38,7 +38,7 @@ src/
 │   ├── settlement/          정산 UI·송금 기록·잔액 계산
 │   ├── spending/            모임 소비 통계 계산·표시
 │   ├── ledger/              비공개 개인 수입·지출·월별 통계
-│   └── notification/api/    웹/네이티브 기기 알림 어댑터
+│   └── notification/        알림 전용 상태·폴링 및 웹/네이티브 기기 알림 어댑터
 ├── shared/
 │   ├── components/          공통 입력·달력·피드백·기본 UI
 │   ├── hooks/               목록 새로고침
@@ -52,6 +52,8 @@ tests/                       단위 테스트·프론트 구조 검사
 기능 안에는 사용하는 역할 폴더만 둔다. 공통 코드는 `shared`에, 도메인 규칙은 `features`에 둔다. `pages`는 여러 기능을 조립할 수 있고, `features`는 `shared`를 사용할 수 있다. 반대 방향의 의존은 허용하지 않는다. 기능 간 재사용은 구체적인 모듈을 참조하고 순환 의존을 추가하지 않는다.
 
 `AuthProvider`는 가입 화면에서 분리했으며, 인증 타입은 `user/types/auth.ts`, API 호출은 `user/api/auth.js`에 있다. 기존 `ui.js`의 범용 입력·스타일은 `shared/components/form-ui.js`, 지출 편집은 `expense/components/expense-ui.js`, 사람별 정산 상세는 `settlement/components/PersonBreakdown.js`로 구분했다. 기기 알림의 `.native.js`와 기본 파일은 같은 기능의 `api` 폴더에 함께 둔다.
+
+`NotificationProvider`는 알림 목록·읽지 않은 개수·기기 푸시 상태와 활성 상태의 60초 폴링을 담당한다. 알림을 표시하는 화면은 `useNotifications`를, 모임 작업 뒤 알림만 갱신하는 `AccountProvider`는 상태와 분리된 `useNotificationActions`를 사용한다. 두 Provider는 로그인 토큰 변경 시 함께 다시 생성한다. `AccountProvider`의 모임 조회용 데이터는 원본 계정·공유 데이터가 같으면 같은 참조를 유지하여 알림 갱신이나 저장 상태 변경만으로 가계부를 재집계하지 않는다.
 
 Expo Router가 `frontend/package.json`의 `expo-router/entry`에서 앱의 `app/_layout.tsx`를 읽고 `src/App.tsx`를 연결한다. `main.tsx`를 별도로 만들지 않는다. 소스·assets·테스트·앱 설정·스크립트·로컬 환경과 의존성은 `frontend/` 안에 함께 둔다. 공용 문서와 배포 및 백엔드는 형제 폴더에 둔다. 앱 내부의 상대 경로·기존 화면 URL·API 계약은 유지한다.
 

@@ -140,7 +140,7 @@ test('인증 경로·복귀 주소·모바일 폭과 가운데 제목을 루트 
   './pages/layouts/page-metadata':require('../src/pages/layouts/page-metadata'),
   './shared/theme/branding':{APP_DISPLAY_NAME:'얼마 나옴'},'react-native-safe-area-context':{SafeAreaProvider:'SafeAreaProvider',SafeAreaView:'SafeAreaView'},
   'expo-status-bar':{StatusBar:'StatusBar'},'./features/user/hooks/AuthProvider':{AuthProvider:'AuthProvider',useAuth:()=>({session,restoring:false})},
-  './features/account/hooks/AccountProvider':'AccountProvider','./shared/components/feedback':{Loading:'Loading'},
+  './features/account/hooks/AccountProvider':'AccountProvider','./features/notification/hooks/NotificationProvider':'NotificationProvider','./shared/components/feedback':{Loading:'Loading'},
   './shared/components/ui/ToastProvider':'ToastProvider','./features/user/components/AppVersionNotice':'AppVersionNotice',
   './features/expense/hooks/CategoryProvider':'CategoryProvider','./features/support/components/UserTestFeedback':'UserTestFeedback',
   '../assets/fonts/Pretendard-Regular.otf':{},'../assets/fonts/Pretendard-SemiBold.otf':{},'../assets/fonts/Pretendard-Bold.otf':{},

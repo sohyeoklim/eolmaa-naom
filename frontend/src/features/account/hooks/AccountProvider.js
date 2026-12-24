@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../user/hooks/AuthProvider';
+import { useNotificationActions } from '../../notification/hooks/NotificationProvider';
 import { AppState } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import { useToast } from '../../../shared/components/ui/ToastProvider';
@@ -25,11 +26,11 @@ export function useAccountRefreshBlock(enabled=true) {
     if(enabled&&focused)return blockAccountRefresh();
   },[enabled,focused,blockAccountRefresh]);
 }
-const emptyNotifications = { items: [], unread: 0, pushAvailable: false, pushEnabled: false };
 
 // The root remounts this provider for every login token, including logout.
 export default function AccountProvider({ children }) {
   const { session, requestAccount } = useAuth();
+  const { refreshNotifications, markNotificationsRead, configureDeviceNotifications } = useNotificationActions();
   const showToast = useToast();
   const [db, setDb] = useState(emptyData);
   const [sharing,setSharing]=useState(emptySharing);
@@ -37,15 +38,11 @@ export default function AccountProvider({ children }) {
   const [sharingError,setSharingError]=useState('');
   const [sharingBusy,setSharingBusy]=useState(false);
   const [sharingRefreshing,setSharingRefreshing]=useState(false);
-  const [notifications,setNotifications]=useState(emptyNotifications);
-  const [notificationsLoaded,setNotificationsLoaded]=useState(false);
-  const [notificationError,setNotificationError]=useState('');
   const [memberFriends, setMemberFriends] = useState(emptyMemberFriends);
   const [friendError, setFriendError] = useState('');
   const [friendBusy, setFriendBusy] = useState(false);
   const friendEpoch = useRef(0), friendActionBusy = useRef(false);
   const sharingMounted=useRef(true),sharingEpoch=useRef(0),actionBusy=useRef(false);
-  const notificationEpoch=useRef(0);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
   const [pendingSaves, setPendingSaves] = useState(0);
@@ -117,34 +114,13 @@ export default function AccountProvider({ children }) {
       return false;
     }
   }, [session?.token]);
-  const refreshNotifications = React.useCallback(async () => {
-    if (!session) return false;
-    const epoch = ++notificationEpoch.current;
-    try {
-      const next = await requestAccount('/api/notifications', null, session.token);
-      if (sharingMounted.current && epoch === notificationEpoch.current) { setNotifications(next); setNotificationsLoaded(true); setNotificationError(''); }
-      return true;
-    } catch {
-      if (sharingMounted.current && epoch === notificationEpoch.current) setNotificationError('알림을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
-      return false;
-    }
-  }, [session?.token]);
   useEffect(() => {
     sharingMounted.current = true;
-    const refresh = () => { refreshSharing(); refreshMemberFriends(); refreshNotifications(); };
+    const refresh = () => { refreshSharing(); refreshMemberFriends(); };
     refresh();
     const listener = AppState.addEventListener('change', state => { if (state === 'active') { refresh();refreshAccount(); } });
-    const poll = session ? setInterval(() => { if (AppState.currentState === 'active') refreshNotifications(); }, 60000) : null;
-    return () => { sharingMounted.current = false; ++sharingEpoch.current; ++friendEpoch.current; ++notificationEpoch.current; listener.remove(); if (poll) clearInterval(poll); };
-  }, [refreshSharing, refreshMemberFriends, refreshNotifications, refreshAccount]);
-  const markNotificationsRead = async (id = null) => {
-    await requestAccount('/api/notifications/read', { id }, session.token);
-    await refreshNotifications();
-  };
-  const configureDeviceNotifications = async (enabled, token) => {
-    await requestAccount('/api/notifications/device', { enabled, token }, session.token);
-    await refreshNotifications();
-  };
+    return () => { sharingMounted.current = false; ++sharingEpoch.current; ++friendEpoch.current; listener.remove(); };
+  }, [refreshSharing, refreshMemberFriends, refreshAccount]);
   const memberFriendAction = async (path, body) => {
     if (!session || friendActionBusy.current) return null;
     friendActionBusy.current = true;
@@ -301,12 +277,13 @@ export default function AccountProvider({ children }) {
     const result = await requestAccount('/api/shared-groups/join-links/claim', { token, memberId }, session?.token);
     return result.eventId;
   };
-  const availableFriends=selectableFriends(db.friends,memberFriends.friends);
-  const {visible:visibleFriends}=partitionFriends(availableFriends,db.hiddenFriendIds);
-  return <AccountContext.Provider value={{ db:accountView(db,sharing), sharing,sharingLoaded,sharingError,sharingBusy,sharingRefreshing,refreshSharing,respondInvitation,revokeInvitation,removeSharedMember,ready, error, pendingSaves, commitAccount, commitEvent, saveEvent, finishEvent, recordPayment, voidPayment, flush, loadData, retrySave, saveConflict, setToast,
+  const view=useMemo(()=>accountView(db,sharing),[db,sharing]);
+  const availableFriends=useMemo(()=>selectableFriends(db.friends,memberFriends.friends),[db.friends,memberFriends.friends]);
+  const {visible:visibleFriends}=useMemo(()=>partitionFriends(availableFriends,db.hiddenFriendIds),[availableFriends,db.hiddenFriendIds]);
+  return <AccountContext.Provider value={{ db:view, sharing,sharingLoaded,sharingError,sharingBusy,sharingRefreshing,refreshSharing,respondInvitation,revokeInvitation,removeSharedMember,ready, error, pendingSaves, commitAccount, commitEvent, saveEvent, finishEvent, recordPayment, voidPayment, flush, loadData, retrySave, saveConflict, setToast,
     memberFriends, friendError, friendBusy, refreshMemberFriends, memberFriendAction, availableFriends, visibleFriends,
     inviteGroupMember, issueJoinLink, revokeJoinLink, claimJoinLink, finalizeSettlement, requestInterimSettlement, deleteExpense, deleteEmptyGroup,
-    notifications, notificationsLoaded, notificationError, refreshNotifications, markNotificationsRead, configureDeviceNotifications,
+    refreshNotifications, markNotificationsRead, configureDeviceNotifications,
     refreshAccount,accountRefreshing,accountRefreshError,blockAccountRefresh }}>
     {children}
   </AccountContext.Provider>;

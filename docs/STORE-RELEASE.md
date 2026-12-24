@@ -1,6 +1,28 @@
 # 얼마 나옴? 스토어 출시 준비
 
-확인일: 2026-12-14~15, Asia/Seoul. 로컬 점검·공개 HTTP 조회·실제 계정 연결 결과를 구분한다. 패키지 전환 결과는 [앱 식별자 전환 기록](release/package-migration-2026-12-14.json), 이전 패키지의 실행 결과는 [기존 검증 기록](release/store-readiness-2026-12-14.json), 스토어에 붙여 넣을 문구는 [한국어 등록정보 초안](release/store-listing-ko.md)에 기록한다.
+확인일: 2026-12-14~15, 20~21, Asia/Seoul. 로컬 점검·공개 HTTP 조회·실제 계정 연결 결과를 구분한다. 패키지 전환 결과는 [앱 식별자 전환 기록](release/package-migration-2026-12-14.json), 이전 패키지의 실행 결과는 [기존 검증 기록](release/store-readiness-2026-12-14.json), 스토어에 붙여 넣을 문구는 [한국어 등록정보 초안](release/store-listing-ko.md)에 기록한다.
+
+## 2026-12-21 iOS 1.0.1 업데이트 빌드
+
+사용자가 최신 수정사항을 포함한 iOS `1.0.1` 빌드와 App Store Connect 업로드를 요청했다. 심사 제출은 사용자가 직접 진행한다. 원격 `dev`와 일치하는 `41b2f5f`를 기준으로 정산 시작·멤버별 내역·입금 확인·복사 개선 및 지출 확인창 수정이 포함된다. 기존 앱 `6847094186`, Bundle ID `com.eolmaa.app`, iPhone 전용 설정과 배포 서명을 유지했다. `frontend/app.json`의 표시 버전을 `1.0.1`로 변경했고 EAS가 iOS buildNumber를 `4 → 5`로 증가시켰다. Android versionCode `4`는 유지했다.
+
+[EAS 빌드 `c2d9aab2-8136-4078-843e-6feba6ec94f5`](https://expo.dev/accounts/jeongchongmu/projects/jeong-chongmu/builds/c2d9aab2-8136-4078-843e-6feba6ec94f5)는 `FINISHED`다. IPA는 `frontend/dist/ios-1.0.1-2026-12-21/app-release.ipa`다. Apple 공식 Build Uploads API로 파일 전송·체크섬 커밋을 오류·경고 없이 완료했다. Apple 후처리도 오류·경고 없이 `COMPLETE`이며, 빌드 `1.0.1 (5)`는 `VALID`, `APP_STORE_ELIGIBLE`로 확인했다. [업로드 기록](release/ios-update-1.0.1-2026-12-21.json)에 결과를 남겼다. 기존 `1.0.0`의 Apple API 상태는 `READY_FOR_SALE`이었다. 새 App Store 버전 생성·빌드 연결·심사 제출·공개 출시는 실행하지 않았다.
+
+프론트 테스트 424개, TypeScript, 로컬 출시 설정 검사를 통과했다. 샌드박스에서 실패한 Bash·심볼릭 링크 기반 배포 테스트는 제한 밖에서 전체 재실행해 통과했다. EAS의 Expo Doctor는 20개 중 19개를 통과했고, Expo·Notifications·Router의 새 패치 버전 3건을 안내했다. 이번 빌드는 기존 검증된 의존성 잠금 파일을 유지한다. IPA의 버전·기기·권한·프로비저닝·배포 서명과 실행 파일 해시 등 27개 검사를 통과했다. [IPA 검사 기록](release/ios-update-1.0.1-verification-2026-12-21.json)에 검증 범위와 한계를 기록한다. 실기기 기능 QA와 전체 macOS codesign 검증은 포함하지 않았다.
+
+심사 제출 시 App Store Connect에서 iOS 새 버전 `1.0.1`을 생성하고 빌드 `5`를 선택한다. [한국어 업데이트 문구](release/ios-update-1.0.1-notes-ko.md)를 사용할 수 있다.
+
+## 2026-12-20 Android 비공개 테스트 업데이트 빌드
+
+사용자가 기존 Expo EAS에 현재 코드를 업로드해 AAB를 빌드하도록 승인했다. 로컬 `dev`를 원격과 같은 `41b2f5f`로 fast-forward한 뒤 production 빌드를 완료했다. 최근 정산 시작·멤버별 내역·입금 확인·복사 개선과 지출의 분할 방식 전환·뒤로가기·삭제 확인창 수정이 포함된다.
+
+[EAS 빌드 `e572b820-e6ba-4a9a-b717-102b48e7ff5f`](https://expo.dev/accounts/jeongchongmu/projects/jeong-chongmu/builds/e572b820-e6ba-4a9a-b717-102b48e7ff5f)는 `FINISHED`다. package `com.eolmaa.app`과 표시 버전 `1.0.0`을 유지하고 Android versionCode는 `3 → 4`로 증가했다. 증가한 값을 `frontend/app.json`에 보존했다. 기존 EAS 서명 자격 증명을 고정해 사용했다.
+
+업로드할 파일은 [새 AAB](../frontend/dist/closed-test-2026-12-20/app-release.aab), 출시 노트는 [한국어 변경 사항](../frontend/dist/closed-test-2026-12-20/play-release-notes-ko.txt)이다. 파일은 로컬 산출물이며 Git에서 제외한다. 빌드 정보·SHA-256·검증 결과는 [업데이트 빌드 기록](release/closed-testing-2026-12-20.json)에 보관한다.
+
+프론트 테스트 424개, TypeScript와 로컬 출시 설정 검사를 통과했다. Windows 샌드박스의 Bash·심볼릭 링크 권한 때문에 실패했던 배포 스크립트 테스트는 제한 밖에서 전체 재실행해 424개 모두 통과했다. 완성된 AAB의 bundletool 유효성, JAR 서명과 기존 인증서 일치, package·versionCode·target SDK 36·앱 이름·Firebase 앱 ID, 차단 권한 부재와 비디버그·평문 HTTP 비허용을 확인했다. 번들의 16KB 패키징 선언과 64비트 네이티브 라이브러리 52개의 ELF 정렬도 통과했다.
+
+Play Console 업로드·트랙 생성·출시는 실행하지 않았다. 기존 비공개 테스트 트랙의 `트랙 관리 → 새 버전 만들기`에서 새 AAB를 사용할 수 있다. 실제 기기 실행·푸시 수신·생성 APK 패키징 검증은 이번 빌드 확인에 포함하지 않았다.
 
 ## 2026-12-15 iPhone 대상으로 전환
 

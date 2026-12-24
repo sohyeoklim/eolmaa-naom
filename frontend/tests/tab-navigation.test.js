@@ -18,7 +18,8 @@ function appScreens(){
   'react-native':{Keyboard:{},Platform:{OS:'android'},Pressable:'Pressable',StyleSheet:{create:value=>value,flatten:styles=>Object.assign({},...styles)},Text:'Text',View:'View'},
   'react-native-safe-area-context':{useSafeAreaInsets:()=>({bottom:0})},'@expo/vector-icons/Ionicons':'Ionicons',
   '../../shared/components/ui/ScreenHeader':'ScreenHeader','../../shared/theme/tokens':{colors:{},layout:{},radius:{},spacing:{},typography:{size:{}}},
-  '../../features/account/hooks/AccountProvider':{useAccount:()=>({notifications:{unread:0}}),useAccountRefreshBlock:()=>{}},
+  '../../features/account/hooks/AccountProvider':{useAccountRefreshBlock:()=>{}},
+  '../../features/notification/hooks/NotificationProvider':{useNotifications:()=>({notifications:{unread:0}})},
   '../../features/notification/api/device-notifications':{},
   '../../features/notification/utils/ledger-notification':require('../src/features/notification/utils/ledger-notification'),
  },true);

@@ -8,7 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import ScreenHeader from '../../shared/components/ui/ScreenHeader';
 import { colors, layout, radius, spacing, typography } from '../../shared/theme/tokens';
-import { useAccount, useAccountRefreshBlock } from '../../features/account/hooks/AccountProvider';
+import { useAccountRefreshBlock } from '../../features/account/hooks/AccountProvider';
+import { useNotifications } from '../../features/notification/hooks/NotificationProvider';
 import { subscribeNotificationOpens } from '../../features/notification/api/device-notifications';
 const {ledgerNotificationTarget}=require('../../features/notification/utils/ledger-notification');
 
@@ -19,7 +20,7 @@ export default function BottomTabs() {
   const insets=useSafeAreaInsets();
   const router=useRouter();
   const pathname=usePathname();
-  const {notifications,refreshNotifications,markNotificationsRead}=useAccount();
+  const {notifications,refreshNotifications,markNotificationsRead}=useNotifications();
   const [keyboardVisible,setKeyboardVisible]=useState(false);
   const [creating,setCreating]=useState(false);
   useAccountRefreshBlock(creating);

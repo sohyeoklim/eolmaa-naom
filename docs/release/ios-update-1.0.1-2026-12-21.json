@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-21",
+  "timezone": "Asia/Seoul",
+  "scope": "User authorized iOS 1.0.1 production build and App Store Connect upload only; review submission is user-managed",
+  "appName": "얼마 나옴?",
+  "ascAppId": "6847094186",
+  "bundleIdentifier": "com.eolmaa.app",
+  "version": "1.0.1",
+  "buildNumber": "5",
+  "supportsTablet": false,
+  "sourceCommit": "41b2f5ff0d2778d74a44ed48bbe52702c1bca549",
+  "easBuild": {
+    "id": "c2d9aab2-8136-4078-843e-6feba6ec94f5",
+    "status": "FINISHED",
+    "profile": "production",
+    "createdAt": "2026-12-21T04:31:49.797Z",
+    "completedAt": "2026-12-21T04:36:47.521Z",
+    "url": "https://expo.dev/accounts/jeongchongmu/projects/jeong-chongmu/builds/c2d9aab2-8136-4078-843e-6feba6ec94f5"
+  },
+  "validation": {
+    "frontendTests": {
+      "passed": 424,
+      "failed": 0,
+      "skipped": 0,
+      "sandboxRetry": true
+    },
+    "typescript": "PASS",
+    "storeCheck": "PASS",
+    "ipaChecksPassed": 27,
+    "expoDoctor": {
+      "passed": 19,
+      "total": 20,
+      "warning": "New patch versions available: expo ~58.1.4 (installed 58.1.3), expo-notifications ~58.1.12 (installed 58.1.11), expo-router ~58.1.1 (installed 58.1.0). Existing dependency lock preserved."
+    }
+  },
+  "artifact": {
+    "path": "frontend/dist/ios-1.0.1-2026-12-21/app-release.ipa",
+    "size": 22579372,
+    "sha256": "a20f61e5e378d2c6a1f01a1ded8e31a67c71865c8318ef07c6bea27287f48e9f"
+  },
+  "appleUpload": {
+    "id": "2bc72f69-b633-441d-9f97-18d21d6d3063",
+    "fileId": "531c091d-1cbd-49a1-adf2-7ede8b278128",
+    "committed": true,
+    "committedAt": "2026-12-21T04:38:29.473Z",
+    "fileDeliveryState": "COMPLETE",
+    "fileDeliveryErrors": [],
+    "fileDeliveryWarnings": [],
+    "processingState": {
+      "errors": [],
+      "warnings": [],
+      "infos": [],
+      "state": "COMPLETE"
+    }
+  },
+  "existingVersionState": "READY_FOR_SALE",
+  "newAppStoreVersionCreated": false,
+  "buildAttachedToAppStoreVersion": false,
+  "reviewSubmitted": false,
+  "released": false,
+  "limitations": [
+    "Full macOS codesign and device execution are not available on this Windows host; Apple upload validation and real-device QA remain separate.",
+    "No real-device functional or push-delivery QA performed during this build/upload task."
+  ],
+  "appleBuild": {
+    "id": "2bc72f69-b633-441d-9f97-18d21d6d3063",
+    "version": "1.0.1",
+    "buildNumber": "5",
+    "processingState": "VALID",
+    "audience": "APP_STORE_ELIGIBLE",
+    "uploadedDate": "2026-12-20T20:39:15-08:00",
+    "usesNonExemptEncryption": false
+  },
+  "uploadAndProcessingComplete": true,
+  "verifiedAt": "2026-12-21T04:41:00.867Z"
+}

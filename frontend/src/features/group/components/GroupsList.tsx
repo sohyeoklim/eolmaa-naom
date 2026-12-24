@@ -28,6 +28,7 @@ export default function GroupsList({events,userId,onReviewMembers,onOpen,onSettl
     renderItem={({item:event})=>{
       const spent=event.expenses.reduce((sum:number,expense:any)=>sum+expense.amount,0);
       const mine=summary.amounts.get(event.id);
+      const settlementLabel=groupStatus(event)==='active'?'중간정산':'정산 내역';
       return <View style={s.card}><Pressable accessibilityRole="button" accessibilityLabel={`${event.name}, 모임 상세`} onPress={()=>onOpen(event.id)} style={({pressed})=>[s.cardBody,pressed&&s.pressed]}>
         <View style={s.top}><View style={s.groupIcon}><Ionicons name={event.type==='여행'?'airplane-outline':'people-outline'} size={layout.icon} color={colors.positive}/></View><View style={s.grow}><Text numberOfLines={1} style={s.name}>{event.name}</Text><Text style={s.caption}>{displayDate(event.start,{short:true})} · {travelLabel(event)}{event.sharing?` · ${event.readOnly?'멤버 · 조회 전용':'총무 · 공유 중'}`:''}</Text></View><Ionicons name="chevron-forward-outline" size={layout.iconSmall} color={colors.textSecondary}/></View>
         <View style={s.bottom}><View accessible accessibilityLabel={`멤버 ${event.people.length}명: ${event.people.map((person:any)=>person.name).join(', ')}`} style={s.members}><AvatarStack people={event.people} maxVisible={2}/><Text style={s.caption}>{event.people.length}명</Text></View><View style={s.right}>
@@ -37,7 +38,7 @@ export default function GroupsList({events,userId,onReviewMembers,onOpen,onSettl
             {!mine.receivable&&!mine.payable&&<Text style={s.caption}>내 남은 정산금 없음</Text>}
           </>}
           <Text style={s.total}>총 지출 {formatAmount(spent)}</Text></View></View>
-      </Pressable>{groupStatus(event)==='settling'&&<View style={s.settleAction}><Button style={s.actionButton} accessibilityLabel={`${event.name} 정산 내역`} onPress={()=>onSettle(event.id)} icon={<Ionicons name="wallet-outline" size={layout.icon} color={colors.onPrimary}/>}>정산 내역</Button></View>}{canDeleteEmptyGroup(event)&&<View style={s.cardAction}><Button style={s.actionButton} variant="ghost" disabled={deleteDisabled} accessibilityLabel={`${event.name} 모임 삭제`} onPress={()=>onDeleteGroup(event)}>모임 삭제</Button></View>}</View>;
+      </Pressable><View style={s.settleAction}><Button style={s.actionButton} accessibilityLabel={`${event.name} ${settlementLabel}`} onPress={()=>onSettle(event.id)} icon={<Ionicons name="wallet-outline" size={layout.icon} color={colors.onPrimary}/>}>{settlementLabel}</Button></View>{canDeleteEmptyGroup(event)&&<View style={s.cardAction}><Button style={s.actionButton} variant="ghost" disabled={deleteDisabled} accessibilityLabel={`${event.name} 모임 삭제`} onPress={()=>onDeleteGroup(event)}>모임 삭제</Button></View>}</View>;
     }}
     ListEmptyComponent={<EmptyState title={events.length?'진행 중이거나 정산할 모임이 없어요':'첫 모임을 만들어 보세요'} message={events.length?'정산 완료된 기록은 아래 지난 모임도 보기에서 확인해요.':'여행부터 저녁 모임까지, 함께 쓴 돈을 한곳에 기록해요.'} action="새 모임 만들기" onAction={onNew}/>}
     ListFooterComponent={<View style={{marginTop:'auto',paddingTop:spacing.xl}}><Button variant="ghost" onPress={onPastGroups} icon={<Ionicons name="time-outline" size={layout.icon} color={colors.positive}/>}>지난 모임도 보기</Button></View>}
